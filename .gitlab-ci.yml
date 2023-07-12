@@ -1,0 +1,15 @@
+build-app:
+  stage: build
+  script:
+    - echo "Construyendo la aplicación"
+
+test-app:
+  stage: test
+  script:
+    - echo "Pasando unos tests"
+
+deploy:
+  stage: deploy
+  script:
+    - echo "Desplegando aplicación"
+  environment: production
