@@ -9,7 +9,7 @@ from django.contrib import messages
 
 
 def homepage(request):
-    return render(request=request, template_name='ABv2/home.html')
+    return render(request=request, template_name='main/home.html')
 
 
 def register_request(request):
@@ -22,7 +22,7 @@ def register_request(request):
             return redirect("homepage")
         messages.error(request, "Unsuccessful registration. Invalid information.")
     form = NewUserForm()
-    return render(request=request, template_name="ABv2/register.html", context={"register_form": form})
+    return render(request=request, template_name="main/register.html", context={"register_form": form})
 
 
 def login_request(request):
@@ -41,7 +41,7 @@ def login_request(request):
         else:
             messages.error(request, "Invalid username or password.")
     form = AuthenticationForm()
-    return render(request=request, template_name="ABv2/login.html", context={"login_form": form})
+    return render(request=request, template_name="main/login.html", context={"login_form": form})
 
 
 def logout_request(request):

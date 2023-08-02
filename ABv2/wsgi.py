@@ -1,5 +1,5 @@
 """
-WSGI config for ABv2 project.
+WSGI config for main project.
 
 It exposes the WSGI callable as a module-level variable named ``application``.
 

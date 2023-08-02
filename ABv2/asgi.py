@@ -1,5 +1,5 @@
 """
-ASGI config for ABv2 project.
+ASGI config for main project.
 
 It exposes the ASGI callable as a module-level variable named ``application``.
 

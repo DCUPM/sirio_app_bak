@@ -1,5 +1,5 @@
 """
-URL configuration for ABv2 project.
+URL configuration for main project.
 
 The `urlpatterns` list routes URLs to views. For more information please see:
     https://docs.djangoproject.com/en/4.2/topics/http/urls/
@@ -16,15 +16,9 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from . import views
-
-# app_name = 'ABv2'
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path("__debug__/", include("debug_toolbar.urls")),
-    path('', views.homepage, name='homepage'),
-    path('register/', views.register_request, name='register'),
-    path("login/", views.login_request, name="login"),
-    path("logout/", views.logout_request, name= "logout"),
+    path('main/', include("main.urls")),
 ]
