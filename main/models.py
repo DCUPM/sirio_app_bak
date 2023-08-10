@@ -1,22 +1,57 @@
 from django.db import models
 from django.contrib.auth.models import (
-    AbstractBaseUser
+    AbstractBaseUser, BaseUserManager
 )
 
 
-class User(AbstractBaseUser)
-    email       = models.EmailField(max_length=255, unique=True)
-    # username    = models.CharField(max_length=255, blank=True, null=True)
-    active      = models.BooleanField(default=True)
-    staff       = models.BooleanField(default=False)
-    admin       = models.BooleanField(default=False)
-    timestamp   = models.DateTimeField(auto_now_add=True)
-    # confirm     = models.BooleanField(default=False)
-    # confirm_date    = models.DateTimeField(default=False)
+class UserManager(BaseUserManager):
+    def create_user(self, email, password=None, is_staff=False, is_admin=False):
+        if not email:
+            raise ValueError("User must have email")
+        if not password:
+            raise ValueError("User must have password")
+        user_obj = self.model(
+            email=self.normalize_email(email)
+        )
+        user_obj.set_password(password)  # Change user password
+        user_obj.staff = is_staff
+        user_obj.admin = is_admin
+        user_obj.save(using=self.db)
+        return user_obj
 
-    USERNAME_FIELD = 'email' # Acts as username
+    def create_staff(self, email, password=None):
+        staff_obj = self.create_user(
+            email,
+            password,
+            is_staff=True,
+        )
+        return staff_obj
+
+    def create_superuser(self, email, password=None):
+        superuser_obj = self.create_user(
+            email,
+            password,
+            is_staff=True,
+            is_admin=True,
+        )
+        return superuser_obj
+
+
+class User(AbstractBaseUser):
+    email = models.EmailField(max_length=255, unique=True)
+    # username = models.CharField(max_length=255, blank=True, null=True)
+    active = models.BooleanField(default=True)
+    staff = models.BooleanField(default=False)
+    admin = models.BooleanField(default=False)
+    timestamp = models.DateTimeField(auto_now_add=True)
+    # confirm = models.BooleanField(default=False)
+    # confirm_date = models.DateTimeField(default=False)
+
+    USERNAME_FIELD = 'email'  # Acts as username
     # USERNAME_FIELD and password are required by default
-    REQUIRED_FIELDS = [] # ['username'] #python3 manage.py createsuperuser
+    REQUIRED_FIELDS = []  # ['username'] #python3 manage.py createsuperuser
+
+    object = UserManager()
 
     def __str__(self):
         return self.email
@@ -30,13 +65,16 @@ class User(AbstractBaseUser)
     @property
     def is_active(self):
         return self.active
+
     @property
     def is_staff(self):
         return self.staff
+
     @property
     def is_admin(self):
         return self.admin
 
-class Profile(models.Model)
-    user    = models.OneToOneField(User)
+
+class Profile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
     # Extra user data

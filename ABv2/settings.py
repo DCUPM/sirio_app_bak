@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'main.apps.MainConfig',
 ]
 
+AUTH_USER_MODEL = 'main.User'  # Changes the built-in user model to ours
 
 """Move the DebugToolbarMiddleware up or down until it works"""
 MIDDLEWARE = [
