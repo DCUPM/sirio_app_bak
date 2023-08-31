@@ -51,7 +51,7 @@ class User(AbstractBaseUser):
     # USERNAME_FIELD and password are required by default
     REQUIRED_FIELDS = []  # ['username'] #python3 manage.py createsuperuser
 
-    object = UserManager()
+    objects = UserManager()
 
     def __str__(self):
         return self.email

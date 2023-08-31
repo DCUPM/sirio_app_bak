@@ -14,7 +14,7 @@ class UserAdmin(admin.ModelAdmin):
     # The fields to be used in displaying the User model.
     # These override the definitions of the base UserAdmin
     # that references specific fields on auth.User.
-    list_display = ('email', 'admin')
+    list_display = ('email', 'admin', 'staff', 'active',)
     list_filter = ('admin', 'staff', 'active',)
     fieldsets = (
         (None, {'fields': ('email', 'password',)}),

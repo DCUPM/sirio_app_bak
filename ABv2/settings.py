@@ -37,9 +37,14 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'debug_toolbar',
+    # Style of web page
     'crispy_forms',
     'crispy_bootstrap4',
+    # Apps
     'main.apps.MainConfig',
+    # Api
+    'rest_framework',
+    'api.apps.ApiConfig',
 ]
 
 AUTH_USER_MODEL = 'main.User'  # Changes the built-in user model to ours
