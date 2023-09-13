@@ -141,7 +141,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Redirect for urls
 
-# LOGIN_REDIRECT_URL = 'home'
+LOGIN_REDIRECT_URL = 'main:homepage'
 # LOGOUT_REDIRECT_URL = 'home'
 
 INTERNAL_IPS = [
