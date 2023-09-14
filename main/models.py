@@ -2,16 +2,24 @@ from django.db import models
 from django.contrib.auth.models import (
     AbstractBaseUser, BaseUserManager
 )
+from django.utils.translation import gettext_lazy as _
 
 
 class UserManager(BaseUserManager):
-    def create_user(self, email, password=None, is_staff=False, is_admin=False):
+    def create_user(self, email, nombre, apellidos, dni_nie_pasaporte, fecha_nacimiento, hogar, tipo,
+                    password=None, is_staff=False, is_admin=False):
         if not email:
             raise ValueError("User must have email")
         if not password:
             raise ValueError("User must have password")
         user_obj = self.model(
-            email=self.normalize_email(email)
+            email=self.normalize_email(email),
+            nombre=nombre,
+            apellidos=apellidos,
+            dni_nie_pasaporte=dni_nie_pasaporte,
+            fecha_nacimiento=fecha_nacimiento,
+            hogar=hogar,
+            tipo=tipo,
         )
         user_obj.set_password(password)  # Change user password
         user_obj.staff = is_staff
@@ -47,6 +55,24 @@ class User(AbstractBaseUser):
     # confirm = models.BooleanField(default=False)
     # confirm_date = models.DateTimeField(default=False)
 
+    # User data
+    nombre = models.CharField(max_length=50, blank=True, null=True)
+    apellidos = models.CharField(max_length=50, blank=True, null=True)
+    dni_nie_pasaporte = models.CharField(max_length=9, blank=True, null=True)
+    fecha_nacimiento = models.DateField(blank=True, null=True)
+
+    class Hogar(models.IntegerChoices):
+        PILI = 0, _('Pili Bergé')
+        MECHU = 1, _('Mechu Herrero')
+
+    hogar = models.IntegerField(default=0, choices=Hogar.choices)
+
+    class Tipo(models.IntegerChoices):
+        NNA = 0, _('NNA')
+        TUTOR = 1, _('Tutor')
+
+    tipo = models.IntegerField(default=0, choices=Tipo.choices)
+
     USERNAME_FIELD = 'email'  # Acts as username
     # USERNAME_FIELD and password are required by default
     REQUIRED_FIELDS = []  # ['username'] #python3 manage.py createsuperuser
@@ -57,10 +83,13 @@ class User(AbstractBaseUser):
         return self.email
 
     def get_full_name(self):
-        return self.email
+        return self.nombre + self.apellidos
 
     def get_short_name(self):
-        return self.email
+        return self.nombre
+
+    def set_email(self, email):
+        self.email = email
 
     @staticmethod
     def has_perm(perm, obj=None):

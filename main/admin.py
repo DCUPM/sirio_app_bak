@@ -18,7 +18,8 @@ class UserAdmin(admin.ModelAdmin):
     list_filter = ('admin', 'staff', 'active',)
     fieldsets = (
         (None, {'fields': ('email', 'password',)}),
-        ('Personal info', {'fields': ()}),
+        ('Personal info', {'fields': ('nombre', 'apellidos', 'dni_nie_pasaporte',
+                                      'fecha_nacimiento', 'hogar', 'tipo',)}),
         ('Permissions', {'fields': ('admin', 'staff', 'active',)}),
     )
     # add_fieldsets is no a standard ModelAdmin attribute. UserAdmin

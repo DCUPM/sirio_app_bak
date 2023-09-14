@@ -6,7 +6,8 @@ from main.models import User
 class UserSerializer(serializers.HyperlinkedModelSerializer):
     class Meta:
         model = User
-        fields = ['url', 'email', 'password', ]
+        fields = ['url', 'nombre', 'apellidos', 'dni_nie_pasaporte', 'email', 'password',
+                  'fecha_nacimiento', 'hogar', 'tipo', ]
         write_only_fields = ['password', ]
         read_only_fields = ['id', ]
 
@@ -14,6 +15,12 @@ class UserSerializer(serializers.HyperlinkedModelSerializer):
         user = User.objects.create_user(
             email=validated_data['email'],
             password=validated_data['password'],
+            nombre=validated_data['nombre'],
+            apellidos=validated_data['apellidos'],
+            dni_nie_pasaporte=validated_data['dni_nie_pasaporte'],
+            fecha_nacimiento=validated_data['fecha_nacimiento'],
+            hogar=validated_data['hogar'],
+            tipo=validated_data['tipo'],
         )
         user.set_password(validated_data['password'])
         user.save()

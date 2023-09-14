@@ -9,15 +9,21 @@ User = get_user_model()
 # Create your forms here.
 
 class NewUserForm(UserCreationForm):
-    email = forms.EmailField(required=True)
+    email1 = forms.EmailField(required=True)
+    email2 = forms.EmailField(required=True)
 
     class Meta:
         model = User
-        fields = ("email", "password1", "password2")
+        fields = ("nombre", "apellidos", "dni_nie_pasaporte", "email1", "email2", "password1", "password2",
+                  "fecha_nacimiento", "hogar", "tipo")
+        labels = {"nombre": "Nombre", "apellidos": "Apellidos", "dni_nie_pasaporte": "DNI/NIE/Pasaporte",
+                  "email1": "Email", "email2": "Confirmar email",
+                  "password1": "Contraseña", "password2": "Confirmar contraseña",
+                  "fecha_nacimiento": "Fecha de nacimiento", "hogar": "Hogar", "tipo": "Tipo"}
 
     def save(self, commit=True):
         user = super(NewUserForm, self).save(commit=False)
-        user.email = self.cleaned_data['email']
+        user.email = self.cleaned_data['email1']
         if commit:
             user.save()
         return user
@@ -27,10 +33,12 @@ class UserAdminCreationForm(forms.ModelForm):
     # A form for creating new users. Includes all required fields, plus a repeated password
     password1 = forms.CharField(label='Password', widget=forms.PasswordInput)
     password2 = forms.CharField(label='Password confirmation', widget=forms.PasswordInput)
+    email1 = forms.CharField(label='Email', widget=forms.EmailInput)
+    email2 = forms.CharField(label='Confirmar email', widget=forms.EmailInput)
 
     class Meta:
         model = User
-        fields = ('email',)
+        fields = ('email1', 'email2')
 
     def clean_password2(self):
         # Check that the two password entries match
@@ -40,10 +48,19 @@ class UserAdminCreationForm(forms.ModelForm):
             raise forms.ValidationError("Passwords don't match")
         return password2
 
+    def clean_email2(self):
+        # Check that the two emails entries match
+        email1 = self.cleaned_data.get('email1')
+        email2 = self.cleaned_data.get('email2')
+        if email1 and email2 and email1 != email2:
+            raise forms.ValidationError("Emails don't match")
+        return email2
+
     def save(self, commit=True):
         # Save the provided password in hashed format
         user = super(UserAdminCreationForm, self).save(commit=False)
         user.set_password(self.cleaned_data['password1'])
+        user.set_email(self.cleaned_data['email1'])
         if commit:
             user.save()
         return user
@@ -56,7 +73,11 @@ class UserAdminChangeForm(forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ('email', 'password', 'staff', 'active', 'admin',)
+        fields = ("nombre", "apellidos", "dni_nie_pasaporte", "email", "password", "fecha_nacimiento", "hogar", "tipo",
+                  "admin", "staff", "active", )
+        labels = {"nombre": "Nombre", "apellidos": "Apellidos", "dni_nie_pasaporte": "DNI/NIE/Pasaporte",
+                  "email": "Email", "password": "Contraseña", "fecha_nacimiento": "Fecha de nacimiento",
+                  "hogar": "Hogar", "tipo": "Tipo", }
 
     def clean_password(self):
         # Regardless of what the user provides, return the initial value.
