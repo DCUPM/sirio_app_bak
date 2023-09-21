@@ -18,10 +18,11 @@ from django.contrib import admin
 from django.urls import path, include
 
 from rest_framework import routers
-from api import views
+from api.views import UserViewSet, StaffViewSet
 
 router = routers.DefaultRouter()
-router.register(r'users', views.UserViewSet)
+router.register(r'users', UserViewSet)
+router.register(r'staff', StaffViewSet)
 
 
 urlpatterns = [
