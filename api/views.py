@@ -36,6 +36,9 @@ class StaffViewSet(viewsets.ModelViewSet):
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated, IsStaffUser, ]
 
+    # def get_queryset(self):
+    #    not_admin_queryset = self.queryset.filter(admin=self.request.user.is_admin)
+
 
 """
 class GroupViewSet(viewsets.ModelViewSet):
