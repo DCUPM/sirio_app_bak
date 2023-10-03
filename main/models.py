@@ -6,12 +6,22 @@ from django.utils.translation import gettext_lazy as _
 
 
 class UserManager(BaseUserManager):
-    def create_user(self, email, nombre, apellidos, dni_nie_pasaporte, fecha_nacimiento, hogar, tipo,
-                    password=None, is_staff=False, is_admin=False):
+    def create_user(self, email, password=None, nombre=None, apellidos=None,
+                    dni_nie_pasaporte=None, fecha_nacimiento=None, hogar=None, tipo=None,
+                    is_staff=False, is_admin=False):
         if not email:
             raise ValueError("User must have email")
         if not password:
             raise ValueError("User must have password")
+
+        # Set default values for optional fields if they are not provided
+        nombre = nombre or ''
+        apellidos = apellidos or ''
+        dni_nie_pasaporte = dni_nie_pasaporte or ''
+        fecha_nacimiento = fecha_nacimiento or None
+        hogar = hogar or 0
+        tipo = tipo or 0
+
         user_obj = self.model(
             email=self.normalize_email(email),
             nombre=nombre,
@@ -83,7 +93,7 @@ class User(AbstractBaseUser):
         return self.email
 
     def get_full_name(self):
-        return self.nombre + self.apellidos
+        return str(self.nombre) + str(self.apellidos)
 
     def get_short_name(self):
         return self.nombre
