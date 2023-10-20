@@ -1,4 +1,4 @@
-from rest_framework import viewsets, permissions, status, mixins
+from rest_framework import viewsets, permissions, status
 from rest_framework.response import Response
 
 from main.models import User
@@ -14,18 +14,55 @@ class UserViewSet(viewsets.ModelViewSet):
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated, ]
 
-    def create(self, request):
-        return Response(status=status.HTTP_401_UNAUTHORIZED)
+    def create(self, request, *args, **kwargs):
+        # Verificar el tipo de usuario autenticado
+        if request.user.is_staff:
+            # Verificar que no sea un usuario staff (el que se este creando) (a menos que sea el administrador)
+            if not request.user.is_admin and request.data.get('is_staff'):
+                return Response(status=status.HTTP_403_FORBIDDEN)
+            # Crear un nuevo usuario
+            serializer = UserSerializer(data=request.data, context={'request': request})
+            # Pasa el contexto de la solicitud (linea anterior)
+            if serializer.is_valid():
+                serializer.save()
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            return Response(status=status.HTTP_403_FORBIDDEN)
 
     def get_queryset(self):
-        """
-        The get_queryset function is used to get the queryset of the user data corresponding to the logged-in user.
-        It is called when the view is instantiated, and it returns a list containing this user only.
-        """
-        # after get all products on DB it will be filtered by its owner and return the queryset
-        # owner_queryset = self.queryset.filter(username=self.request.user.username)  # Original
-        owner_queryset = self.queryset.filter(email=self.request.user.email)  # Mod for CustomUser
-        return owner_queryset  # Default
+        # Verificar el tipo de usuario autenticado
+        if self.request.user.is_admin:
+            return User.objects.all()
+        elif self.request.user.is_staff:
+            return User.objects.filter(is_staff=True)
+        else:
+            return User.objects.filter(email=self.request.user.email)
+
+    def update(self, request, *args, **kwargs):
+        # Verificar el tipo de usuario autenticado
+        if request.user.is_staff:
+            user = self.get_object()
+            # Verificar que no sea un usuario staff
+            if not request.user.is_admin and user.is_staff:
+                return Response(status=status.HTTP_403_FORBIDDEN)
+            # Actualizar los datos del usuario
+            serializer = UserSerializer(user, data=request.data, partial=True)
+            if serializer.is_valid():
+                serializer.save()
+                return Response(serializer.data)
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+    def destroy(self, request, *args, **kwargs):
+        # Verificar el tipo de usuario autenticado
+        if request.user.is_admin:
+            user = self.get_object()
+            user.delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        else:
+            return Response(status=status.HTTP_403_FORBIDDEN)
 
 
 class StaffViewSet(viewsets.ModelViewSet):
