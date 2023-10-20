@@ -3,7 +3,6 @@ from rest_framework.response import Response
 
 from main.models import User
 from .serializers import UserSerializer
-from api.permissions import IsStaffUser
 
 
 class UserViewSet(viewsets.ModelViewSet):
@@ -63,18 +62,6 @@ class UserViewSet(viewsets.ModelViewSet):
             return Response(status=status.HTTP_204_NO_CONTENT)
         else:
             return Response(status=status.HTTP_403_FORBIDDEN)
-
-
-class StaffViewSet(viewsets.ModelViewSet):
-    """
-    API endpoint that allows users to be viewed or edited.
-    """
-    queryset = User.objects.all().order_by('-timestamp')
-    serializer_class = UserSerializer
-    permission_classes = [permissions.IsAuthenticated, IsStaffUser, ]
-
-    # def get_queryset(self):
-    #    not_admin_queryset = self.queryset.filter(admin=self.request.user.is_admin)
 
 
 """
