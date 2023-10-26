@@ -44,11 +44,6 @@ class UserViewSet(viewsets.ModelViewSet):
 
         # Verificar si el usuario autenticado es el propietario del objeto
         if request.user == user:
-            # Este bloque maneja la actualización de la contraseña
-            if 'password' in request_data:
-                user.set_password(request_data['password'])
-                request_data['password'] = user.password
-
             serializer = UserSerializer(user, data=request_data, partial=True, context={'request': request})
             if serializer.is_valid():
                 serializer.save()
@@ -60,11 +55,6 @@ class UserViewSet(viewsets.ModelViewSet):
             # Verificar que no sea un usuario staff (el que se esté actualizando) a menos que sea administrador
             if not request.user.is_admin and user.is_staff:
                 return Response(status=status.HTTP_403_FORBIDDEN)
-
-            # Este bloque maneja la actualización de la contraseña
-            if 'password' in request_data:
-                user.set_password(request_data['password'])
-                request_data['password'] = user.password
 
             serializer = UserSerializer(user, data=request_data, partial=True, context={'request': request})
             if serializer.is_valid():

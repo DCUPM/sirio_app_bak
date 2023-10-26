@@ -26,6 +26,25 @@ class UserSerializer(serializers.HyperlinkedModelSerializer):
         user.save()
         return user
 
+    def update(self, instance, validated_data):
+        # Actualiza los campos de usuario que no son la contraseña
+        instance.nombre = validated_data.get('nombre', instance.nombre)
+        instance.apellidos = validated_data.get('apellidos', instance.apellidos)
+        instance.dni_nie_pasaporte = validated_data.get('dni_nie_pasaporte', instance.dni_nie_pasaporte)
+        instance.email = validated_data.get('email', instance.email)
+        instance.fecha_nacimiento = validated_data.get('fecha_nacimiento', instance.fecha_nacimiento)
+        instance.hogar = validated_data.get('hogar', instance.hogar)
+        instance.tipo = validated_data.get('tipo', instance.tipo)
+        instance.save()
+
+        # Actualiza la contraseña si se proporciona
+        password = validated_data.get('password', None)
+        if password is not None:
+            instance.set_password(password)
+            instance.save()
+
+        return instance
+
 
 """
 class GroupSerializer(serializers.HyperlinkedModelSerializer):
