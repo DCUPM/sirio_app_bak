@@ -39,20 +39,40 @@ class UserViewSet(viewsets.ModelViewSet):
             return User.objects.filter(email=self.request.user.email)
 
     def update(self, request, *args, **kwargs):
-        # Verificar el tipo de usuario autenticado
-        if request.user.is_staff:
-            user = self.get_object()
-            # Verificar que no sea un usuario staff
-            if not request.user.is_admin and user.is_staff:
-                return Response(status=status.HTTP_403_FORBIDDEN)
-            # Actualizar los datos del usuario
-            serializer = UserSerializer(user, data=request.data, partial=True)
+        user = self.get_object()
+        request_data = request.data.copy()  # Copia mutable de request.data
+
+        # Verificar si el usuario autenticado es el propietario del objeto
+        if request.user == user:
+            # Este bloque maneja la actualización de la contraseña
+            if 'password' in request_data:
+                user.set_password(request_data['password'])
+                request_data['password'] = user.password
+
+            serializer = UserSerializer(user, data=request_data, partial=True, context={'request': request})
             if serializer.is_valid():
                 serializer.save()
                 return Response(serializer.data)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        else:
-            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        # El usuario no es el propietario, verificar si es un usuario staff o administrador
+        if request.user.is_staff:
+            # Verificar que no sea un usuario staff (el que se esté actualizando) a menos que sea administrador
+            if not request.user.is_admin and user.is_staff:
+                return Response(status=status.HTTP_403_FORBIDDEN)
+
+            # Este bloque maneja la actualización de la contraseña
+            if 'password' in request_data:
+                user.set_password(request_data['password'])
+                request_data['password'] = user.password
+
+            serializer = UserSerializer(user, data=request_data, partial=True, context={'request': request})
+            if serializer.is_valid():
+                serializer.save()
+                return Response(serializer.data)
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(status=status.HTTP_403_FORBIDDEN)
 
     def destroy(self, request, *args, **kwargs):
         # Verificar el tipo de usuario autenticado
