@@ -24,7 +24,11 @@ SECRET_KEY = 'django-insecure-^7_q7d@nmxunoj!735=#)_4a%z3pxqe+!-umoj*czewxhr6$c5
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['Your server url (with ubuntu ifconfig)']
+
+CORS_ALLOWED_ORIGINS = [
+    'Your server URL here (same as avobe)',  # Corresponds with flutter's baseURL (Client)
+]
 
 # Application definition
 CRISPY_TEMPLATE_PACK = 'bootstrap4'
