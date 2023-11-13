@@ -24,9 +24,14 @@ SECRET_KEY = 'django-insecure-^7_q7d@nmxunoj!735=#)_4a%z3pxqe+!-umoj*czewxhr6$c5
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['Your server url (with ubuntu ifconfig)']
+ALLOWED_HOSTS = [
+    'localhost',
+    '192.168.1.113',
+    'Your server url (with ubuntu ifconfig)']
 
 CORS_ALLOWED_ORIGINS = [
+    'localhost',
+    '192.168.1.113',
     'Your server URL here (same as avobe)',  # Corresponds with flutter's baseURL (Client)
 ]
 
@@ -70,7 +75,7 @@ ROOT_URLCONF = 'ABv2.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'main/templates'],
+        'DIRS': [str(Path(BASE_DIR) / 'main' / 'templates')],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -136,7 +141,8 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+STATICFILES_DIRS = [str(BASE_DIR / 'main' / 'static')]
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
