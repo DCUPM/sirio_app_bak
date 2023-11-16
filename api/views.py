@@ -1,10 +1,18 @@
 from rest_framework import viewsets, permissions, status
 from rest_framework.response import Response
+from django.http import JsonResponse
+
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_exempt
+from rest_framework.decorators import authentication_classes, permission_classes
+from rest_framework.permissions import AllowAny
 
 from main.models import User
 from .serializers import UserSerializer
 
 
+@method_decorator(csrf_exempt, name='dispatch')
 class UserViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows users to be viewed or edited.
@@ -72,6 +80,14 @@ class UserViewSet(viewsets.ModelViewSet):
             return Response(status=status.HTTP_204_NO_CONTENT)
         else:
             return Response(status=status.HTTP_403_FORBIDDEN)
+
+
+@authentication_classes([])
+@permission_classes([AllowAny])
+@ensure_csrf_cookie
+def get_csrf_token(request):
+    # Esta vista simplemente garantiza que se establezca la cookie CSRF
+    return JsonResponse({'detail': 'CSRF cookie set'})
 
 
 """

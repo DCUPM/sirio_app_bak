@@ -31,6 +31,7 @@ media
 .idea/**/dynamic.xml
 .idea/**/uiDesigner.xml
 .idea/**/dbnavigator.xml
+ABv2/local_settings.py
 
 # Gradle
 .idea/**/gradle.xml

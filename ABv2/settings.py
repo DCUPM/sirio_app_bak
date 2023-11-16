@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 """
 
 from pathlib import Path
+import logging
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -21,19 +22,23 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = 'django-insecure-^7_q7d@nmxunoj!735=#)_4a%z3pxqe+!-umoj*czewxhr6$c5'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+try:
+    from .local_settings import *
+    print("Se importaron configuraciones locales desde local_settings.py")
+except ImportError as e_local:
+    try:
+        logging.error(f"Error importing local_settings: {e_local}")
+        print(f"Advertencia: No se pudo importar local_settings. Detalles: {e_local}")
 
-ALLOWED_HOSTS = [
-    'localhost',
-    '192.168.1.113',
-    'Your server url (with ubuntu ifconfig)']
+        from .local_settings_default import *
+        print("Se importaron configuraciones predeterminadas desde local_settings_default.py")
 
-CORS_ALLOWED_ORIGINS = [
-    'localhost',
-    '192.168.1.113',
-    'Your server URL here (same as avobe)',  # Corresponds with flutter's baseURL (Client)
-]
+    except ImportError as e_default:
+        logging.warning(f"No se pudo importar local_settings_default. Configuraciones predeterminadas pueden no estar "
+                        f"disponibles. Detalles: {e_default}")
+
+        # Registrar un mensaje de error si ambos archivos fallan
+        logging.error("No se encontraron archivos de configuración válidos (local_settings y local_settings_default).")
 
 # Application definition
 CRISPY_TEMPLATE_PACK = 'bootstrap4'
@@ -63,8 +68,8 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'debug_toolbar.middleware.DebugToolbarMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
+    'django.middleware.common.CommonMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -90,24 +95,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'ABv2.wsgi.application'
 
-# Database
-# https://docs.djangoproject.com/en/4.2/ref/settings/#databases
-
-DATABASES = {
-    'default': {
-        #        'ENGINE': 'django.db.backends.sqlite3',
-        #        'NAME': BASE_DIR / 'db.sqlite3',
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'abv2_mysql_db',
-        'USER': 'admin',
-        'PASSWORD': '1qaz2wsx3edc4rfv',
-        'HOST': '127.0.0.1',
-        'PORT': '3306',
-        'OPTIONS': {
-            'read_default_file': "../mysqlConfig.cnf",
-        },
-    }
-}
 
 # Password validation
 # https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
@@ -161,3 +148,5 @@ INTERNAL_IPS = [
 # Cookies config for avoiding csrf forbidden error
 
 CSRF_COOKIE_SECURE = False
+CSRF_COOKIE_SAMESITE = None
+CSRF_COOKIE_HTTPONLY = True
