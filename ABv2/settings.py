@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     # Api
     'rest_framework',
     'api.apps.ApiConfig',
+    'corsheaders',
 ]
 
 AUTH_USER_MODEL = 'main.User'  # Changes the built-in user model to ours
@@ -69,6 +70,7 @@ MIDDLEWARE = [
     'debug_toolbar.middleware.DebugToolbarMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -150,3 +152,13 @@ INTERNAL_IPS = [
 CSRF_COOKIE_SECURE = False
 CSRF_COOKIE_SAMESITE = None
 CSRF_COOKIE_HTTPONLY = True
+CORS_ALLOW_CREDENTIALS = True
+
+CORS_ALLOW_HEADERS = [
+    'access-control-allow-origin',
+    'access-control-allow-credentials',
+    'access-control-allow-headers',
+    'access-control-allow-methods',
+    'content-type',
+    'x-csrftoken',
+]
