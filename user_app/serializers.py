@@ -1,12 +1,10 @@
-from dj_rest_auth.registration.serializers import RegisterSerializer
-from dj_rest_auth.serializers import LoginSerializer
-from rest_framework import serializers
+from dj_rest_auth.serializers import UserDetailsSerializer
+from user_app.models import Profile
 
 
-class NewRegisterSerializer(RegisterSerializer):
-    nombre = serializers.CharField()
-    apellidos = serializers.CharField()
+class UserProfileDetailsSerializer(UserDetailsSerializer):
+    profile = Profile(many=False, read_only=True)
 
-
-class NewLoginSerializer(LoginSerializer):
-    pass
+    class Meta(UserDetailsSerializer.Meta):
+        fields = UserDetailsSerializer.Meta.fields + ('profile',)
+        read_only_fields = ('',)
