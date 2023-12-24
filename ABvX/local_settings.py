@@ -5,12 +5,12 @@ DEBUG = True
 
 ALLOWED_HOSTS = [
     'localhost',
-    '192.168.1.112',
+    '192.168.1.114',
 ]
 
 CORS_ALLOWED_ORIGINS = [
     'http://localhost',
-    'http://192.168.1.112',  # Corresponds with flutter's baseURL (Client)
+    'http://192.168.1.114',  # Corresponds with flutter's baseURL (Client)
 ]
 
 

@@ -100,6 +100,7 @@ REST_FRAMEWORK = {
 REST_AUTH = {
     "USE_JWT": True,
     "JWT_AUTH_HTTPONLY": False,
+    'USER_DETAILS_SERIALIZER': 'user_app.serializers.UserSerializer',
 }
 
 AUTHENTICATION_BACKENDS = (
