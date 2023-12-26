@@ -39,7 +39,7 @@ class UserProfile(models.Model):
         instance.userprofile.save()
 
     def __str__(self):
-        return f'{self.user.name} + Profile'
+        return f'{self.user.username} + Profile'
 
     def get_full_name(self):
         return str(self.nombre) + str(self.apellidos)
