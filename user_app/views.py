@@ -1,14 +1,14 @@
 # from django.shortcuts import render
 # from rest_framework import viewsets
-from rest_framework.generics import RetrieveUpdateAPIView, RetrieveAPIView
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from .models import UserProfile
-from .serializers import UserProfileSerializer
+# from rest_framework.generics import RetrieveUpdateAPIView, RetrieveAPIView
+# from rest_framework.response import Response
+# from rest_framework.permissions import IsAuthenticated
+# from .models import UserProfile
+# from .serializers import UserProfileSerializer
 
 
 # Create your views here.
-# class ProfileViewset(RetrieveAPIView):
+# class ListUsersViewSet(RetrieveAPIView):
 #     queryset = UserProfile.objects.all()
 #     lookup_field = None
 #     serializer_class = ProfileDetailsSerializer
