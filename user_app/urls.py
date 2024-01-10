@@ -1,4 +1,7 @@
 from django.urls import path, include
+
+from user_app import views
+
 # from dj_rest_auth.jwt_auth import get_refresh_view
 # from dj_rest_auth.serializers import UserDetailsSerializer
 # from dj_rest_auth.registration.views import RegisterView
@@ -13,6 +16,8 @@ urlpatterns = [
     # path("user/", UserDetailsView.as_view(), name="rest_user_details"),
     # path("token/verify/", TokenVerifyView.as_view(), name="token_verify"),
     # path("token/refresh/", get_refresh_view().as_view(), name="token_refresh"),
+    path('list-profiles/', views.ListUsersProfile.as_view(), name='profile_list'),
+    path('list-all/', views.ListUsersAndProfile.as_view(), name='user_and_profile_list'),
     path('auth/', include('dj_rest_auth.urls')),
     path('auth/registration/', include('dj_rest_auth.registration.urls')),
     # path('profile/', ProfileViewset.as_view(lookup_field='pk')),
