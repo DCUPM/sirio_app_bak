@@ -12,9 +12,10 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
 class UserSerializer(UserDetailsSerializer):
     profile = UserProfileSerializer(source="userprofile")
+    date_joined = serializers.DateTimeField(read_only=True)
 
     class Meta(UserDetailsSerializer.Meta):
-        fields = UserDetailsSerializer.Meta.fields + ('profile',)
+        fields = UserDetailsSerializer.Meta.fields + ('profile', 'date_joined')
 
     def update(self, instance, validated_data):
         userprofile_serializer = self.fields['profile']
