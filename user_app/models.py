@@ -46,3 +46,31 @@ class UserProfile(models.Model):
 
     def get_short_name(self):
         return self.nombre
+
+
+class Tasks(models.Model):
+    user = models.OneToOneField(User, related_name='tasks', on_delete=models.CASCADE, null=True, default=None)
+    cabecera = models.CharField(max_length=50, null=True, blank=True)
+    cuerpo = models.CharField(max_length=50, null=True, blank=True)
+    fecha_inicio = models.DateField()
+    fecha_fin = models.DateField()
+
+    class Tipo(models.IntegerChoices):
+        DIARIA = 0, _('Diaria')
+        SEMANAL = 1, _('Semanal')
+        EVENTO = 2, _('Evento')
+
+    tipo = models.IntegerField(default=0, choices=Tipo.choices)
+
+    class Estado(models.IntegerChoices):
+        INACTIVO = 0, _('Inactivo')
+        ACTIVO = 1, _('Active')
+        EN_PROCESO = 2, _('En Proceso')
+        COMPLETADO = 3, _('Completado')
+
+    estado = models.IntegerField(default=0, choices=Estado.choices)
+
+    objects = models.Manager()
+
+    def __str__(self):
+        return f'{self.cabecera}'
