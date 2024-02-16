@@ -6,6 +6,8 @@ from django.dispatch import receiver
 from django_resized import ResizedImageField
 from django.utils.translation import gettext_lazy as _
 
+from ABvX import settings
+
 
 class UserProfile(models.Model):
     user = models.OneToOneField(User, related_name='userprofile', on_delete=models.CASCADE, null=False, default=None)
@@ -13,7 +15,9 @@ class UserProfile(models.Model):
     apellidos = models.CharField(max_length=50, blank=True, null=True)
     dni_nie_pasaporte = models.CharField(max_length=9, blank=True, null=True)
     fecha_nacimiento = models.DateField(blank=True, null=True)
-    profile_picture = ResizedImageField(upload_to='profile_pics/%Y/%m', null=True, blank=True)
+    profile_picture = ResizedImageField(
+        upload_to=f'images/user_images/',
+        blank=True, null=True)
 
     class Hogar(models.IntegerChoices):
         PILI = 0, _('Pili Bergé')

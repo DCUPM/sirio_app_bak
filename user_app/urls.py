@@ -1,5 +1,4 @@
 from django.urls import path, include
-
 from user_app import views
 
 # from dj_rest_auth.jwt_auth import get_refresh_view
@@ -20,5 +19,7 @@ urlpatterns = [
     path('list-all/', views.ListUsersAndProfile.as_view(), name='user_and_profile_list'),
     path('auth/', include('dj_rest_auth.urls')),
     path('auth/registration/', include('dj_rest_auth.registration.urls')),
-    # path('profile/', ProfileViewset.as_view(lookup_field='pk')),
+    path('profile-picture/', views.RetrieveProfilePictureView.as_view(), name='profile_picture'),
+    path('default-profile-images/', views.RetrieveDefaultProfilePicturesView.as_view(),
+         name='default_profile_pictures')
 ]
