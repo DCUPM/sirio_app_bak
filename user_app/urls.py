@@ -20,7 +20,7 @@ urlpatterns = [
     path('auth/', include('dj_rest_auth.urls')),
     path('auth/registration/', include('dj_rest_auth.registration.urls')),
     path('tasks/list-tasks/', views.ListTasks.as_view(), name='task_list'),
-    path('profile-picture/', views.RetrieveProfilePictureView.as_view(), name='profile_picture'),
+    path('update-profile-picture/', views.UpdateProfilePictureView.as_view(), name='update-profile_picture'),
     path('default-profile-images/', views.RetrieveDefaultProfilePicturesView.as_view(),
          name='default_profile_pictures')
 ]
