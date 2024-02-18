@@ -1,3 +1,8 @@
+import os
+from uuid import uuid4
+from django.core.validators import FileExtensionValidator
+from rest_framework import exceptions
+
 from rest_framework import status
 from rest_framework.generics import RetrieveUpdateAPIView
 from rest_framework.response import Response
@@ -19,7 +24,7 @@ class ListUsersProfile(RetrieveUpdateAPIView):
     queryset = UserProfile.objects.all()
     lookup_field = None
     serializer_class = UserProfileSerializer
-    permission_classes = (IsAuthenticated, )
+    permission_classes = (IsAuthenticated,)
 
     def get_object(self, request):
         # Obtain the authenticated user
@@ -69,26 +74,50 @@ class ListUsersAndProfile(RetrieveUpdateAPIView):
         return Response(serializer.data)
 
 
-class RetrieveProfilePictureView(APIView):
+class UpdateProfilePictureView(APIView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [JWTAuthentication]
 
-    def get(self, request):
+    def post(self, request):
         user = request.user
         profile = user.userprofile
 
-        # Ensure access is authorized
-        if profile.profile_picture is None:
-            return Response({'error': 'No profile picture uploaded'}, status=status.HTTP_404_NOT_FOUND)
+        # Access uploaded file and inspect its content
+        uploaded_file = request.FILES.get('profile_picture')
+        print(f"Uploaded file details: {uploaded_file}")  # Print file characteristics
 
-        # Retrieve image data
-        with profile.profile_picture.open(mode='rb') as f:
-            image_data = f.read()
+        # Security checks
+        if not uploaded_file.content_type.startswith('image/'):
+            return Response({'error': 'Only image files are allowed'}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Return response with content type and optional headers
-        response = Response(image_data, content_type='image/jpeg')
-        response.headers['Content-Disposition'] = f'attachment; filename={profile.profile_picture.name}'
-        return response
+        # Validate file extension (optional)
+        allowed_extensions = ['jpg', 'jpeg', 'png']
+        validator = FileExtensionValidator(allowed_extensions=allowed_extensions)
+        try:
+            validator(uploaded_file)
+        except exceptions.ValidationError:
+            return Response(
+                {'error': 'Invalid file extension. Only JPEG and PNG allowed'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Validate file size (adjust limit as needed)
+        if uploaded_file.size > 1048576:  # 1 MB
+            return Response({'error': 'Image size exceeds limit of 1 MB'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Generate unique filename with user ID and timestamp
+        unique_filename = f'{user.id}_{uuid4().hex}.jpeg'
+
+        # Update the uploaded file name (use the generated filename)
+        uploaded_file.name = unique_filename
+
+        # Assign uploaded file directly to the field
+        profile.profile_picture = uploaded_file
+
+        profile.save()
+
+        # Return success response
+        return Response({'message': 'Profile picture updated successfully'})
 
 
 class RetrieveDefaultProfilePicturesView(APIView):
