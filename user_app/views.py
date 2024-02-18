@@ -1,9 +1,11 @@
+import os
 from uuid import uuid4
 
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files.storage import default_storage
 from django.core.validators import FileExtensionValidator
+from django.utils.log import logging
 from rest_framework import exceptions
 from rest_framework import status
 from rest_framework.generics import RetrieveUpdateAPIView
@@ -14,10 +16,13 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from .models import Tasks
 from .models import UserProfile
-from .serializers import UserProfileSerializer, UserSerializer, TaskSerializer
+from .serializers import TaskSerializer
+from .serializers import UserProfileSerializer, UserSerializer
+
+# Configure logger
+logger = logging.getLogger(__name__)
 
 
-# Create your views here.
 class ListUsersProfile(RetrieveUpdateAPIView):
     queryset = UserProfile.objects.all()
     lookup_field = None
@@ -99,6 +104,21 @@ class ListTasks(RetrieveUpdateAPIView):
         return Response(serializer.data)
 
 
+def sanitize_filename(filename):
+    # Get the filename and extension separately
+    base, ext = os.path.splitext(filename)
+
+    # Replace invalid characters with underscores
+    allowed_chars = "-_.()[]{}#@&+,$!%*:;'"
+    sanitized_base = "".join(c for c in base if c.isalnum() or c in allowed_chars)
+
+    # Extract original extension (if available)
+    original_filename, original_ext = os.path.splitext(filename)
+
+    # Use the more reliable extension if available
+    return f"{sanitized_base}{original_ext if original_ext else ext}"
+
+
 class UpdateProfilePictureView(APIView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [JWTAuthentication]
@@ -109,7 +129,11 @@ class UpdateProfilePictureView(APIView):
 
         # Access uploaded file and inspect its content
         uploaded_file = request.FILES.get('profile_picture')
-        print(f"Uploaded file details: {uploaded_file}")  # Print file characteristics
+        sanitized_filename: str = sanitize_filename(uploaded_file.name)
+        uploaded_file.name = sanitized_filename
+        logger.info(f"Uploaded file details: {uploaded_file}")  # Log uploaded file details
+        logger.info(f"Uploaded file details: {uploaded_file.content_type}")  # Log content type
+        logger.info(f"Sanitized filename: {sanitized_filename}")
 
         # Security checks
         if not uploaded_file.content_type.startswith('image/'):
@@ -130,11 +154,26 @@ class UpdateProfilePictureView(APIView):
         if uploaded_file.size > 1048576:  # 1 MB
             return Response({'error': 'Image size exceeds limit of 1 MB'}, status=status.HTTP_400_BAD_REQUEST)
 
+        content_type = uploaded_file.content_type.split('/')[1]  # Extract content type
+
         # Generate unique filename with user ID and timestamp
-        unique_filename = f'{user.id}_{uuid4().hex}.jpeg'
+        unique_filename = f'{user.id}_{uuid4().hex}.{content_type}'
 
         # Update the uploaded file name (use the generated filename)
         uploaded_file.name = unique_filename
+
+        # Check if an existing profile picture exists
+        if profile.profile_picture:
+            # Log deletion of existing image with full path
+            logger.info(f"Deleting existing profile picture: {profile.profile_picture.path}")
+
+            # Delete the existing image file using full path from model attribute
+            try:
+                default_storage.delete(profile.profile_picture.path)
+            except Exception as e:
+                logger.error(f"Error deleting profile picture with default_storage: {e}")
+                # Handle deletion failure (consider raising an exception or other actions)
+                raise ValueError("Failed to delete existing profile picture")
 
         # Assign uploaded file directly to the field
         profile.profile_picture = uploaded_file
