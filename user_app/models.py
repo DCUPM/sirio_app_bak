@@ -52,8 +52,8 @@ class UserProfile(models.Model):
         return self.nombre
 
 
-class Tasks(models.Model):
-    user = models.OneToOneField(User, related_name='tasks', on_delete=models.CASCADE, null=True, default=None)
+class Task(models.Model):
+    user = models.OneToOneField(User, related_name='task', on_delete=models.CASCADE, null=True, default=None)
     cabecera = models.CharField(max_length=50, null=True, blank=True)
     cuerpo = models.CharField(max_length=50, null=True, blank=True)
     fecha_inicio = models.DateField()
@@ -62,7 +62,8 @@ class Tasks(models.Model):
     class Tipo(models.IntegerChoices):
         DIARIA = 0, _('Diaria')
         SEMANAL = 1, _('Semanal')
-        EVENTO = 2, _('Evento')
+        MENSUAL = 2, _('Mensual')
+        ANUAL = 3, _('Anual')
 
     tipo = models.IntegerField(default=0, choices=Tipo.choices)
 
@@ -71,6 +72,36 @@ class Tasks(models.Model):
         ACTIVO = 1, _('Active')
         EN_PROCESO = 2, _('En Proceso')
         COMPLETADO = 3, _('Completado')
+
+    estado = models.IntegerField(default=0, choices=Estado.choices)
+
+    objects = models.Manager()
+
+    def __str__(self):
+        return f'{self.cabecera}'
+
+
+class Event(models.Model):
+    user = models.ManyToManyField(User, related_name='event', default=None)
+    cabecera = models.CharField(max_length=50, null=True, blank=True)
+    cuerpo = models.CharField(max_length=50, null=True, blank=True)
+    fecha_inicio = models.DateField()
+    fecha_fin = models.DateField()
+    limite_integrantes = models.SmallIntegerField(null=True, default=1)
+    ubicacion = models.CharField(max_length=50, null=True, blank=True)
+
+    class Tipo(models.IntegerChoices):
+        INDIVIDUAL = 0, _('Individual')
+        GRUPAL = 1, _('Grupal')
+
+    tipo = models.IntegerField(default=0, choices=Tipo.choices)
+
+    class Estado(models.IntegerChoices):
+        INACTIVO = 0, _('Inactivo')
+        EN_PREPARACION = 1, _('En Preparacion')
+        ACTIVO = 2, _('Activo')
+        EN_PROCESO = 3, _('En Proceso')
+        COMPLETADO = 4, _('Completado')
 
     estado = models.IntegerField(default=0, choices=Estado.choices)
 

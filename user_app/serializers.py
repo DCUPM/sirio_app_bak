@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from dj_rest_auth.serializers import UserDetailsSerializer
-from .models import UserProfile, Tasks
+from .models import UserProfile, Task, Event
 from django.contrib.auth.models import User
 
 
@@ -12,7 +12,13 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
 class TaskSerializer(UserDetailsSerializer):
     class Meta:
-        model = Tasks
+        model = Task
+        fields = '__all__'
+
+
+class EventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Event
         fields = '__all__'
 
 
