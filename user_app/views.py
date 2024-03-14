@@ -194,7 +194,10 @@ class ListEventsView(APIView):
 
     def get(self, request):
         user = request.user
-        events = Event.objects.filter(user__in=[user])  # Filter by assigned users or creator
+        if user.is_staff:
+            events = Event.objects.all()  # Show all events if user is staff
+        else:
+            events = Event.objects.filter(user__in=[user])  # Filter for assigned user or creator (non-staff)
         serializer = EventSerializer(events, many=True)
         return Response(serializer.data)
 
