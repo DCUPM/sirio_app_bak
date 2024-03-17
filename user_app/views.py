@@ -87,8 +87,8 @@ class ListTasksView(APIView):
             # Staff users can see all tasks
             tasks = Task.objects.all()
         else:
-            # Regular users can only see their own tasks
-            tasks = Task.objects.filter(user=user)
+            # Regular users can see their assigned tasks excluding 'INACTIVO' state
+            tasks = Task.objects.filter(user=user).exclude(estado=Task.Estado.INACTIVO)
 
         serializer = TaskSerializer(tasks, many=True)
         return Response(serializer.data)
@@ -101,27 +101,28 @@ class CreateTaskView(APIView):
     def post(self, request):
         user = request.user
 
-        # Permission check based on user roles and assigned user (if provided)
+        # Strict permission check: only staff users can create tasks
         if not user.is_staff:
             return Response(
-                {'error': 'Only staff users can create tasks for others'},
+                {'error': 'Only staff users can create tasks'},
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        # Check if assigning to another user (data should have a 'user' field)
+        # Ensure 'user' field is present in request body
         assigned_user_id = request.data.get('user')
+        if not assigned_user_id:
+            return Response(
+                {'error': 'A valid user ID is required to assign the task'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
-        if assigned_user_id:
-            try:
-                assigned_user = User.objects.get(pk=assigned_user_id)
-            except User.DoesNotExist:
-                return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
-            # Permission checks for admins and staff assigning to others (already implemented)
-        else:
-            # No 'user' field provided, assign to the requesting user
-            assigned_user = user
+        # Validate assigned user existence
+        try:
+            assigned_user = User.objects.get(pk=assigned_user_id)
+        except User.DoesNotExist:
+            return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        # Data is valid, create the task
+        # Create the task with the assigned user
         serializer = TaskSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save(user=assigned_user)
@@ -146,23 +147,25 @@ class UpdateTaskView(APIView):
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        # Check if updating assigned user (data should have a 'user' field)
-        assigned_user_id = request.data.get('user')
+        # Special handling for non-staff updating their own task
+        if not user.is_staff and task.user == user:
+            # Check current state and update only if in 'EN_PROCESO' (2)
+            if task.estado == Task.Estado.EN_PROCESO:
+                task.estado = Task.Estado.COMPLETADO
+                task.save()
+                return Response({'message': 'The task was marked as completed!'}, status=status.HTTP_200_OK)
+            else:
+                estado_name = Task.Estado.choices[task.estado][1]
+                return Response(
+                    {'error': f'A task in {estado_name} state cannot be completed'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-        if assigned_user_id:
-            try:
-                assigned_user = User.objects.get(pk=assigned_user_id)
-            except User.DoesNotExist:
-                return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
-            # Permission checks for admins and staff assigning to others (already implemented)
-        else:
-            # No 'user' field provided, assume no change in assigned user
-            assigned_user = task.user  # Maintain existing assigned user
-
-        # Data is valid, update the task
+        # Staff or owner updating task
         serializer = TaskSerializer(task, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
         return Response({'message': 'The task was updated successfully!'}, status=status.HTTP_200_OK)
 
 
@@ -178,7 +181,7 @@ class DeleteTaskView(APIView):
             return Response({'error': 'Task not found'}, status=status.HTTP_404_NOT_FOUND)
 
         # Permission check based on user roles and task ownership
-        if not (user.is_staff or task.user == user):
+        if not user.is_staff:
             return Response(
                 {'error': 'You are not authorized to delete this task'},
                 status=status.HTTP_403_FORBIDDEN
@@ -195,9 +198,13 @@ class ListEventsView(APIView):
     def get(self, request):
         user = request.user
         if user.is_staff:
-            events = Event.objects.all()  # Show all events if user is staff
+            events = Event.objects.all()  # Staff users see all events
         else:
-            events = Event.objects.filter(user__in=[user])  # Filter for assigned user or creator (non-staff)
+            # Filter for non-staff users: exclude inactive events
+            active_states = [Event.Estado.EN_PREPARACION, Event.Estado.ACTIVO, Event.Estado.EN_PROCESO]
+            events = Event.objects.filter(
+                estado__in=active_states  # Filter by active event state
+            )
         serializer = EventSerializer(events, many=True)
         return Response(serializer.data)
 
@@ -209,13 +216,15 @@ class CreateEventView(APIView):
     def post(self, request):
         user = request.user
 
-        # Permission check (staff can also assign a user)
-        if not user.is_staff and request.data.get('user'):
+        # Permission check (only staff can create)
+        if not user.is_staff:
             return Response(
-                {'error': 'Only staff users can assign users during creation'},
+                {'error': 'Only staff users can create events'},
                 status=status.HTTP_403_FORBIDDEN
             )
 
+        # Remove user assignment logic
+        request.data.pop('user', None)  # Remove 'user' key if present
         serializer = EventSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
@@ -233,22 +242,24 @@ class AssignUserToEventView(APIView):
         except Event.DoesNotExist:
             return Response({'error': 'Event not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        # Permission check (staff only)
-        if not user.is_staff:
+        # Check for staff or self-assignment
+        assigned_user_id = request.data.get('user')
+        if not user.is_staff and not assigned_user_id:
+            # Allow non-staff to assign themselves if no user ID provided
+            assigned_user = user
+        elif not user.is_staff:
             return Response(
-                {'error': 'Only staff users can assign users to events'},
+                {'error': 'Only staff users can assign other users to events'},
                 status=status.HTTP_403_FORBIDDEN
             )
+        else:
+            # Staff user assigning another user, proceed with original logic
+            try:
+                assigned_user = User.objects.get(pk=assigned_user_id)
+            except User.DoesNotExist:
+                return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        # Check user to assign and event limit
-        assigned_user_id = request.data.get('user')
-        if not assigned_user_id:
-            return Response({'error': 'Missing user ID in request body'}, status=status.HTTP_400_BAD_REQUEST)
-        try:
-            assigned_user = User.objects.get(pk=assigned_user_id)
-        except User.DoesNotExist:
-            return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
-
+        # Check event limit
         if event.user.count() >= event.limite_integrantes:
             return Response(
                 {'error': 'Event has reached its participant limit'},
