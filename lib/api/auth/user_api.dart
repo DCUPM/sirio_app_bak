@@ -1,0 +1,63 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import '../../constants/constants.dart' as cst;
+import '../../adapters//user_hive_adapter.dart';
+import '../../api/hivebox/hive_box_api.dart';
+import '../../api/image/image_api.dart';
+
+Future<void> userLogin(String email, String password) async {
+  Map body =
+  {
+    "email": email,
+    "password": password
+  };
+  var url = Uri.parse(cst.uri_user_login);
+
+  var res = await http.post(url, body: body);
+  if (kDebugMode) {
+    print(res.body);
+    print(res.statusCode);
+  }
+
+
+  if (res.statusCode == 200) {
+    Map json = jsonDecode(res.body);
+    String accessToken = json[cst.accessKey];
+    String refreshToken = json[cst.refreshKey];
+
+    await putInBox(
+        boxName: cst.tokenBoxName,
+        key: cst.accessKey,
+        value: accessToken
+    );
+    await putInBox(
+        boxName: cst.tokenBoxName,
+        key: cst.refreshKey,
+        value: refreshToken
+    );
+
+    UserHive user = UserHive.fromJson(json);
+    UserHive userWI = await downloadAndSaveUserProfilePicture(
+         json['user']['profile']['profile_picture'], user, accessToken);
+
+    await putInBox(
+        boxName: cst.userBoxName,
+        key: cst.primaryUserKey,
+        value: userWI
+    );
+
+    // See inside box
+    UserHive userX = await getFromBox(boxName: cst.userBoxName, key: cst.primaryUserKey);
+    if (kDebugMode) {
+      print(userX.profile.nombre);
+    }
+
+    // Deal with default images
+    downloadAndSaveImages(cst.uri_default_images, accessToken);
+    
+  } else {
+    throw http.ClientException('Error ${res.statusCode}: ${res.body}');
+  }
+}
+
