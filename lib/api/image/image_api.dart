@@ -15,7 +15,7 @@ Future<UserHive> downloadAndSaveUserProfilePicture
       final response = await http.get(
           uri,
           headers: {
-            'Authorization': 'Bearer $accessToken'
+            cst.authHeader: '${cst.authTokenType} $accessToken'
           }
       );
 
@@ -46,7 +46,7 @@ async {
     final response = await http.get(
       Uri.parse(endpointUrl),
       headers: {
-        'Authorization': 'Bearer $accessToken',
+        cst.authHeader: '${cst.authTokenType} $accessToken',
       },
     );
 
@@ -86,7 +86,7 @@ List<String> _parseImageUrls(String responseBody) {
     final imageUrls = (parsed['images'] as List<dynamic>).cast<String>();
 
     // Prepend the base URL to each image URL
-    final completeUrls = imageUrls.map((url) => cst.uri_base + url).toList();
+    final completeUrls = imageUrls.map((url) => cst.uriBase + url).toList();
 
     return completeUrls;
   } catch (e) {
@@ -100,7 +100,7 @@ Future<Uint8List> _downloadImage(String imageUrl, String accessToken) async {
   final response = await http.get(
     Uri.parse(imageUrl),
     headers: {
-      'Authorization': 'Bearer $accessToken',
+      cst.authHeader: '${cst.authTokenType} $accessToken',
     },
   );
 

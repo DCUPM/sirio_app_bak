@@ -5,6 +5,8 @@ import '../../constants/constants.dart' as cst;
 import '../../adapters//user_hive_adapter.dart';
 import '../../api/hivebox/hive_box_api.dart';
 import '../../api/image/image_api.dart';
+import '../../api/tasks/tasks_api.dart';
+import '../../api/events/events_api.dart';
 
 Future<void> userLogin(String email, String password) async {
   Map body =
@@ -12,7 +14,7 @@ Future<void> userLogin(String email, String password) async {
     "email": email,
     "password": password
   };
-  var url = Uri.parse(cst.uri_user_login);
+  var url = Uri.parse(cst.uriUserLogin);
 
   var res = await http.post(url, body: body);
   if (kDebugMode) {
@@ -54,7 +56,9 @@ Future<void> userLogin(String email, String password) async {
     }
 
     // Deal with default images
-    downloadAndSaveImages(cst.uri_default_images, accessToken);
+    await downloadAndSaveImages(cst.uriDefaultImages, accessToken);
+    await fetchAndSaveTasks();
+    await fetchAndSaveEvents();
     
   } else {
     throw http.ClientException('Error ${res.statusCode}: ${res.body}');

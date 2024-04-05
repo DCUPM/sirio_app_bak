@@ -1,11 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:prueba_adobe/adapters/events_hive_adapter.dart';
+import 'package:prueba_adobe/adapters/tasks_hive_adapter.dart';
 import 'xd_login.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart' as path_provider;
 import './adapters//user_hive_adapter.dart';
 import './adapters//list_of_strings_hive_adapter.dart';
 import './adapters//uint8list_hive_adapter.dart';
+
+import './api/auth/user_api.dart' as login_api;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +24,8 @@ Future<void> main() async {
     ..registerAdapter(TipoHiveAdapter())
     ..registerAdapter(ListStringAdapter())
     ..registerAdapter(Uint8ListAdapter())
+    ..registerAdapter(TaskHiveAdapter())
+    ..registerAdapter(EventHiveAdapter())
   ;
 
   if (kDebugMode) {
@@ -29,7 +35,12 @@ Future<void> main() async {
     print('Adapter 3: ${Hive.isAdapterRegistered(3)}');
     print('Adapter 4: ${Hive.isAdapterRegistered(4)}');
     print('Adapter 5: ${Hive.isAdapterRegistered(5)}');
+    print('Adapter 6: ${Hive.isAdapterRegistered(6)}');
+    print('Adapter 7: ${Hive.isAdapterRegistered(7)}');
   }
+
+  /// API tests
+  await login_api.userLogin('usuario1@localhost', 'usuario1usuario1');
 
   runApp(const MyApp());
 }
