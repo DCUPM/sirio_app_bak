@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'xd_login.dart';
+import 'xd_inicio.dart';
+import 'xd_perfil.dart';
 
 void main() {
   runApp(const MyApp());
@@ -10,7 +12,12 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      home: XDLogin(key: const Key("login")),
+        initialRoute: '/login',
+        routes: {
+          '/login': (context) => LoginScreen(),
+          '/inicio': (context) => XDInicio(key: const Key("inicio")),
+          '/perfil': (context) => ProfileScreen(),
+        }
     );
   }
 }
