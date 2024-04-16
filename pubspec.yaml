@@ -31,8 +31,18 @@ dependencies:
   flutter:
     sdk: flutter
   adobe_xd: ^2.0.1
-  flutter_svg: ^1.0.2
-
+  cached_network_image: ^3.3.0
+  flutter_svg: ^1.1.6
+  intl: ^0.18.0
+  flutter_html: ^3.0.0-beta.2
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  hive_generator: ^2.0.1
+  build_runner: ^2.4.8
+  isar_flutter_libs: ^3.1.0
+  path_provider: ^2.1.2
+  image: ^4.1.4
+  http: ^1.2.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
