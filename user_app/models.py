@@ -5,8 +5,7 @@ from django.dispatch import receiver
 
 from django_resized import ResizedImageField
 from django.utils.translation import gettext_lazy as _
-
-from ABvX import settings
+from django.core.validators import MinValueValidator
 
 
 class UserProfile(models.Model):
@@ -53,59 +52,68 @@ class UserProfile(models.Model):
 
 
 class Task(models.Model):
-    user = models.OneToOneField(User, related_name='task', on_delete=models.CASCADE, null=True, default=None)
     cabecera = models.CharField(max_length=50, null=True, blank=True)
     cuerpo = models.CharField(max_length=50, null=True, blank=True)
     fecha_inicio = models.DateField()
-    fecha_fin = models.DateField()
+    puntos = models.IntegerField(default=0)  # added points attribute
+    estado = models.IntegerField(default=0, choices=[
+        (0, _('Inactivo')),
+        (1, _('Activo')),
+    ])
 
-    class Tipo(models.IntegerChoices):
-        DIARIA = 0, _('Diaria')
-        SEMANAL = 1, _('Semanal')
-        MENSUAL = 2, _('Mensual')
-        ANUAL = 3, _('Anual')
-
-    tipo = models.IntegerField(default=0, choices=Tipo.choices)
-
-    class Estado(models.IntegerChoices):
-        INACTIVO = 0, _('Inactivo')
-        ACTIVO = 1, _('Active')
-        EN_PROCESO = 2, _('En Proceso')
-        COMPLETADO = 3, _('Completado')
-
-    estado = models.IntegerField(default=0, choices=Estado.choices)
-
-    objects = models.Manager()
+    class Meta:
+        abstract = True  # make Task an abstract base class
 
     def __str__(self):
         return f'{self.cabecera}'
 
 
-class Event(models.Model):
-    user = models.ManyToManyField(User, related_name='event', default=None)
-    cabecera = models.CharField(max_length=50, null=True, blank=True)
-    cuerpo = models.CharField(max_length=50, null=True, blank=True)
-    fecha_inicio = models.DateField()
-    fecha_fin = models.DateField()
-    limite_integrantes = models.SmallIntegerField(null=True, default=1)
-    ubicacion = models.CharField(max_length=50, null=True, blank=True)
-
-    class Tipo(models.IntegerChoices):
-        INDIVIDUAL = 0, _('Individual')
-        GRUPAL = 1, _('Grupal')
-
-    tipo = models.IntegerField(default=0, choices=Tipo.choices)
-
-    class Estado(models.IntegerChoices):
-        INACTIVO = 0, _('Inactivo')
-        EN_PREPARACION = 1, _('En Preparacion')
-        ACTIVO = 2, _('Activo')
-        EN_PROCESO = 3, _('En Proceso')
-        COMPLETADO = 4, _('Completado')
-
-    estado = models.IntegerField(default=0, choices=Estado.choices)
-
-    objects = models.Manager()
+class NormalTask(Task):
+    user = models.ManyToManyField(User, related_name='normal_tasks', default=None)
+    periodicidad = models.IntegerField(default=0, choices=[
+        (0, _('Diaria')),
+        (1, _('Semanal')),
+        (2, _('Mensual')),
+        (3, _('Anual')),
+    ])
 
     def __str__(self):
-        return f'{self.cabecera}'
+        return f'{self.cabecera} - {self.periodicidad}'
+
+
+class PunctualTask(Task):
+    user = models.ForeignKey(User, related_name='punctual_tasks', on_delete=models.CASCADE)
+    fecha = models.DateField()  # specific date for punctual tasks
+    ubicacion = models.CharField(max_length=50, null=True, blank=True)  # location for punctual tasks
+    puntos = models.IntegerField(default=0, validators=[MinValueValidator(0)])  # added points attribute
+
+    def __str__(self):
+        return f'{self.cabecera} - {self.fecha}'
+
+
+class TaskAssignment(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='task_assignments')
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='assignments')
+    assignment_date = models.DateField()
+    completion_date = models.DateField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ('user', 'task',)
+
+    def __str__(self):
+        return f'{self.user.username} - {self.task.cabecera} - {self.assignment_date} - {self.completion_date}'
+
+
+class Event(Task):
+    users = models.ManyToManyField(User, related_name='events', default=None)
+    fecha_inicio = models.DateField()  # start date for events
+    fecha_fin = models.DateField()  # end date for events
+    limite_integrantes = models.SmallIntegerField(null=True, default=1)  # limit of participants
+    ubicacion = models.CharField(max_length=50, null=True, blank=True)  # location for events
+    puntos = models.IntegerField(default=0, validators=[MinValueValidator(0)])  # added points attribute
+
+    def duration(self):
+        return self.fecha_fin - self.fecha_inicio
+
+    def __str__(self):
+        return f'{self.cabecera} - {self.fecha_inicio} - {self.fecha_fin}'
