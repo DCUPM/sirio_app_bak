@@ -1,7 +1,9 @@
 from django.contrib import admin
-from user_app.models import UserProfile, Task, Event
+from user_app.models import UserProfile, NormalTask, PunctualTask, Event, TaskAssignment
 
 # Register your models here.
 admin.site.register(UserProfile)
-admin.site.register(Task)
+admin.site.register(NormalTask)
+admin.site.register(PunctualTask)
 admin.site.register(Event)
+admin.site.register(TaskAssignment)

@@ -8,15 +8,15 @@ from django.core.validators import FileExtensionValidator
 from django.utils.log import logging
 from rest_framework import exceptions
 from rest_framework import status
-from rest_framework.generics import RetrieveUpdateAPIView
+from rest_framework.generics import RetrieveUpdateAPIView, ListAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
-from .models import Task, Event
+from .models import Task, NormalTask, PunctualTask, Event
 from .models import UserProfile
-from .serializers import TaskSerializer, EventSerializer
+from .serializers import TaskSerializer, NormalTaskSerializer, PunctualTaskSerializer, EventSerializer
 from .serializers import UserProfileSerializer, UserSerializer
 
 # Configure logger
@@ -77,20 +77,31 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
         return Response(serializer.data)
 
 
-class ListTasksView(APIView):
+class ListTasksView(ListAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
+    serializer_class = TaskSerializer
 
-    def get(self, request):
-        user = request.user
-        if user.is_staff:
-            # Staff users can see all tasks
-            tasks = Task.objects.all()
-        else:
-            # Regular users can see their assigned tasks excluding 'INACTIVO' state
-            tasks = Task.objects.filter(user=user).exclude(estado=Task.Estado.INACTIVO)
+    def get_queryset(self):
+        user = self.request.user
+        queryset = Task.objects.all()
+        if not user.is_staff:
+            queryset = queryset.filter(taskassignment__user=user).exclude(estado=Task.Estado.INACTIVO)
+        elif user.is_staff and self.request.query_params.get('user'):
+            try:
+                user_id = int(self.request.query_params.get('user'))
+                queryset = queryset.filter(taskassignment__user__id=user_id).exclude(estado=Task.Estado.INACTIVO)
+            except ValueError:
+                return Response({'error': 'Invalid user ID'}, status=status.HTTP_400_BAD_REQUEST)
+        return queryset
 
-        serializer = TaskSerializer(tasks, many=True)
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
 
 

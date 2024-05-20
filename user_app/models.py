@@ -54,48 +54,53 @@ class UserProfile(models.Model):
 class Task(models.Model):
     cabecera = models.CharField(max_length=50, null=True, blank=True)
     cuerpo = models.CharField(max_length=50, null=True, blank=True)
-    fecha_inicio = models.DateField()
+    fecha = models.DateField()
     puntos = models.IntegerField(default=0)  # added points attribute
-    estado = models.IntegerField(default=0, choices=[
-        (0, _('Inactivo')),
-        (1, _('Activo')),
-    ])
+    users = models.ManyToManyField(User, through='TaskAssignment')
+    objects = models.Manager()
 
-    class Meta:
-        abstract = True  # make Task an abstract base class
+    class Estado(models.IntegerChoices):
+        INACTIVO = 0, _('Inactivo')
+        ACTIVO = 1, _('Activo')
+        EN_PROCESO = 2, _('En Proceso')
+        COMPLETADO = 3, _('Completado')
+
+    estado = models.IntegerField(default=Estado.INACTIVO, choices=Estado.choices)
 
     def __str__(self):
         return f'{self.cabecera}'
 
 
 class NormalTask(Task):
-    user = models.ManyToManyField(User, related_name='normal_tasks', default=None)
-    periodicidad = models.IntegerField(default=0, choices=[
-        (0, _('Diaria')),
-        (1, _('Semanal')),
-        (2, _('Mensual')),
-        (3, _('Anual')),
-    ])
+    objects = models.Manager()
+
+    class Periodicidad(models.IntegerChoices):
+        DIARIA = 0, _('Diaria')
+        SEMANAL = 1, _('Semanal')
+        MENSUAL = 2, _('Mensual')
+        ANUAL = 3, _('Anual')
+
+    periodicidad = models.IntegerField(default=0, choices=Periodicidad.choices)
 
     def __str__(self):
         return f'{self.cabecera} - {self.periodicidad}'
 
 
 class PunctualTask(Task):
-    user = models.ForeignKey(User, related_name='punctual_tasks', on_delete=models.CASCADE)
-    fecha = models.DateField()  # specific date for punctual tasks
-    ubicacion = models.CharField(max_length=50, null=True, blank=True)  # location for punctual tasks
-    puntos = models.IntegerField(default=0, validators=[MinValueValidator(0)])  # added points attribute
+    fecha_fin = models.DateField()
+    ubicacion = models.CharField(max_length=50, null=True, blank=True)
+    objects = models.Manager()
 
     def __str__(self):
         return f'{self.cabecera} - {self.fecha}'
 
 
 class TaskAssignment(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='task_assignments')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='assigned_tasks')
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='assignments')
     assignment_date = models.DateField()
     completion_date = models.DateField(null=True, blank=True)
+    objects = models.Manager()
 
     class Meta:
         unique_together = ('user', 'task',)
@@ -105,12 +110,17 @@ class TaskAssignment(models.Model):
 
 
 class Event(Task):
-    users = models.ManyToManyField(User, related_name='events', default=None)
-    fecha_inicio = models.DateField()  # start date for events
     fecha_fin = models.DateField()  # end date for events
     limite_integrantes = models.SmallIntegerField(null=True, default=1)  # limit of participants
     ubicacion = models.CharField(max_length=50, null=True, blank=True)  # location for events
-    puntos = models.IntegerField(default=0, validators=[MinValueValidator(0)])  # added points attribute
+    objects = models.Manager()
+
+    class Estado(models.IntegerChoices):  # Overwrite of the options for estado
+        INACTIVO = 0, _('Inactivo')
+        EN_PREPARACION = 1, _('En Preparacion')
+        ACTIVO = 2, _('Activo')
+        EN_PROCESO = 3, _('En Proceso')
+        COMPLETADO = 4, _('Completado')
 
     def duration(self):
         return self.fecha_fin - self.fecha_inicio

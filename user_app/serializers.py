@@ -11,9 +11,11 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
 
 class TaskSerializer(serializers.ModelSerializer):
+    users = serializers.StringRelatedField(many=True)
+
     class Meta:
         model = Task
-        fields = '__all__'
+        fields = ['id', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users']
 
 
 class NormalTaskSerializer(serializers.ModelSerializer):
