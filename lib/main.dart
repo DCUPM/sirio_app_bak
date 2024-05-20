@@ -6,6 +6,7 @@ import 'xd_login.dart';
 
 import 'xd_inicio.dart';
 import 'xd_perfil.dart';
+import 'xd_vertareas.dart';
 
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart' as path_provider;
@@ -60,6 +61,7 @@ class MyApp extends StatelessWidget {
           '/login': (context) => LoginScreen(),
           '/inicio': (context) => XDInicio(key: const Key("inicio")),
           '/perfil': (context) => ProfileScreen(),
+          '/vertareas': (context) => XdVertareas(),
         }
     );
   }

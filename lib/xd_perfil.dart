@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'xd_inicio.dart'; // Import the xd_inicio.dart file
 
 class ProfileScreen extends StatelessWidget {
   @override
@@ -11,10 +12,12 @@ class ProfileScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                SizedBox(height: 200),
                 Text(
                   'Dato Nombre',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 35,
+                    fontFamily: 'Poppins',
                   ),
                 ),
                 SizedBox(height: 5),
@@ -22,6 +25,7 @@ class ProfileScreen extends StatelessWidget {
                   'Dato Apellido',
                   style: TextStyle(
                     fontSize: 16,
+                    fontFamily: 'Poppins',
                   ),
                 ),
                 SizedBox(height: 5),
@@ -29,6 +33,7 @@ class ProfileScreen extends StatelessWidget {
                   'Dato DNI',
                   style: TextStyle(
                     fontSize: 16,
+                    fontFamily: 'Poppins',
                   ),
                 ),
                 SizedBox(height: 15),
@@ -50,6 +55,7 @@ class ProfileScreen extends StatelessWidget {
                             'Dato Fecha',
                             style: TextStyle(
                               fontSize: 16,
+                              fontFamily: 'PoppinsLight',
                               color: Colors.black,
                             ),
                           ),
@@ -64,6 +70,7 @@ class ProfileScreen extends StatelessWidget {
                             'Dato Hogar',
                             style: TextStyle(
                               fontSize: 16,
+                              fontFamily: 'PoppinsLight',
                               color: Colors.black,
                             ),
                           ),
@@ -78,6 +85,7 @@ class ProfileScreen extends StatelessWidget {
                             'Dato Rol',
                             style: TextStyle(
                               fontSize: 16,
+                              fontFamily: 'PoppinsLight',
                               color: Colors.black,
                             ),
                           ),
@@ -90,29 +98,33 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           Positioned(
-            top: 10,
-            left: 10,
-            child: Text(
-              "<",
-              style: TextStyle(
-                fontSize: 40,
-                color: Colors.black,
+            top: 8,
+            left: 25,
+            child: InkWell(
+              onTap: () {
+                Navigator.pushNamed(context, '/inicio');
+              },
+              child: Text(
+                "<",
+                style: TextStyle(
+                  fontSize: 40,
+                  fontFamily: 'Poppins',
+                  color: const Color(0xff2d3f69),
+                ),
               ),
             ),
           ),
           Positioned(
-            top: 10,
-            right: 10,
-            child: Container(
-              width: 30,
-              height: 50,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                shape: BoxShape.rectangle,
-                image: DecorationImage(
-                  image: AssetImage('assets/icon/pen.png'),
-                  fit: BoxFit.contain,
-                ),
+            top: 20,
+            right: 25,
+            child: InkWell(
+              onTap: () {
+                Navigator.pushNamed(context, '/inicio');
+              },
+              child: Icon(
+                Icons.edit,
+                size: 24,
+                color: const Color(0xff2d3f69),
               ),
             ),
           ),
