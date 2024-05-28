@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 from django.core.files.storage import default_storage
 from django.core.validators import FileExtensionValidator
 from django.utils.log import logging
-from rest_framework import exceptions
+from rest_framework import exceptions, generics
 from rest_framework import status
 from rest_framework.generics import RetrieveUpdateAPIView, ListAPIView
 from rest_framework.permissions import IsAuthenticated
@@ -14,7 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
-from .models import Task, NormalTask, PunctualTask, Event
+from .models import Task, NormalTask, PunctualTask, Event, TaskAssignment
 from .models import UserProfile
 from .serializers import TaskSerializer, NormalTaskSerializer, PunctualTaskSerializer, EventSerializer
 from .serializers import UserProfileSerializer, UserSerializer
@@ -80,29 +80,98 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
 class ListTasksView(ListAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
-    serializer_class = TaskSerializer
 
     def get_queryset(self):
         user = self.request.user
-        queryset = Task.objects.all()
+
         if not user.is_staff:
-            queryset = queryset.filter(taskassignment__user=user).exclude(estado=Task.Estado.INACTIVO)
-        elif user.is_staff and self.request.query_params.get('user'):
-            try:
-                user_id = int(self.request.query_params.get('user'))
-                queryset = queryset.filter(taskassignment__user__id=user_id).exclude(estado=Task.Estado.INACTIVO)
-            except ValueError:
-                return Response({'error': 'Invalid user ID'}, status=status.HTTP_400_BAD_REQUEST)
-        return queryset
+            return Task.objects.filter(
+                assignments__user=user
+            ).exclude(
+                estado=Task.Estado.INACTIVO
+            )
+
+        user_id = self.request.data.get('user')
+        if user_id and str(user_id).isdigit():
+            return Task.objects.filter(
+                assignments__user__id=user_id
+            ).exclude(
+                estado=Task.Estado.INACTIVO
+            )
+
+        return Task.objects.all().exclude(estado=Task.Estado.INACTIVO)
 
     def list(self, request, *args, **kwargs):
-        queryset = self.filter_queryset(self.get_queryset())
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.get_serializer(page, many=True)
-            return self.get_paginated_response(serializer.data)
-        serializer = self.get_serializer(queryset, many=True)
-        return Response(serializer.data)
+        try:
+            queryset = self.filter_queryset(self.get_queryset())
+
+            # Fetch all TaskAssignments for the tasks in the queryset
+            task_assignments = TaskAssignment.objects.filter(task__in=queryset)
+            task_assignments_mapping = {}
+            for assignment in task_assignments:
+                task_id = assignment.task.id
+                user_id = assignment.user.id
+                if task_id not in task_assignments_mapping:
+                    task_assignments_mapping[task_id] = []
+                task_assignments_mapping[task_id].append({
+                    'user_id': user_id,
+                    'assignment_date': assignment.assignment_date,
+                    'completion_date': assignment.completion_date
+                })
+
+            normal_tasks = NormalTask.objects.filter(id__in=queryset)
+            punctual_tasks = PunctualTask.objects.filter(id__in=queryset)
+            events = Event.objects.filter(id__in=queryset)
+
+            normal_task_serializer = NormalTaskSerializer(normal_tasks, many=True)
+            punctual_task_serializer = PunctualTaskSerializer(punctual_tasks, many=True)
+            event_serializer = EventSerializer(events, many=True)
+
+            # Modify the structure to include assignment information for each user
+            for serializer in (normal_task_serializer, punctual_task_serializer, event_serializer):
+                for task in serializer.data:
+                    task_id = task['id']
+                    task['users'] = {}
+                    if task_id in task_assignments_mapping:
+                        for user_assignment in task_assignments_mapping[task_id]:
+                            user_id = user_assignment['user_id']
+                            task['users'][user_id] = {
+                                'assignment_date': user_assignment['assignment_date'],
+                                'completion_date': user_assignment['completion_date']
+                            }
+
+            response_data = {
+                'normal_tasks': normal_task_serializer.data,
+                'punctual_tasks': punctual_task_serializer.data,
+                'events': event_serializer.data,
+            }
+
+            return Response(response_data, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response(
+                {'error': str(e)}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+
+class CreateNormalTaskView(generics.CreateAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    queryset = NormalTask.objects.all()
+    serializer_class = NormalTaskSerializer
+
+
+class CreatePunctualTaskView(generics.CreateAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    queryset = PunctualTask.objects.all()
+    serializer_class = PunctualTaskSerializer
+
+
+class CreateEventView(generics.CreateAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    queryset = Event.objects.all()
+    serializer_class = EventSerializer
 
 
 class CreateTaskView(APIView):
@@ -138,6 +207,27 @@ class CreateTaskView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save(user=assigned_user)
         return Response({'message': 'The task was created successfully!'}, status=status.HTTP_201_CREATED)
+
+
+class UpdateNormalTaskView(generics.UpdateAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    queryset = NormalTask.objects.all()
+    serializer_class = NormalTaskSerializer
+
+
+class UpdatePunctualTaskView(generics.UpdateAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    queryset = PunctualTask.objects.all()
+    serializer_class = PunctualTaskSerializer
+
+
+class UpdateEventView(generics.UpdateAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    queryset = Event.objects.all()
+    serializer_class = EventSerializer
 
 
 class UpdateTaskView(APIView):
@@ -180,6 +270,27 @@ class UpdateTaskView(APIView):
         return Response({'message': 'The task was updated successfully!'}, status=status.HTTP_200_OK)
 
 
+class DeleteNormalTaskView(generics.DestroyAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    queryset = NormalTask.objects.all()
+    serializer_class = NormalTaskSerializer
+
+
+class DeletePunctualTaskView(generics.DestroyAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    queryset = PunctualTask.objects.all()
+    serializer_class = PunctualTaskSerializer
+
+
+class DeleteEventView(generics.DestroyAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    queryset = Event.objects.all()
+    serializer_class = EventSerializer
+
+
 class DeleteTaskView(APIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
@@ -202,44 +313,44 @@ class DeleteTaskView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class ListEventsView(APIView):
-    authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
+# class ListEventsView(APIView):
+#     authentication_classes = [JWTAuthentication]
+#     permission_classes = [IsAuthenticated]
+#
+#     def get(self, request):
+#         user = request.user
+#         if user.is_staff:
+#             events = Event.objects.all()  # Staff users see all events
+#         else:
+#             # Filter for non-staff users: exclude inactive events
+#             active_states = [Event.Estado.EN_PREPARACION, Event.Estado.ACTIVO, Event.Estado.EN_PROCESO]
+#             events = Event.objects.filter(
+#                 estado__in=active_states  # Filter by active event state
+#             )
+#         serializer = EventSerializer(events, many=True)
+#         return Response(serializer.data)
 
-    def get(self, request):
-        user = request.user
-        if user.is_staff:
-            events = Event.objects.all()  # Staff users see all events
-        else:
-            # Filter for non-staff users: exclude inactive events
-            active_states = [Event.Estado.EN_PREPARACION, Event.Estado.ACTIVO, Event.Estado.EN_PROCESO]
-            events = Event.objects.filter(
-                estado__in=active_states  # Filter by active event state
-            )
-        serializer = EventSerializer(events, many=True)
-        return Response(serializer.data)
 
-
-class CreateEventView(APIView):
-    authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request):
-        user = request.user
-
-        # Permission check (only staff can create)
-        if not user.is_staff:
-            return Response(
-                {'error': 'Only staff users can create events'},
-                status=status.HTTP_403_FORBIDDEN
-            )
-
-        # Remove user assignment logic
-        request.data.pop('user', None)  # Remove 'user' key if present
-        serializer = EventSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response({'message': 'The event was created successfully!'}, status=status.HTTP_201_CREATED)
+# class CreateEventView(APIView):
+#     authentication_classes = [JWTAuthentication]
+#     permission_classes = [IsAuthenticated]
+#
+#     def post(self, request):
+#         user = request.user
+#
+#         # Permission check (only staff can create)
+#         if not user.is_staff:
+#             return Response(
+#                 {'error': 'Only staff users can create events'},
+#                 status=status.HTTP_403_FORBIDDEN
+#             )
+#
+#         # Remove user assignment logic
+#         request.data.pop('user', None)  # Remove 'user' key if present
+#         serializer = EventSerializer(data=request.data)
+#         serializer.is_valid(raise_exception=True)
+#         serializer.save()
+#         return Response({'message': 'The event was created successfully!'}, status=status.HTTP_201_CREATED)
 
 
 class AssignUserToEventView(APIView):

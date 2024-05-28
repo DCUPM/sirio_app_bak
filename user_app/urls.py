@@ -23,16 +23,18 @@ urlpatterns = [
     path('update-profile-picture/', views.UpdateProfilePictureView.as_view(), name='update-profile_picture'),
     path('default-profile-images/', views.RetrieveDefaultProfilePicturesView.as_view(),
          name='default_profile_pictures'),
-    # Tasks urls
-    path('tasks/list-tasks/', views.ListTasksView.as_view(), name='task_list'),
-    path('tasks/post-task/', views.CreateTaskView.as_view(), name='create_task'),
-    path('tasks/<task_pk>/update-task/', views.UpdateTaskView.as_view(), name='update_task'),
-    path('tasks/<task_pk>/delete-task/', views.DeleteTaskView.as_view(), name='delete_task'),
-    # Events urls
-    path('events/list-events/', views.ListEventsView.as_view(), name='event_list'),
-    path('events/post-event/', views.CreateEventView.as_view(), name='create_event'),
+    # Tasks and events urls
+    path('tasks/list-tasks-events/', views.ListTasksView.as_view(), name='task-event-list'),
+    path('tasks/normal/create/', views.CreateNormalTaskView.as_view(), name='create-normal-task'),
+    path('tasks/punctual/create/', views.CreatePunctualTaskView.as_view(), name='create-punctual-task'),
+    path('tasks/event/create/', views.CreateEventView.as_view(), name='create-event'),
+    path('tasks/normal/update/<int:pk>/', views.UpdateNormalTaskView.as_view(), name='update-normal-task'),
+    path('tasks/punctual/update/<int:pk>/', views.UpdatePunctualTaskView.as_view(), name='update-punctual-task'),
+    path('tasks/event/update/<int:pk>/', views.UpdateEventView.as_view(), name='update-event'),
+    path('tasks/normal/delete/<int:pk>/', views.DeleteNormalTaskView.as_view(), name='delete-normal-task'),
+    path('tasks/punctual/delete/<int:pk>/', views.DeletePunctualTaskView.as_view(), name='delete-punctual-task'),
+    path('tasks/event/delete/<int:pk>/', views.DeleteEventView.as_view(), name='delete-event'),
+    # To delete or modify in the future
     path('events/<event_pk>/assign-user/', views.AssignUserToEventView.as_view(), name='assign_to_user'),
     path('events/<event_pk>/unassign-user/', views.UnAssignUserFromEventView.as_view(), name='assign_to_user'),
-    path('events/<event_pk>/update-event/', views.UpdateEventView.as_view(), name='update_event'),
-    path('events/<event_pk>/delete-event/', views.DeleteEventView.as_view(), name='delete_event')
 ]

@@ -10,8 +10,17 @@ class UserProfileSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class TaskAssignmentSerializer(serializers.ModelSerializer):
+    user_id = serializers.PrimaryKeyRelatedField(source='user', read_only=True)
+    task_id = serializers.PrimaryKeyRelatedField(source='task', read_only=True)
+
+    class Meta:
+        model = TaskAssignment
+        fields = ['user_id', 'task_id', 'assignment_date', 'completion_date']
+
+
 class TaskSerializer(serializers.ModelSerializer):
-    users = serializers.StringRelatedField(many=True)
+    users = TaskAssignmentSerializer(many=True, read_only=True)
 
     class Meta:
         model = Task
@@ -19,27 +28,28 @@ class TaskSerializer(serializers.ModelSerializer):
 
 
 class NormalTaskSerializer(serializers.ModelSerializer):
+    users = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
+
     class Meta:
         model = NormalTask
-        fields = '__all__'
+        fields = ['id', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users', 'periodicidad']
 
 
 class PunctualTaskSerializer(serializers.ModelSerializer):
+    users = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
+
     class Meta:
         model = PunctualTask
-        fields = '__all__'
+        fields = ['id', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users', 'fecha_fin', 'ubicacion']
 
 
 class EventSerializer(serializers.ModelSerializer):
+    users = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
+
     class Meta:
         model = Event
-        fields = '__all__'
-
-
-class TaskAssignmentSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = TaskAssignment
-        fields = '__all__'
+        fields = ['id', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users', 'fecha_fin', 'limite_integrantes',
+                  'ubicacion']
 
 
 class UserSerializer(UserDetailsSerializer):
