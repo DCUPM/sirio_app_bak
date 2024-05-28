@@ -291,26 +291,26 @@ class DeleteEventView(generics.DestroyAPIView):
     serializer_class = EventSerializer
 
 
-class DeleteTaskView(APIView):
-    authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
-
-    def delete(self, request, task_pk):
-        user = request.user
-        try:
-            task = Task.objects.get(pk=task_pk)
-        except Task.DoesNotExist:
-            return Response({'error': 'Task not found'}, status=status.HTTP_404_NOT_FOUND)
-
-        # Permission check based on user roles and task ownership
-        if not user.is_staff:
-            return Response(
-                {'error': 'You are not authorized to delete this task'},
-                status=status.HTTP_403_FORBIDDEN
-            )
-
-        task.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+# class DeleteTaskView(APIView):
+#     authentication_classes = [JWTAuthentication]
+#     permission_classes = [IsAuthenticated]
+#
+#     def delete(self, request, task_pk):
+#         user = request.user
+#         try:
+#             task = Task.objects.get(pk=task_pk)
+#         except Task.DoesNotExist:
+#             return Response({'error': 'Task not found'}, status=status.HTTP_404_NOT_FOUND)
+#
+#         # Permission check based on user roles and task ownership
+#         if not user.is_staff:
+#             return Response(
+#                 {'error': 'You are not authorized to delete this task'},
+#                 status=status.HTTP_403_FORBIDDEN
+#             )
+#
+#         task.delete()
+#         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 # class ListEventsView(APIView):
@@ -427,49 +427,49 @@ class UnAssignUserFromEventView(APIView):
             return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
 
 
-class UpdateEventView(APIView):
-    authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
+# class UpdateEventView(APIView):
+#     authentication_classes = [JWTAuthentication]
+#     permission_classes = [IsAuthenticated]
+#
+#     def put(self, request, event_pk):
+#         user = request.user
+#         try:
+#             event = Event.objects.get(pk=event_pk)
+#         except Event.DoesNotExist:
+#             return Response({'error': 'Event not found'}, status=status.HTTP_404_NOT_FOUND)
+#
+#         # Permission check (staff can update any event, user can only update own)
+#         if not (user.is_staff or event.user.filter(pk=user.pk).exists()):
+#             return Response(
+#                 {'error': 'You are not authorized to update this event'},
+#                 status=status.HTTP_403_FORBIDDEN)
+#
+#         serializer = EventSerializer(event, data=request.data, partial=True)
+#         serializer.is_valid(raise_exception=True)
+#         serializer.save()
+#         return Response({'message': 'The event was updated successfully!'}, status=status.HTTP_200_OK)
 
-    def put(self, request, event_pk):
-        user = request.user
-        try:
-            event = Event.objects.get(pk=event_pk)
-        except Event.DoesNotExist:
-            return Response({'error': 'Event not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        # Permission check (staff can update any event, user can only update own)
-        if not (user.is_staff or event.user.filter(pk=user.pk).exists()):
-            return Response(
-                {'error': 'You are not authorized to update this event'},
-                status=status.HTTP_403_FORBIDDEN)
-
-        serializer = EventSerializer(event, data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response({'message': 'The event was updated successfully!'}, status=status.HTTP_200_OK)
-
-
-class DeleteEventView(APIView):
-    authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
-
-    def delete(self, request, event_pk):
-        user = request.user
-        try:
-            event = Event.objects.get(pk=event_pk)
-        except Event.DoesNotExist:
-            return Response({'error': 'Event not found'}, status=status.HTTP_404_NOT_FOUND)
-
-        # Permission check (staff only)
-        if not user.is_staff:
-            return Response({'error': 'Only staff users can delete events'}, status=status.HTTP_403_FORBIDDEN)
-
-        # Remove event from assigned users (assuming ManyToMany relationship)
-        event.user.clear()  # Clears all assigned users
-
-        event.delete()
-        return Response({'message': 'Event deleted successfully!'}, status=status.HTTP_204_NO_CONTENT)
+# class DeleteEventView(APIView):
+#     authentication_classes = [JWTAuthentication]
+#     permission_classes = [IsAuthenticated]
+#
+#     def delete(self, request, event_pk):
+#         user = request.user
+#         try:
+#             event = Event.objects.get(pk=event_pk)
+#         except Event.DoesNotExist:
+#             return Response({'error': 'Event not found'}, status=status.HTTP_404_NOT_FOUND)
+#
+#         # Permission check (staff only)
+#         if not user.is_staff:
+#             return Response({'error': 'Only staff users can delete events'}, status=status.HTTP_403_FORBIDDEN)
+#
+#         # Remove event from assigned users (assuming ManyToMany relationship)
+#         event.user.clear()  # Clears all assigned users
+#
+#         event.delete()
+#         return Response({'message': 'Event deleted successfully!'}, status=status.HTTP_204_NO_CONTENT)
 
 
 def sanitize_filename(filename):

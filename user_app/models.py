@@ -123,7 +123,7 @@ class Event(Task):
         COMPLETADO = 4, _('Completado')
 
     def duration(self):
-        return self.fecha_fin - self.fecha_inicio
+        return self.fecha_fin - self.fecha
 
     def __str__(self):
-        return f'{self.cabecera} - {self.fecha_inicio} - {self.fecha_fin}'
+        return f'{self.cabecera} - {self.fecha} - {self.fecha_fin}'
