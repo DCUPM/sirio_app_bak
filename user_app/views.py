@@ -1,4 +1,5 @@
 import os
+from datetime import date
 from uuid import uuid4
 
 from django.conf import settings
@@ -15,8 +16,8 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from .models import Task, NormalTask, PunctualTask, Event, TaskAssignment
+from .serializers import NormalTaskSerializer, PunctualTaskSerializer, EventSerializer
 from .models import UserProfile
-from .serializers import TaskSerializer, NormalTaskSerializer, PunctualTaskSerializer, EventSerializer
 from .serializers import UserProfileSerializer, UserSerializer
 
 # Configure logger
@@ -159,12 +160,22 @@ class CreateNormalTaskView(generics.CreateAPIView):
     queryset = NormalTask.objects.all()
     serializer_class = NormalTaskSerializer
 
+    def create(self, request, *args, **kwargs):
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can create tasks'}, status=status.HTTP_403_FORBIDDEN)
+        return super().create(request, *args, **kwargs)
+
 
 class CreatePunctualTaskView(generics.CreateAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = PunctualTask.objects.all()
     serializer_class = PunctualTaskSerializer
+
+    def create(self, request, *args, **kwargs):
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can create tasks'}, status=status.HTTP_403_FORBIDDEN)
+        return super().create(request, *args, **kwargs)
 
 
 class CreateEventView(generics.CreateAPIView):
@@ -173,40 +184,10 @@ class CreateEventView(generics.CreateAPIView):
     queryset = Event.objects.all()
     serializer_class = EventSerializer
 
-
-class CreateTaskView(APIView):
-    authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request):
-        user = request.user
-
-        # Strict permission check: only staff users can create tasks
-        if not user.is_staff:
-            return Response(
-                {'error': 'Only staff users can create tasks'},
-                status=status.HTTP_403_FORBIDDEN
-            )
-
-        # Ensure 'user' field is present in request body
-        assigned_user_id = request.data.get('user')
-        if not assigned_user_id:
-            return Response(
-                {'error': 'A valid user ID is required to assign the task'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        # Validate assigned user existence
-        try:
-            assigned_user = User.objects.get(pk=assigned_user_id)
-        except User.DoesNotExist:
-            return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
-
-        # Create the task with the assigned user
-        serializer = TaskSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        serializer.save(user=assigned_user)
-        return Response({'message': 'The task was created successfully!'}, status=status.HTTP_201_CREATED)
+    def create(self, request, *args, **kwargs):
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can create tasks'}, status=status.HTTP_403_FORBIDDEN)
+        return super().create(request, *args, **kwargs)
 
 
 class UpdateNormalTaskView(generics.UpdateAPIView):
@@ -215,12 +196,22 @@ class UpdateNormalTaskView(generics.UpdateAPIView):
     queryset = NormalTask.objects.all()
     serializer_class = NormalTaskSerializer
 
+    def update(self, request, *args, **kwargs):
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can update tasks'}, status=status.HTTP_403_FORBIDDEN)
+        return super().update(request, *args, **kwargs)
+
 
 class UpdatePunctualTaskView(generics.UpdateAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = PunctualTask.objects.all()
     serializer_class = PunctualTaskSerializer
+
+    def update(self, request, *args, **kwargs):
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can update tasks'}, status=status.HTTP_403_FORBIDDEN)
+        return super().update(request, *args, **kwargs)
 
 
 class UpdateEventView(generics.UpdateAPIView):
@@ -229,67 +220,199 @@ class UpdateEventView(generics.UpdateAPIView):
     queryset = Event.objects.all()
     serializer_class = EventSerializer
 
-
-class UpdateTaskView(APIView):
-    authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
-
-    def put(self, request, task_pk):
-        user = request.user
-        try:
-            task = Task.objects.get(pk=task_pk)
-        except Task.DoesNotExist:
-            return Response({'error': 'Task not found'}, status=status.HTTP_404_NOT_FOUND)
-
-        # Permission check based on user roles and task ownership
-        if not (user.is_staff or task.user == user):
-            return Response(
-                {'error': 'You are not authorized to update this task'},
-                status=status.HTTP_403_FORBIDDEN
-            )
-
-        # Special handling for non-staff updating their own task
-        if not user.is_staff and task.user == user:
-            # Check current state and update only if in 'EN_PROCESO' (2)
-            if task.estado == Task.Estado.EN_PROCESO:
-                task.estado = Task.Estado.COMPLETADO
-                task.save()
-                return Response({'message': 'The task was marked as completed!'}, status=status.HTTP_200_OK)
-            else:
-                estado_name = Task.Estado.choices[task.estado][1]
-                return Response(
-                    {'error': f'A task in {estado_name} state cannot be completed'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-
-        # Staff or owner updating task
-        serializer = TaskSerializer(task, data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-
-        return Response({'message': 'The task was updated successfully!'}, status=status.HTTP_200_OK)
+    def update(self, request, *args, **kwargs):
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can update tasks'}, status=status.HTTP_403_FORBIDDEN)
+        return super().update(request, *args, **kwargs)
 
 
 class DeleteNormalTaskView(generics.DestroyAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = NormalTask.objects.all()
-    serializer_class = NormalTaskSerializer
+
+    def destroy(self, request, *args, **kwargs):
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can delete tasks'}, status=status.HTTP_403_FORBIDDEN)
+        return super().destroy(request, *args, **kwargs)
 
 
 class DeletePunctualTaskView(generics.DestroyAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = PunctualTask.objects.all()
-    serializer_class = PunctualTaskSerializer
+
+    def destroy(self, request, *args, **kwargs):
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can delete tasks'}, status=status.HTTP_403_FORBIDDEN)
+        return super().destroy(request, *args, **kwargs)
 
 
 class DeleteEventView(generics.DestroyAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Event.objects.all()
-    serializer_class = EventSerializer
 
+    def destroy(self, request, *args, **kwargs):
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can delete tasks'}, status=status.HTTP_403_FORBIDDEN)
+        return super().destroy(request, *args, **kwargs)
+
+
+class AssignTaskView(generics.GenericAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        task_id = request.data.get('task_id')
+        user_id = request.data.get('user_id')
+        task = Task.objects.get(id=task_id)
+        user = User.objects.get(id=user_id)
+        assignment_date = request.data.get('assignment_date') or date.today()
+
+        if task is None or user is None:
+            return Response({'error': 'Invalid task or user ID'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if isinstance(task, Event):
+            if TaskAssignment.objects.filter(task=task).count() >= task.limite_integrantes:
+                return Response({'error': 'Event is full'}, status=status.HTTP_400_BAD_REQUEST)
+            if request.user == user:
+                TaskAssignment.objects.create(task=task, user=user, assignment_date=assignment_date)
+                return Response({'message': 'You have successfully joined the event'}, status=status.HTTP_200_OK)
+
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can assign tasks'}, status=status.HTTP_403_FORBIDDEN)
+
+        TaskAssignment.objects.create(task=task, user=user, assignment_date=assignment_date)
+        return Response({'message': 'Task assigned successfully'}, status=status.HTTP_200_OK)
+
+
+class UnassignTaskView(generics.GenericAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        task_id = request.data.get('task_id')
+        user_id = request.data.get('user_id')
+        task = Task.objects.get(id=task_id)
+        user = User.objects.get(id=user_id)
+
+        if task is None or user is None:
+            return Response({'error': 'Invalid task or user ID'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if isinstance(task, Event):
+            if request.user == user:
+                TaskAssignment.objects.filter(task=task, user=user).delete()
+                return Response({'message': 'You have successfully left the event'}, status=status.HTTP_200_OK)
+
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can unassign tasks'}, status=status.HTTP_403_FORBIDDEN)
+
+        TaskAssignment.objects.filter(task=task, user=user).delete()
+        return Response({'message': 'Task unassigned successfully'}, status=status.HTTP_200_OK)
+
+
+class CompleteTaskView(generics.GenericAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        task_id = request.data.get('task_id')
+        task = Task.objects.get(id=task_id)
+
+        if task is None:
+            return Response({'error': 'Invalid task ID'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if request.user.is_staff:
+            user_id = request.data.get('user_id')
+            user = User.objects.get(id=user_id)
+
+            if user is None:
+                return Response({'error': 'Invalid user ID'}, status=status.HTTP_400_BAD_REQUEST)
+
+            completion_date = request.data.get('completion_date', None)
+            TaskAssignment.objects.filter(task=task, user=user).update(completion_date=completion_date)
+            return Response({'message': 'Task completed successfully'}, status=status.HTTP_200_OK)
+        else:
+            user_id = request.user.id
+            completion_date = date.today()
+            TaskAssignment.objects.filter(task=task, user_id=user_id).update(completion_date=completion_date)
+            return Response({'message': 'Task completed successfully'}, status=status.HTTP_200_OK)
+
+
+# class CreateTaskView(APIView):
+#     authentication_classes = [JWTAuthentication]
+#     permission_classes = [IsAuthenticated]
+#
+#     def post(self, request):
+#         user = request.user
+#
+#         # Strict permission check: only staff users can create tasks
+#         if not user.is_staff:
+#             return Response(
+#                 {'error': 'Only staff users can create tasks'},
+#                 status=status.HTTP_403_FORBIDDEN
+#             )
+#
+#         # Ensure 'user' field is present in request body
+#         assigned_user_id = request.data.get('user')
+#         if not assigned_user_id:
+#             return Response(
+#                 {'error': 'A valid user ID is required to assign the task'},
+#                 status=status.HTTP_400_BAD_REQUEST
+#             )
+#
+#         # Validate assigned user existence
+#         try:
+#             assigned_user = User.objects.get(pk=assigned_user_id)
+#         except User.DoesNotExist:
+#             return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
+#
+#         # Create the task with the assigned user
+#         serializer = TaskSerializer(data=request.data)
+#         serializer.is_valid(raise_exception=True)
+#         serializer.save(user=assigned_user)
+#         return Response({'message': 'The task was created successfully!'}, status=status.HTTP_201_CREATED)
+
+
+# class UpdateTaskView(APIView):
+#     authentication_classes = [JWTAuthentication]
+#     permission_classes = [IsAuthenticated]
+#
+#     def put(self, request, task_pk):
+#         user = request.user
+#         try:
+#             task = Task.objects.get(pk=task_pk)
+#         except Task.DoesNotExist:
+#             return Response({'error': 'Task not found'}, status=status.HTTP_404_NOT_FOUND)
+#
+#         # Permission check based on user roles and task ownership
+#         if not (user.is_staff or task.user == user):
+#             return Response(
+#                 {'error': 'You are not authorized to update this task'},
+#                 status=status.HTTP_403_FORBIDDEN
+#             )
+#
+#         # Special handling for non-staff updating their own task
+#         if not user.is_staff and task.user == user:
+#             # Check current state and update only if in 'EN_PROCESO' (2)
+#             if task.estado == Task.Estado.EN_PROCESO:
+#                 task.estado = Task.Estado.COMPLETADO
+#                 task.save()
+#                 return Response({'message': 'The task was marked as completed!'}, status=status.HTTP_200_OK)
+#             else:
+#                 estado_name = Task.Estado.choices[task.estado][1]
+#                 return Response(
+#                     {'error': f'A task in {estado_name} state cannot be completed'},
+#                     status=status.HTTP_400_BAD_REQUEST
+#                 )
+#
+#         # Staff or owner updating task
+#         serializer = TaskSerializer(task, data=request.data, partial=True)
+#         serializer.is_valid(raise_exception=True)
+#         serializer.save()
+#
+#         return Response({'message': 'The task was updated successfully!'}, status=status.HTTP_200_OK)
 
 # class DeleteTaskView(APIView):
 #     authentication_classes = [JWTAuthentication]
@@ -353,78 +476,78 @@ class DeleteEventView(generics.DestroyAPIView):
 #         return Response({'message': 'The event was created successfully!'}, status=status.HTTP_201_CREATED)
 
 
-class AssignUserToEventView(APIView):
-    authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
+# class AssignUserToEventView(APIView):
+#     authentication_classes = [JWTAuthentication]
+#     permission_classes = [IsAuthenticated]
+#
+#     def post(self, request, event_pk):
+#         user = request.user
+#         try:
+#             event = Event.objects.get(pk=event_pk)
+#         except Event.DoesNotExist:
+#             return Response({'error': 'Event not found'}, status=status.HTTP_404_NOT_FOUND)
+#
+#         # Check for staff or self-assignment
+#         assigned_user_id = request.data.get('user')
+#         if not user.is_staff and not assigned_user_id:
+#             # Allow non-staff to assign themselves if no user ID provided
+#             assigned_user = user
+#         elif not user.is_staff:
+#             return Response(
+#                 {'error': 'Only staff users can assign other users to events'},
+#                 status=status.HTTP_403_FORBIDDEN
+#             )
+#         else:
+#             # Staff user assigning another user, proceed with original logic
+#             try:
+#                 assigned_user = User.objects.get(pk=assigned_user_id)
+#             except User.DoesNotExist:
+#                 return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
+#
+#         # Check event limit
+#         if event.user.count() >= event.limite_integrantes:
+#             return Response(
+#                 {'error': 'Event has reached its participant limit'},
+#                 status=status.HTTP_400_BAD_REQUEST
+#             )
+#
+#         # Add user to event (assuming ManyToMany relationship)
+#         event.user.add(assigned_user)
+#         event.save()  # Might not be necessary, depends on ManyToMany implementation
+#         return Response({'message': 'User assigned to event successfully!'}, status=status.HTTP_200_OK)
 
-    def post(self, request, event_pk):
-        user = request.user
-        try:
-            event = Event.objects.get(pk=event_pk)
-        except Event.DoesNotExist:
-            return Response({'error': 'Event not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        # Check for staff or self-assignment
-        assigned_user_id = request.data.get('user')
-        if not user.is_staff and not assigned_user_id:
-            # Allow non-staff to assign themselves if no user ID provided
-            assigned_user = user
-        elif not user.is_staff:
-            return Response(
-                {'error': 'Only staff users can assign other users to events'},
-                status=status.HTTP_403_FORBIDDEN
-            )
-        else:
-            # Staff user assigning another user, proceed with original logic
-            try:
-                assigned_user = User.objects.get(pk=assigned_user_id)
-            except User.DoesNotExist:
-                return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
-
-        # Check event limit
-        if event.user.count() >= event.limite_integrantes:
-            return Response(
-                {'error': 'Event has reached its participant limit'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        # Add user to event (assuming ManyToMany relationship)
-        event.user.add(assigned_user)
-        event.save()  # Might not be necessary, depends on ManyToMany implementation
-        return Response({'message': 'User assigned to event successfully!'}, status=status.HTTP_200_OK)
-
-
-class UnAssignUserFromEventView(APIView):
-    authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
-
-    def delete(self, request, event_pk):
-        try:
-            event = Event.objects.get(pk=event_pk)
-        except Event.DoesNotExist:
-            return Response({'error': 'Event not found'}, status=status.HTTP_404_NOT_FOUND)
-
-        # Determine user to unassign
-        user_id_to_unassign = request.data.get('user', request.user.id)
-        # Check for "user" in request body, otherwise use request.user
-
-        # Permission check: staff can unassign any user, others can only unassign themselves
-        if user_id_to_unassign != request.user.id and not request.user.is_staff:
-            return Response(
-                {'error': 'You do not have permission to unassign other users from events.'},
-                status=status.HTTP_403_FORBIDDEN
-            )
-
-        try:
-            user_to_unassign = User.objects.get(pk=user_id_to_unassign)
-            event.user.remove(user_to_unassign)  # Remove user from event
-            event.save()
-            return Response(
-                {'message': f'User {user_to_unassign.username} unassigned from the event successfully!'},
-                status=status.HTTP_204_NO_CONTENT
-            )
-        except User.DoesNotExist:
-            return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
+# class UnAssignUserFromEventView(APIView):
+#     authentication_classes = [JWTAuthentication]
+#     permission_classes = [IsAuthenticated]
+#
+#     def delete(self, request, event_pk):
+#         try:
+#             event = Event.objects.get(pk=event_pk)
+#         except Event.DoesNotExist:
+#             return Response({'error': 'Event not found'}, status=status.HTTP_404_NOT_FOUND)
+#
+#         # Determine user to unassign
+#         user_id_to_unassign = request.data.get('user', request.user.id)
+#         # Check for "user" in request body, otherwise use request.user
+#
+#         # Permission check: staff can unassign any user, others can only unassign themselves
+#         if user_id_to_unassign != request.user.id and not request.user.is_staff:
+#             return Response(
+#                 {'error': 'You do not have permission to unassign other users from events.'},
+#                 status=status.HTTP_403_FORBIDDEN
+#             )
+#
+#         try:
+#             user_to_unassign = User.objects.get(pk=user_id_to_unassign)
+#             event.user.remove(user_to_unassign)  # Remove user from event
+#             event.save()
+#             return Response(
+#                 {'message': f'User {user_to_unassign.username} unassigned from the event successfully!'},
+#                 status=status.HTTP_204_NO_CONTENT
+#             )
+#         except User.DoesNotExist:
+#             return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
 
 
 # class UpdateEventView(APIView):

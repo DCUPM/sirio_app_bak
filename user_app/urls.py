@@ -34,7 +34,7 @@ urlpatterns = [
     path('tasks/normal/delete/<int:pk>/', views.DeleteNormalTaskView.as_view(), name='delete-normal-task'),
     path('tasks/punctual/delete/<int:pk>/', views.DeletePunctualTaskView.as_view(), name='delete-punctual-task'),
     path('tasks/event/delete/<int:pk>/', views.DeleteEventView.as_view(), name='delete-event'),
-    # To delete or modify in the future
-    path('events/<event_pk>/assign-user/', views.AssignUserToEventView.as_view(), name='assign_to_user'),
-    path('events/<event_pk>/unassign-user/', views.UnAssignUserFromEventView.as_view(), name='assign_to_user'),
+    path('tasks/assign-user/', views.AssignTaskView.as_view(), name='assign_task_to_user'),
+    path('tasks/unassign-user/', views.UnassignTaskView.as_view(), name='unassign_task_from_user'),
+    path('tasks/complete-user-task/', views.CompleteTaskView.as_view(), name='complete-user-task'),
 ]
