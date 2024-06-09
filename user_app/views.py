@@ -700,18 +700,12 @@ class RetrieveDefaultProfilePicturesView(APIView):
 
         # Retrieve image filenames from the folder
         default_images_path = 'images/default_images/'  # Adjust path as needed
-        image_filenames = default_storage.listdir(default_images_path)
-
-        # Clean all filenames using list comprehension
-        cleaned_filenames = [
-            f'{name}'.strip("[']").strip(",")  # Remove single quotes, brackets, and commas
-            for name in image_filenames if name  # Exclude empty URLs
-        ]
+        directories, filenames = default_storage.listdir(default_images_path)
 
         # Construct image URLs using MEDIA_URL
         image_urls = [
             f'{settings.MEDIA_URL}{default_images_path}{filename}'
-            for filename in cleaned_filenames
+            for filename in filenames
         ]
 
         # Return response with cleaned URLs
