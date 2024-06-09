@@ -318,23 +318,39 @@ class CompleteTaskView(generics.GenericAPIView):
 
     def post(self, request, *args, **kwargs):
         task_id = request.data.get('task_id')
-        task = Task.objects.get(id=task_id)
 
-        if task is None:
+        if not task_id:
+            return Response({'error': 'Task ID is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            task = Task.objects.get(id=task_id)
+        except Task.DoesNotExist:
             return Response({'error': 'Invalid task ID'}, status=status.HTTP_400_BAD_REQUEST)
 
         if request.user.is_staff:
             user_id = request.data.get('user_id')
-            user = User.objects.get(id=user_id)
+            if not user_id:
+                return Response({'error': 'User ID is required for staff users'},
+                                status=status.HTTP_400_BAD_REQUEST)
 
-            if user is None:
+            try:
+                user = User.objects.get(id=user_id)
+            except User.DoesNotExist:
                 return Response({'error': 'Invalid user ID'}, status=status.HTTP_400_BAD_REQUEST)
 
-            completion_date = request.data.get('completion_date', None)
+            if not TaskAssignment.objects.filter(task=task, user=user).exists():
+                return Response({'error': 'No task assignment found for this user and task'},
+                                status=status.HTTP_400_BAD_REQUEST)
+
+            completion_date = request.data.get('completion_date', date.today())
             TaskAssignment.objects.filter(task=task, user=user).update(completion_date=completion_date)
             return Response({'message': 'Task completed successfully'}, status=status.HTTP_200_OK)
         else:
             user_id = request.user.id
+
+            if not TaskAssignment.objects.filter(task=task, user_id=user_id).exists():
+                return Response({'error': 'No task assignment found for this user'}, status=status.HTTP_400_BAD_REQUEST)
+
             completion_date = date.today()
             TaskAssignment.objects.filter(task=task, user_id=user_id).update(completion_date=completion_date)
             return Response({'message': 'Task completed successfully'}, status=status.HTTP_200_OK)
