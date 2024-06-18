@@ -1,18 +1,22 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:prueba_adobe/adapters/events_hive_adapter.dart';
-import 'package:prueba_adobe/adapters/tasks_hive_adapter.dart';
-import 'xd_login.dart';
 
+import 'adapters/user_hive_adapter.dart';
+import 'adapters/list_of_strings_hive_adapter.dart';
+import 'adapters/uint8list_hive_adapter.dart';
+import 'adapters/events_hive_adapter.dart';
+import 'adapters/normal_tasks_hive_adapter.dart';
+import 'adapters/punctual_tasks_hive_adapter.dart';
+import 'adapters/user_task_info_adapter.dart';
+
+import 'xd_login.dart';
 import 'xd_inicio.dart';
 import 'xd_perfil.dart';
 import 'xd_vertareas.dart';
 
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart' as path_provider;
-import './adapters//user_hive_adapter.dart';
-import './adapters//list_of_strings_hive_adapter.dart';
-import './adapters//uint8list_hive_adapter.dart';
+
 
 import './api/auth/user_api.dart' as login_api;
 
@@ -29,7 +33,9 @@ Future<void> main() async {
     ..registerAdapter(TipoHiveAdapter())
     ..registerAdapter(ListStringAdapter())
     ..registerAdapter(Uint8ListAdapter())
-    ..registerAdapter(TaskHiveAdapter())
+    ..registerAdapter(UserTaskInfoAdapter())
+    ..registerAdapter(NormalTaskHiveAdapter())
+    ..registerAdapter(PunctualTaskHiveAdapter())
     ..registerAdapter(EventHiveAdapter())
   ;
 
@@ -42,10 +48,13 @@ Future<void> main() async {
     print('Adapter 5: ${Hive.isAdapterRegistered(5)}');
     print('Adapter 6: ${Hive.isAdapterRegistered(6)}');
     print('Adapter 7: ${Hive.isAdapterRegistered(7)}');
+    print('Adapter 8: ${Hive.isAdapterRegistered(8)}');
+    print('Adapter 9: ${Hive.isAdapterRegistered(9)}');
   }
 
   /// API tests
   // Para probar login: await login_api.userLogin('usuario1@localhost', 'usuario1usuario1');
+  await login_api.userLogin('usuario1@localhost', 'usuario1usuario1');
 
 
   runApp(const MyApp());

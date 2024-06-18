@@ -1,4 +1,5 @@
 import 'package:hive/hive.dart';
+import 'package:prueba_adobe/adapters/user_task_info_adapter.dart';
 part 'events_hive_adapter.g.dart';
 
 @HiveType(typeId: 7)
@@ -13,7 +14,7 @@ class EventHive extends HiveObject {
   String cuerpo;
 
   @HiveField(3)
-  DateTime fechaInicio;
+  DateTime fecha;
 
   @HiveField(4)
   DateTime fechaFin;
@@ -25,34 +26,43 @@ class EventHive extends HiveObject {
   String ubicacion;
 
   @HiveField(7)
-  int tipo; // Use the actual enum value (0 for INDIVIDUAL, etc.)
+  int puntos;
 
   @HiveField(8)
   int estado; // Use the actual enum value (0 for INACTIVO, etc.)
+
+  @HiveField(9)
+  Map<int, UserTaskInfo> users; // Map of user IDs to UserTaskInfo
 
   EventHive({
     required this.id,
     required this.cabecera,
     required this.cuerpo,
-    required this.fechaInicio,
+    required this.fecha,
     required this.fechaFin,
     required this.limiteIntegrantes,
     required this.ubicacion,
-    required this.tipo,
+    required this.puntos,
     required this.estado,
+    required this.users,
   });
 
   factory EventHive.fromJson(Map<String, dynamic> json) {
+    final users = (json['users'] as Map<String, dynamic>).map((key, value) {
+      return MapEntry(int.parse(key), UserTaskInfo.fromJson(value));
+    });
+
     return EventHive(
       id: json['id'] ?? 0,
       cabecera: json['cabecera'] ?? '',
       cuerpo: json['cuerpo'] ?? '',
-      fechaInicio: DateTime.parse(json['fecha_inicio']),
+      fecha: DateTime.parse(json['fecha']),
       fechaFin: DateTime.parse(json['fecha_fin']),
       limiteIntegrantes: json['limite_integrantes'] ?? 1, // Default to 1
       ubicacion: json['ubicacion'] ?? '',
-      tipo: json['tipo'] ?? 0, // Default to INDIVIDUAL
+      puntos: json['puntos'] ?? 0,
       estado: json['estado'] ?? 0, // Default to INACTIVO
+      users: users,
     );
   }
 }

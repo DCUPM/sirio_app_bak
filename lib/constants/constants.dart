@@ -1,5 +1,5 @@
 // General
-const uriBase = 'http://192.168.1.130:8000/';
+const uriBase = 'http://192.168.1.121:8000/';
 const authHeader = 'Authorization';
 const authTokenType = 'Bearer';
 

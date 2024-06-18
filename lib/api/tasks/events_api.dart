@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../../constants/constants.dart' as cst;
 import '../hivebox/hive_box_api.dart' as hb_api;
-import '../../adapters/events_hive_adapter.dart'; // Assuming events adapter is here
+import '../../adapters/events_hive_adapter.dart';
 
 Future<void> fetchAndSaveEvents() async {
   final String accessToken = await hb_api.getFromBox(
@@ -16,14 +16,13 @@ Future<void> fetchAndSaveEvents() async {
     throw Exception('Missing access token. Please login first.');
   }
 
-  final url = Uri.parse(cst.uriEventsList); // Assuming the constant exists for events list
+  final url = Uri.parse(cst.uriEventsList);
   final response = await http.get(url, headers: {cst.authHeader: '${cst.authTokenType} $accessToken'});
 
   if (response.statusCode == 200) {
-    final dynamic data = jsonDecode(response.body); // Decode the response body
-    if (data is List && data.isNotEmpty) {
-      // Assuming the list contains event objects and is not empty
-      final List<dynamic> eventsJson = data;
+    final dynamic data = jsonDecode(response.body);
+    if (data is Map<String, dynamic> && data['events'] is List) {
+      final List<dynamic> eventsJson = data['events'];
       final List<EventHive> events = eventsJson.map((eventJson) => EventHive.fromJson(eventJson)).toList();
       for (EventHive event in events) {
         await hb_api.putInBox(
@@ -31,9 +30,8 @@ Future<void> fetchAndSaveEvents() async {
             key: event.id.toString(),
             value: event);
       }
-    } else if (data.isEmpty) {
       if (kDebugMode) {
-        print('No events found in the response.');
+        print('Fetched and saved events successfully.');
       }
     } else {
       throw Exception('Unexpected response format.');

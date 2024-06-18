@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
 
-import 'adapters/tasks_hive_adapter.dart';
+import 'adapters/normal_tasks_hive_adapter.dart';
 import 'api/hivebox/hive_box_api.dart';
 import 'constants/constants.dart' as cst;
 
@@ -11,7 +11,7 @@ class XdVertareas extends StatefulWidget {
 }
 
 class _XdVertareasState extends State<XdVertareas> {
-  late Future<List<TaskHive>> _tasksFuture;
+  late Future<List<NormalTaskHive>> _tasksFuture;
 
   @override
   void initState() {
@@ -19,10 +19,10 @@ class _XdVertareasState extends State<XdVertareas> {
     _tasksFuture = _loadTasks();
   }
 
-  Future<List<TaskHive>> _loadTasks() async {
+  Future<List<NormalTaskHive>> _loadTasks() async {
     const boxName = cst.tasksBoxName;
     final box = await Hive.openBox(boxName);
-    final tasks = <TaskHive>[];
+    final tasks = <NormalTaskHive>[];
     for (var key in box.keys) {
       final task = await getFromBox(boxName: boxName, key: key);
       if (task != null) {
@@ -43,7 +43,7 @@ class _XdVertareasState extends State<XdVertareas> {
         future: _tasksFuture,
         builder: (context, snapshot) {
           if (snapshot.hasData) {
-            final tasks = snapshot.data as List<TaskHive>;
+            final tasks = snapshot.data as List<NormalTaskHive>;
             return ListView.builder(
               itemCount: tasks.length,
               itemBuilder: (context, index) {
@@ -69,7 +69,7 @@ class _XdVertareasState extends State<XdVertareas> {
 }
 
 class TaskListItem extends StatefulWidget {
-  final TaskHive task;
+  final NormalTaskHive task;
   final ValueChanged<bool> onCheckboxChanged;
   final bool isChecked;
 

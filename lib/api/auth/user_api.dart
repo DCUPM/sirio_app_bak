@@ -5,8 +5,9 @@ import '../../constants/constants.dart' as cst;
 import '../../adapters//user_hive_adapter.dart';
 import '../../api/hivebox/hive_box_api.dart';
 import '../../api/image/image_api.dart';
-import '../../api/tasks/tasks_api.dart';
-import '../../api/events/events_api.dart';
+import '../../api/tasks/normal_tasks_api.dart';
+import '../../api/tasks/punctual_tasks_api.dart';
+import '../tasks/events_api.dart';
 
 Future<void> userLogin(String email, String password) async {
   Map body =
@@ -57,7 +58,8 @@ Future<void> userLogin(String email, String password) async {
 
     // Deal with default images
     await downloadAndSaveImages(cst.uriDefaultImages, accessToken);
-    await fetchAndSaveTasks();
+    await fetchAndSaveNormalTasks();
+    await fetchAndSavePunctualTasks();
     await fetchAndSaveEvents();
     
   } else {
