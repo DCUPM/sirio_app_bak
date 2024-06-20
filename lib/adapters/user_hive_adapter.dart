@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 import 'package:hive/hive.dart';
-part 'user_hive_adapter.g.dart'; /// -> dart run build_runner build
+part 'user_hive_adapter.g.dart';
+/// -> dart run build_runner build ->
+/// -> flutter pub run build_runner build --delete-conflicting-outputs
 
 @HiveType(typeId: 1)
 class UserProfileHive extends HiveObject {
