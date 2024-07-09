@@ -127,7 +127,7 @@ class Event(Task):
         return f'{self.cabecera} - {self.fecha} - {self.fecha_fin}'
 
 
-class Objetivo(models.Model):
+class Objective(models.Model):
     user = models.ForeignKey(User, related_name='objetivos', on_delete=models.CASCADE)
     nombre = models.CharField(max_length=100)
     descripcion = models.TextField(blank=True, null=True)
