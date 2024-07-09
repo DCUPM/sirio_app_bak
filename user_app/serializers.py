@@ -1,7 +1,7 @@
 from dj_rest_auth.serializers import UserDetailsSerializer
 from rest_framework import serializers
 
-from .models import UserProfile, Task, Event, NormalTask, PunctualTask, TaskAssignment
+from .models import UserProfile, Task, Event, NormalTask, PunctualTask, TaskAssignment, Objetivo
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
@@ -72,3 +72,11 @@ class UserSerializer(UserDetailsSerializer):
 
         instance = super().update(instance, validated_data)
         return instance
+
+
+class ObjetivoSerializer(serializers.ModelSerializer):
+    tasks = TaskSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Objetivo
+        fields = ['id', 'user', 'nombre', 'descripcion', 'fecha_inicio', 'fecha_fin', 'tasks', 'estado']
