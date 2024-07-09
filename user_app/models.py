@@ -2,10 +2,8 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-
-from django_resized import ResizedImageField
 from django.utils.translation import gettext_lazy as _
-from django.core.validators import MinValueValidator
+from django_resized import ResizedImageField
 
 
 class UserProfile(models.Model):
@@ -127,3 +125,22 @@ class Event(Task):
 
     def __str__(self):
         return f'{self.cabecera} - {self.fecha} - {self.fecha_fin}'
+
+
+class Objetivo(models.Model):
+    user = models.ForeignKey(User, related_name='objetivos', on_delete=models.CASCADE)
+    nombre = models.CharField(max_length=100)
+    descripcion = models.TextField(blank=True, null=True)
+    fecha_inicio = models.DateField()
+    fecha_fin = models.DateField()
+    tasks = models.ManyToManyField(Task, related_name='objetivos')
+
+    class Estado(models.IntegerChoices):
+        PENDIENTE = 0, _('Pendiente')
+        EN_PROCESO = 1, _('En Proceso')
+        COMPLETADO = 2, _('Completado')
+
+    estado = models.IntegerField(default=Estado.PENDIENTE, choices=Estado.choices)
+
+    def __str__(self):
+        return f'{self.nombre} - {self.estado}'
