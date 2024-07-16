@@ -93,20 +93,6 @@ class PunctualTask(Task):
         return f'{self.cabecera} - {self.fecha}'
 
 
-class TaskAssignment(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='assigned_tasks')
-    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='assignments')
-    assignment_date = models.DateField()
-    completion_date = models.DateField(null=True, blank=True)
-    objects = models.Manager()
-
-    class Meta:
-        unique_together = ('user', 'task',)
-
-    def __str__(self):
-        return f'{self.user.username} - {self.task.cabecera} - {self.assignment_date} - {self.completion_date}'
-
-
 class Event(Task):
     fecha_fin = models.DateField()  # end date for events
     limite_integrantes = models.SmallIntegerField(null=True, default=1)  # limit of participants
@@ -138,9 +124,25 @@ class Objective(models.Model):
     class Estado(models.IntegerChoices):
         PENDIENTE = 0, _('Pendiente')
         EN_PROCESO = 1, _('En Proceso')
-        COMPLETADO = 2, _('Completado')
+        REQ_MIN_ALC = 2, _('Minimo de tareas alcanzado')
+        COMPLETADO = 3, _('Completado')
 
     estado = models.IntegerField(default=Estado.PENDIENTE, choices=Estado.choices)
 
     def __str__(self):
         return f'{self.nombre} - {self.estado}'
+
+
+class TaskAssignment(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='assigned_tasks')
+    objective = models.ForeignKey(Objective, on_delete=models.CASCADE, related_name='assigned_objective')
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='assignments')
+    assignment_date = models.DateField()
+    completion_date = models.DateField(null=True, blank=True)
+    objects = models.Manager()
+
+    class Meta:
+        unique_together = ('user', 'task',)
+
+    def __str__(self):
+        return f'{self.user.username} - {self.task.cabecera} - {self.assignment_date} - {self.completion_date}'
