@@ -120,6 +120,7 @@ class Objective(models.Model):
     fecha_inicio = models.DateField()
     fecha_fin = models.DateField()
     tasks = models.ManyToManyField(Task, related_name='objetivos')
+    objects = models.Manager()
 
     class Estado(models.IntegerChoices):
         PENDIENTE = 0, _('Pendiente')

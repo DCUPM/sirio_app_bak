@@ -1,5 +1,7 @@
 from django.urls import path, include
 from user_app import views
+from user_app.views import ObjectiveView, ObjectiveAndTaskView, CreateObjectiveView, UpdateObjectiveView, \
+    DeleteObjectiveView
 
 # from dj_rest_auth.jwt_auth import get_refresh_view
 # from dj_rest_auth.serializers import UserDetailsSerializer
@@ -23,7 +25,7 @@ urlpatterns = [
     path('update-profile-picture/', views.UpdateProfilePictureView.as_view(), name='update-profile_picture'),
     path('default-profile-images/', views.RetrieveDefaultProfilePicturesView.as_view(),
          name='default_profile_pictures'),
-    # Tasks and events urls
+    # Tasks and Objectives urls
     path('tasks/list-tasks-events/', views.ListTasksView.as_view(), name='task-event-list'),
     path('tasks/normal/create/', views.CreateNormalTaskView.as_view(), name='create-normal-task'),
     path('tasks/punctual/create/', views.CreatePunctualTaskView.as_view(), name='create-punctual-task'),
@@ -34,6 +36,11 @@ urlpatterns = [
     path('tasks/normal/delete/<int:pk>/', views.DeleteNormalTaskView.as_view(), name='delete-normal-task'),
     path('tasks/punctual/delete/<int:pk>/', views.DeletePunctualTaskView.as_view(), name='delete-punctual-task'),
     path('tasks/event/delete/<int:pk>/', views.DeleteEventView.as_view(), name='delete-event'),
+    path('objectives/', ObjectiveView.as_view(), name='objectives'),
+    path('objectives-tasks/', ObjectiveAndTaskView.as_view(), name='objectives-tasks'),
+    path('objectives/create/', CreateObjectiveView.as_view(), name='create-objective'),
+    path('objectives/update/<int:pk>/', UpdateObjectiveView.as_view(), name='update-objective'),
+    path('objectives/delete/<int:pk>/', DeleteObjectiveView.as_view(), name='delete-objective'),
     path('tasks/assign-user/', views.AssignTaskView.as_view(), name='assign_task_to_user'),
     path('tasks/unassign-user/', views.UnassignTaskView.as_view(), name='unassign_task_from_user'),
     path('tasks/complete-user-task/', views.CompleteTaskView.as_view(), name='complete-user-task'),

@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files.storage import default_storage
 from django.core.validators import FileExtensionValidator
+from django.shortcuts import get_object_or_404
 from django.utils.log import logging
 from rest_framework import exceptions, generics
 from rest_framework import status
@@ -15,8 +16,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
-from .models import Task, NormalTask, PunctualTask, Event, TaskAssignment
-from .serializers import NormalTaskSerializer, PunctualTaskSerializer, EventSerializer
+from .models import Task, NormalTask, PunctualTask, Event, TaskAssignment, Objective
+from .serializers import NormalTaskSerializer, PunctualTaskSerializer, EventSerializer, TaskSerializer, \
+    ObjectiveSerializer
 from .models import UserProfile
 from .serializers import UserProfileSerializer, UserSerializer
 
@@ -259,6 +261,105 @@ class DeleteEventView(generics.DestroyAPIView):
         return super().destroy(request, *args, **kwargs)
 
 
+class ObjectiveView(APIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
+
+    def get(self, request):
+        user = request.user
+        user_id = request.query_params.get('user_id', None)
+
+        if user.is_staff and user_id:
+            objectives = Objective.objects.filter(user__id=user_id)
+        elif user.is_staff:
+            objectives = Objective.objects.all()
+        else:
+            objectives = Objective.objects.filter(user=user)
+
+        response_data = []
+        for objective in objectives:
+            response_data.append({
+                'id': objective.id,
+                'name': objective.name,
+                'description': objective.description,
+                'user': objective.user.id,
+                'tasks': [task.id for task in Task.objects.filter(objective=objective)]
+            })
+
+        return Response(response_data, status=status.HTTP_200_OK)
+
+
+class ObjectiveAndTaskView(APIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
+
+    def get(self, request):
+        user = request.user
+        user_id = request.query_params.get('user_id', None)
+
+        if user.is_staff and user_id:
+            objectives = Objective.objects.filter(user__id=user_id)
+        elif user.is_staff:
+            objectives = Objective.objects.all()
+        else:
+            objectives = Objective.objects.filter(user=user)
+
+        response_data = []
+        for objective in objectives:
+            tasks = Task.objects.filter(objective=objective)
+            task_serializer = TaskSerializer(tasks, many=True)
+            response_data.append({
+                'id': objective.id,
+                'name': objective.name,
+                'description': objective.description,
+                'user': objective.user.id,
+                'tasks': task_serializer.data
+            })
+
+        return Response(response_data, status=status.HTTP_200_OK)
+
+
+class CreateObjectiveView(APIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
+
+    def post(self, request):
+        serializer = ObjectiveSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save(user=request.user)  # Assign the objective to the request user
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+# Update Objective
+class UpdateObjectiveView(APIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
+
+    def put(self, request, pk):
+        objective = get_object_or_404(Objective, pk=pk)
+        if request.user != objective.user and not request.user.is_staff:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        serializer = ObjectiveSerializer(objective, data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+# Delete Objective
+class DeleteObjectiveView(APIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
+
+    def delete(self, request, pk):
+        objective = get_object_or_404(Objective, pk=pk)
+        if request.user != objective.user and not request.user.is_staff:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        objective.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class AssignTaskView(generics.GenericAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
@@ -266,24 +367,32 @@ class AssignTaskView(generics.GenericAPIView):
     def post(self, request, *args, **kwargs):
         task_id = request.data.get('task_id')
         user_id = request.data.get('user_id')
-        task = Task.objects.get(id=task_id)
-        user = User.objects.get(id=user_id)
+        objective_id = request.data.get('objective_id')
         assignment_date = request.data.get('assignment_date') or date.today()
 
-        if task is None or user is None:
-            return Response({'error': 'Invalid task or user ID'}, status=status.HTTP_400_BAD_REQUEST)
+        if not task_id or not user_id or not objective_id:
+            return Response({'error': 'Task ID, User ID, and Objective ID are required'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        task = Task.objects.get(id=task_id)
+        user = User.objects.get(id=user_id)
+        objective = Objective.objects.get(id=objective_id)
+
+        if task is None or user is None or objective is None:
+            return Response({'error': 'Invalid task, user, or objective ID'}, status=status.HTTP_400_BAD_REQUEST)
 
         if isinstance(task, Event):
             if TaskAssignment.objects.filter(task=task).count() >= task.limite_integrantes:
                 return Response({'error': 'Event is full'}, status=status.HTTP_400_BAD_REQUEST)
             if request.user == user:
-                TaskAssignment.objects.create(task=task, user=user, assignment_date=assignment_date)
+                TaskAssignment.objects.create(task=task, user=user, objective=objective,
+                                              assignment_date=assignment_date)
                 return Response({'message': 'You have successfully joined the event'}, status=status.HTTP_200_OK)
 
         if not request.user.is_staff:
             return Response({'error': 'Only staff users can assign tasks'}, status=status.HTTP_403_FORBIDDEN)
 
-        TaskAssignment.objects.create(task=task, user=user, assignment_date=assignment_date)
+        TaskAssignment.objects.create(task=task, user=user, objective=objective, assignment_date=assignment_date)
         return Response({'message': 'Task assigned successfully'}, status=status.HTTP_200_OK)
 
 
@@ -294,6 +403,10 @@ class UnassignTaskView(generics.GenericAPIView):
     def post(self, request, *args, **kwargs):
         task_id = request.data.get('task_id')
         user_id = request.data.get('user_id')
+
+        if not task_id or not user_id:
+            return Response({'error': 'Task ID and User ID are required'}, status=status.HTTP_400_BAD_REQUEST)
+
         task = Task.objects.get(id=task_id)
         user = User.objects.get(id=user_id)
 

@@ -13,10 +13,11 @@ class UserProfileSerializer(serializers.ModelSerializer):
 class TaskAssignmentSerializer(serializers.ModelSerializer):
     user_id = serializers.PrimaryKeyRelatedField(source='user', read_only=True)
     task_id = serializers.PrimaryKeyRelatedField(source='task', read_only=True)
+    objective_id = serializers.PrimaryKeyRelatedField(source='objective', read_only=True)
 
     class Meta:
         model = TaskAssignment
-        fields = ['user_id', 'task_id', 'assignment_date', 'completion_date']
+        fields = ['user_id', 'task_id', 'objective_id', 'assignment_date', 'completion_date']
 
 
 class TaskSerializer(serializers.ModelSerializer):
