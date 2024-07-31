@@ -4,6 +4,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils.translation import gettext_lazy as _
 from django_resized import ResizedImageField
+from django.utils import timezone
 
 
 class UserProfile(models.Model):
@@ -49,6 +50,31 @@ class UserProfile(models.Model):
         return self.nombre
 
 
+class Objective(models.Model):
+    nombre = models.CharField(max_length=100)
+    descripcion = models.TextField(blank=True, null=True)
+    fecha_inicio = models.DateField()
+    fecha_fin = models.DateField()
+
+    class Estado(models.IntegerChoices):
+        PENDIENTE = 0, _('Pendiente')
+        EN_PROCESO = 1, _('En Proceso')
+        REQ_MIN_ALC = 2, _('Minimo de tareas alcanzado')
+        COMPLETADO = 3, _('Completado')
+
+    estado = models.IntegerField(default=Estado.PENDIENTE, choices=Estado.choices)
+    creation_user = models.ForeignKey(User, related_name='objetives', on_delete=models.CASCADE)
+    creation_date = models.DateTimeField(default=timezone.now)
+    modification_date = models.DateTimeField(null=True, blank=True)
+    modification_user = models.ForeignKey(User, related_name='modified_objectives', on_delete=models.SET_NULL,
+                                          null=True, blank=True)
+
+    objects = models.Manager()
+
+    def __str__(self):
+        return f'{self.nombre} - {self.estado}'
+
+
 class Task(models.Model):
     cabecera = models.CharField(max_length=50, null=True, blank=True)
     cuerpo = models.CharField(max_length=50, null=True, blank=True)
@@ -64,6 +90,13 @@ class Task(models.Model):
         COMPLETADO = 3, _('Completado')
 
     estado = models.IntegerField(default=Estado.INACTIVO, choices=Estado.choices)
+
+    objective = models.ForeignKey(Objective, related_name='tasks', on_delete=models.SET_NULL, null=True, blank=True)
+    creation_date = models.DateTimeField(default=timezone.now)
+    modification_date = models.DateTimeField(null=True, blank=True)
+    creation_user = models.ForeignKey(User, related_name='created_tasks', on_delete=models.CASCADE)
+    modification_user = models.ForeignKey(User, related_name='modified_tasks', on_delete=models.SET_NULL, null=True,
+                                          blank=True)
 
     def __str__(self):
         return f'{self.cabecera}'
@@ -111,27 +144,6 @@ class Event(Task):
 
     def __str__(self):
         return f'{self.cabecera} - {self.fecha} - {self.fecha_fin}'
-
-
-class Objective(models.Model):
-    user = models.ForeignKey(User, related_name='objetivos', on_delete=models.CASCADE)
-    nombre = models.CharField(max_length=100)
-    descripcion = models.TextField(blank=True, null=True)
-    fecha_inicio = models.DateField()
-    fecha_fin = models.DateField()
-    tasks = models.ManyToManyField(Task, related_name='objetivos')
-    objects = models.Manager()
-
-    class Estado(models.IntegerChoices):
-        PENDIENTE = 0, _('Pendiente')
-        EN_PROCESO = 1, _('En Proceso')
-        REQ_MIN_ALC = 2, _('Minimo de tareas alcanzado')
-        COMPLETADO = 3, _('Completado')
-
-    estado = models.IntegerField(default=Estado.PENDIENTE, choices=Estado.choices)
-
-    def __str__(self):
-        return f'{self.nombre} - {self.estado}'
 
 
 class TaskAssignment(models.Model):
