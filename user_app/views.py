@@ -1,5 +1,5 @@
 import os
-from datetime import date
+from datetime import date, datetime
 from uuid import uuid4
 
 from django.conf import settings
@@ -119,7 +119,8 @@ class ListTasksView(ListAPIView):
                 task_assignments_mapping[task_id].append({
                     'user_id': user_id,
                     'assignment_date': assignment.assignment_date,
-                    'completion_date': assignment.completion_date
+                    'completion_date': assignment.completion_date,
+                    'objective_id': assignment.objective.id if assignment.objective else None
                 })
 
             normal_tasks = NormalTask.objects.filter(id__in=queryset)
@@ -140,7 +141,8 @@ class ListTasksView(ListAPIView):
                             user_id = user_assignment['user_id']
                             task['users'][user_id] = {
                                 'assignment_date': user_assignment['assignment_date'],
-                                'completion_date': user_assignment['completion_date']
+                                'completion_date': user_assignment['completion_date'],
+                                'objective_id': user_assignment['objective_id']
                             }
 
             response_data = {

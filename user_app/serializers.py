@@ -1,5 +1,6 @@
 from dj_rest_auth.serializers import UserDetailsSerializer
 from rest_framework import serializers
+from datetime import date, datetime
 
 from .models import UserProfile, Task, Event, NormalTask, PunctualTask, TaskAssignment, Objective
 
@@ -27,41 +28,56 @@ class TaskSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Task
-        fields = ['id', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users',
+        fields = ['id', 'objective', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users',
                   'creation_date', 'creation_user', 'modification_date', 'modification_user']
 
+    def create(self, validated_data):
+        request = self.context.get('request', None)
+        if request and hasattr(request, 'user'):
+            validated_data['creation_user'] = request.user
+            validated_data['creation_date'] = datetime.now()
+        return super().create(validated_data)
 
-class NormalTaskSerializer(serializers.ModelSerializer):
+    def update(self, instance, validated_data):
+        request = self.context.get('request', None)
+        if request and hasattr(request, 'user'):
+            validated_data['modification_user'] = request.user
+            validated_data['modification_date'] = datetime.now()
+        return super().update(instance, validated_data)
+
+
+class NormalTaskSerializer(TaskSerializer):
     users = TaskAssignmentSerializer(many=True, read_only=True)
     creation_user = serializers.PrimaryKeyRelatedField(read_only=True)
     modification_user = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
         model = NormalTask
-        fields = ['id', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users', 'periodicidad',
+        fields = ['id', 'objective', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users', 'periodicidad',
                   'creation_date', 'creation_user', 'modification_date', 'modification_user']
 
 
-class PunctualTaskSerializer(serializers.ModelSerializer):
+class PunctualTaskSerializer(TaskSerializer):
     users = TaskAssignmentSerializer(many=True, read_only=True)
     creation_user = serializers.PrimaryKeyRelatedField(read_only=True)
     modification_user = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
         model = PunctualTask
-        fields = ['id', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users', 'fecha_fin', 'ubicacion',
-                  'creation_date', 'creation_user', 'modification_date', 'modification_user']
+        fields = ['id', 'objective', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users', 'fecha_fin',
+                  'ubicacion', 'creation_date', 'creation_user', 'modification_date', 'modification_user']
 
 
-class EventSerializer(serializers.ModelSerializer):
+class EventSerializer(TaskSerializer):
     users = TaskAssignmentSerializer(many=True, read_only=True)
     creation_user = serializers.PrimaryKeyRelatedField(read_only=True)
     modification_user = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
         model = Event
-        fields = ['id', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users', 'fecha_fin', 'limite_integrantes',
-                  'ubicacion', 'creation_date', 'creation_user', 'modification_date', 'modification_user']
+        fields = ['id', 'objective', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users', 'fecha_fin',
+                  'limite_integrantes', 'ubicacion', 'creation_date', 'creation_user', 'modification_date',
+                  'modification_user']
 
 
 class UserSerializer(UserDetailsSerializer):
@@ -95,3 +111,17 @@ class ObjectiveSerializer(serializers.ModelSerializer):
         model = Objective
         fields = ['id', 'nombre', 'descripcion', 'fecha_inicio', 'fecha_fin', 'tasks', 'estado',
                   'creation_date', 'creation_user', 'modification_date', 'modification_user']
+
+        def create(self, validated_data):
+            request = self.context.get('request', None)
+            if request and hasattr(request, 'user'):
+                validated_data['creation_user'] = request.user
+                validated_data['creation_date'] = datetime.now()
+            return super().create(validated_data)
+
+        def update(self, instance, validated_data):
+            request = self.context.get('request', None)
+            if request and hasattr(request, 'user'):
+                validated_data['modification_user'] = request.user
+                validated_data['modification_date'] = datetime.now()
+            return super().update(instance, validated_data)
