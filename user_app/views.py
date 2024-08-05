@@ -282,8 +282,8 @@ class ObjectiveView(APIView):
         for objective in objectives:
             response_data.append({
                 'id': objective.id,
-                'name': objective.name,
-                'description': objective.description,
+                'name': objective.nombre,
+                'description': objective.descripcion,
                 'user': objective.user.id,
                 'tasks': [task.id for task in Task.objects.filter(objective=objective)]
             })
@@ -312,8 +312,8 @@ class ObjectiveAndTaskView(APIView):
             task_serializer = TaskSerializer(tasks, many=True)
             response_data.append({
                 'id': objective.id,
-                'name': objective.name,
-                'description': objective.description,
+                'name': objective.nombre,
+                'description': objective.descripcion,
                 'user': objective.user.id,
                 'tasks': task_serializer.data
             })
@@ -321,45 +321,67 @@ class ObjectiveAndTaskView(APIView):
         return Response(response_data, status=status.HTTP_200_OK)
 
 
-class CreateObjectiveView(APIView):
+class CreateObjectiveView(generics.CreateAPIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
+    queryset = Objective.objects.all()
+    serializer_class = ObjectiveSerializer
+
+    def create(self, request, *args, **kwargs):
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can create objectives'}, status=status.HTTP_403_FORBIDDEN)
+        return super().create(request, *args, **kwargs)
+
+
+class UpdateObjectiveView(generics.UpdateAPIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
+    queryset = Objective.objects.all()
+    serializer_class = ObjectiveSerializer
+
+    def update(self, request, *args, **kwargs):
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can update objectives'}, status=status.HTTP_403_FORBIDDEN)
+        return super().update(request, *args, **kwargs)
+
+
+class DeleteObjectiveView(generics.DestroyAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    queryset = Objective.objects.all()
+    serializer_class = ObjectiveSerializer
+
+    def destroy(self, request, *args, **kwargs):
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can delete objectives'}, status=status.HTTP_403_FORBIDDEN)
+        return super().destroy(request, *args, **kwargs)
+
+
+class AddTaskToObjectiveView(APIView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [JWTAuthentication]
 
-    def post(self, request):
-        serializer = ObjectiveSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save(user=request.user)  # Assign the objective to the request user
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-
-# Update Objective
-class UpdateObjectiveView(APIView):
-    permission_classes = [IsAuthenticated]
-    authentication_classes = [JWTAuthentication]
-
-    def put(self, request, pk):
-        objective = get_object_or_404(Objective, pk=pk)
+    def post(self, request, task_id, objective_id):
+        task = get_object_or_404(Task, pk=task_id)
+        objective = get_object_or_404(Objective, pk=objective_id)
         if request.user != objective.user and not request.user.is_staff:
             return Response(status=status.HTTP_403_FORBIDDEN)
-        serializer = ObjectiveSerializer(objective, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        task.objective = objective
+        task.save()
+        return Response(status=status.HTTP_200_OK)
 
 
-# Delete Objective
-class DeleteObjectiveView(APIView):
+class RemoveTaskFromObjectiveView(APIView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [JWTAuthentication]
 
-    def delete(self, request, pk):
-        objective = get_object_or_404(Objective, pk=pk)
-        if request.user != objective.user and not request.user.is_staff:
+    def post(self, request, task_id):
+        task = get_object_or_404(Task, pk=task_id)
+        if request.user != task.objective.user and not request.user.is_staff:
             return Response(status=status.HTTP_403_FORBIDDEN)
-        objective.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        task.objective = None
+        task.save()
+        return Response(status=status.HTTP_200_OK)
 
 
 class AssignTaskView(generics.GenericAPIView):
