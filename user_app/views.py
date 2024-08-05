@@ -407,11 +407,12 @@ class AssignTaskView(generics.GenericAPIView):
     def post(self, request, *args, **kwargs):
         task_id = request.data.get('task_id')
         user_id = request.data.get('user_id')
-        objective_id = request.data.get('objective_id')
+        # objective_id = request.data.get('objective_id')
+        objective_id = Task.objects.get(pk=task_id).objective.id
         assignment_date = request.data.get('assignment_date') or date.today()
 
         if not task_id or not user_id or not objective_id:
-            return Response({'error': 'Task ID, User ID, and Objective ID are required'},
+            return Response({'error': 'Task ID and User ID are required'},
                             status=status.HTTP_400_BAD_REQUEST)
 
         task = Task.objects.get(id=task_id)
