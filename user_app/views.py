@@ -284,7 +284,8 @@ class ObjectiveView(APIView):
                 'id': objective.id,
                 'name': objective.nombre,
                 'description': objective.descripcion,
-                'user': objective.user.id,
+                'creation_user': objective.creation_user.id,
+                'creation_date': objective.creation_date,
                 'tasks': [task.id for task in Task.objects.filter(objective=objective)]
             })
 
@@ -314,7 +315,8 @@ class ObjectiveAndTaskView(APIView):
                 'id': objective.id,
                 'name': objective.nombre,
                 'description': objective.descripcion,
-                'user': objective.user.id,
+                'creation_user': objective.creation_user.id,
+                'creation_date': objective.creation_date,
                 'tasks': task_serializer.data
             })
 
@@ -357,31 +359,45 @@ class DeleteObjectiveView(generics.DestroyAPIView):
         return super().destroy(request, *args, **kwargs)
 
 
-class AddTaskToObjectiveView(APIView):
+class AddTaskToObjectiveView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [JWTAuthentication]
 
-    def post(self, request, task_id, objective_id):
+    def post(self, request, *args, **kwargs):
+        task_id = request.data.get('task_id')
+        objective_id = request.data.get('objective_id')
+
         task = get_object_or_404(Task, pk=task_id)
         objective = get_object_or_404(Objective, pk=objective_id)
-        if request.user != objective.user and not request.user.is_staff:
-            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        if request.user != objective.creation_user and not request.user.is_staff:
+            return Response({'error': 'You do not have permission to add tasks to this objective.'}, status=status.HTTP_403_FORBIDDEN)
+
         task.objective = objective
         task.save()
-        return Response(status=status.HTTP_200_OK)
+        return Response({'message': 'Task added to objective successfully'}, status=status.HTTP_200_OK)
 
 
-class RemoveTaskFromObjectiveView(APIView):
+class RemoveTaskFromObjectiveView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [JWTAuthentication]
 
-    def post(self, request, task_id):
+    def post(self, request, *args, **kwargs):
+        task_id = request.data.get('task_id')
+
         task = get_object_or_404(Task, pk=task_id)
-        if request.user != task.objective.user and not request.user.is_staff:
-            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        if not task.objective:
+            return Response({'error': 'This task is not associated with any objective.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        if request.user != task.objective.creation_user and not request.user.is_staff:
+            return Response({'error': 'You do not have permission to remove tasks from this objective.'},
+                            status=status.HTTP_403_FORBIDDEN)
+
         task.objective = None
         task.save()
-        return Response(status=status.HTTP_200_OK)
+        return Response({'message': 'Task removed from objective successfully'}, status=status.HTTP_200_OK)
 
 
 class AssignTaskView(generics.GenericAPIView):

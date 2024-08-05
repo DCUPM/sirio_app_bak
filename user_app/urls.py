@@ -1,7 +1,7 @@
 from django.urls import path, include
 from user_app import views
 from user_app.views import ObjectiveView, ObjectiveAndTaskView, CreateObjectiveView, UpdateObjectiveView, \
-    DeleteObjectiveView
+    DeleteObjectiveView, AddTaskToObjectiveView, RemoveTaskFromObjectiveView
 
 # from dj_rest_auth.jwt_auth import get_refresh_view
 # from dj_rest_auth.serializers import UserDetailsSerializer
@@ -17,6 +17,7 @@ urlpatterns = [
     # path("user/", UserDetailsView.as_view(), name="rest_user_details"),
     # path("token/verify/", TokenVerifyView.as_view(), name="token_verify"),
     # path("token/refresh/", get_refresh_view().as_view(), name="token_refresh"),
+    # User urls
     # User urls
     path('list-profiles/', views.ListUsersProfileView.as_view(), name='profile_list'),
     path('list-all/', views.ListUsersAndProfileView.as_view(), name='user_and_profile_list'),
@@ -36,12 +37,16 @@ urlpatterns = [
     path('tasks/normal/delete/<int:pk>/', views.DeleteNormalTaskView.as_view(), name='delete-normal-task'),
     path('tasks/punctual/delete/<int:pk>/', views.DeletePunctualTaskView.as_view(), name='delete-punctual-task'),
     path('tasks/event/delete/<int:pk>/', views.DeleteEventView.as_view(), name='delete-event'),
+    path('tasks/assign-user/', views.AssignTaskView.as_view(), name='assign_task_to_user'),
+    path('tasks/unassign-user/', views.UnassignTaskView.as_view(), name='unassign_task_from_user'),
+    path('tasks/complete-user-task/', views.CompleteTaskView.as_view(), name='complete-user-task'),
+    # Objectives urls
     path('objectives/', ObjectiveView.as_view(), name='objectives'),
     path('objectives-tasks/', ObjectiveAndTaskView.as_view(), name='objectives-tasks'),
     path('objectives/create/', CreateObjectiveView.as_view(), name='create-objective'),
     path('objectives/update/<int:pk>/', UpdateObjectiveView.as_view(), name='update-objective'),
     path('objectives/delete/<int:pk>/', DeleteObjectiveView.as_view(), name='delete-objective'),
-    path('tasks/assign-user/', views.AssignTaskView.as_view(), name='assign_task_to_user'),
-    path('tasks/unassign-user/', views.UnassignTaskView.as_view(), name='unassign_task_from_user'),
-    path('tasks/complete-user-task/', views.CompleteTaskView.as_view(), name='complete-user-task'),
+    path('objectives/add-task-to-objective/', AddTaskToObjectiveView.as_view(), name='add-task-to-objective'),
+    path('objectives/remove-task-from-objective/', RemoveTaskFromObjectiveView.as_view(),
+         name='remove-task-from-objective'),
 ]
