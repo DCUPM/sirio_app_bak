@@ -14,7 +14,11 @@ class UserProfileSerializer(serializers.ModelSerializer):
 class TaskAssignmentSerializer(serializers.ModelSerializer):
     user_id = serializers.PrimaryKeyRelatedField(source='user', read_only=True)
     task_id = serializers.PrimaryKeyRelatedField(source='task', read_only=True)
-    objective_id = serializers.PrimaryKeyRelatedField(source='objective', read_only=True)
+    objective_id = serializers.PrimaryKeyRelatedField(source='objective', read_only=True,
+                                                      allow_null=True, allow_empty=True)
+    assignment_date = serializers.DateField(required=True, allow_null=True)  # Explicit handling
+    # allow_null is set to true to avoid a serialization problem that may have to do with migration default values
+    # this problem may happen even if the field in the database is guaranted to NEVER be null or blank.
 
     class Meta:
         model = TaskAssignment

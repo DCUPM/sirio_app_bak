@@ -24,6 +24,8 @@ from .serializers import UserProfileSerializer, UserSerializer
 
 # Configure logger
 logger = logging.getLogger(__name__)
+info_logger = logging.getLogger('info_logger')
+error_logger = logging.getLogger('error_logger')
 
 
 class ListUsersProfileView(RetrieveUpdateAPIView):
@@ -47,10 +49,14 @@ class ListUsersProfileView(RetrieveUpdateAPIView):
         return profiles
 
     def retrieve(self, request, pk=None):
-        profiles = self.get_object(request)
-        serializer = self.get_serializer(profiles, many=True)
-
-        return Response(serializer.data)
+        try:
+            profiles = self.get_object(request)
+            serializer = self.get_serializer(profiles, many=True)
+            info_logger.info(f"User profiles retrieved successfully by user {request.user.id}")
+            return Response(serializer.data)
+        except Exception as e:
+            error_logger.error(f"Error retrieving user profiles: {str(e)}")
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ListUsersAndProfileView(RetrieveUpdateAPIView):
@@ -74,10 +80,14 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
         return users
 
     def retrieve(self, request, pk=None):
-        users = self.get_object(request)
-        serializer = self.get_serializer(users, many=True)
-
-        return Response(serializer.data)
+        try:
+            users = self.get_object(request)
+            serializer = self.get_serializer(users, many=True)
+            info_logger.info(f"User and profiles retrieved successfully by user {request.user.id}")
+            return Response(serializer.data)
+        except Exception as e:
+            error_logger.error(f"Error retrieving users and profiles: {str(e)}")
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ListTasksView(ListAPIView):
@@ -114,13 +124,16 @@ class ListTasksView(ListAPIView):
             for assignment in task_assignments:
                 task_id = assignment.task.id
                 user_id = assignment.user.id
+                objective_id = assignment.objective.id if assignment.objective else None
+                assignment_date = assignment.assignment_date
+                completion_date = assignment.completion_date
                 if task_id not in task_assignments_mapping:
                     task_assignments_mapping[task_id] = []
                 task_assignments_mapping[task_id].append({
                     'user_id': user_id,
-                    'assignment_date': assignment.assignment_date,
-                    'completion_date': assignment.completion_date,
-                    'objective_id': assignment.objective.id if assignment.objective else None
+                    'assignment_date': assignment_date,
+                    'completion_date': completion_date,
+                    'objective_id': objective_id
                 })
 
             normal_tasks = NormalTask.objects.filter(id__in=queryset)
@@ -133,6 +146,7 @@ class ListTasksView(ListAPIView):
 
             # Modify the structure to include assignment information for each user
             for serializer in (normal_task_serializer, punctual_task_serializer, event_serializer):
+                print(serializer.data)
                 for task in serializer.data:
                     task_id = task['id']
                     task['users'] = {}
@@ -151,8 +165,10 @@ class ListTasksView(ListAPIView):
                 'events': event_serializer.data,
             }
 
+            info_logger.info(f"Tasks listed successfully by user {request.user.id}")
             return Response(response_data, status=status.HTTP_200_OK)
         except Exception as e:
+            error_logger.error(f"Error listing tasks: {str(e)}")
             return Response(
                 {'error': str(e)}, status=status.HTTP_400_BAD_REQUEST
             )
@@ -371,7 +387,8 @@ class AddTaskToObjectiveView(generics.GenericAPIView):
         objective = get_object_or_404(Objective, pk=objective_id)
 
         if request.user != objective.creation_user and not request.user.is_staff:
-            return Response({'error': 'You do not have permission to add tasks to this objective.'}, status=status.HTTP_403_FORBIDDEN)
+            return Response({'error': 'You do not have permission to add tasks to this objective.'},
+                            status=status.HTTP_403_FORBIDDEN)
 
         task.objective = objective
         task.save()
