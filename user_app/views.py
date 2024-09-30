@@ -579,39 +579,49 @@ class CompleteTaskView(generics.GenericAPIView):
         task_id = request.data.get('task_id')
 
         if not task_id:
+            error_logger.error(f"Task ID is required - User: {request.user.id}")
             return Response({'error': 'Task ID is required'}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             task = Task.objects.get(id=task_id)
         except Task.DoesNotExist:
+            error_logger.error(f"Invalid task ID: {task_id} - User: {request.user.id}")
             return Response({'error': 'Invalid task ID'}, status=status.HTTP_400_BAD_REQUEST)
 
         if request.user.is_staff:
             user_id = request.data.get('user_id')
             if not user_id:
+                error_logger.error(f"User ID is required for staff users - Task: {task_id}, User: {request.user.id}")
                 return Response({'error': 'User ID is required for staff users'},
                                 status=status.HTTP_400_BAD_REQUEST)
 
             try:
                 user = User.objects.get(id=user_id)
             except User.DoesNotExist:
+                error_logger.error(f"Invalid user ID: {user_id} - Task: {task_id}, User: {request.user.id}")
                 return Response({'error': 'Invalid user ID'}, status=status.HTTP_400_BAD_REQUEST)
 
             if not TaskAssignment.objects.filter(task=task, user=user).exists():
+                error_logger.error(f"No task assignment found for user {user_id} and task {task_id}")
                 return Response({'error': 'No task assignment found for this user and task'},
                                 status=status.HTTP_400_BAD_REQUEST)
 
             completion_date = request.data.get('completion_date', date.today())
             TaskAssignment.objects.filter(task=task, user=user).update(completion_date=completion_date)
+            info_logger.info(f"Staff {request.user.id} marked task {task_id} as completed for user {user_id}")
             return Response({'message': 'Task completed successfully'}, status=status.HTTP_200_OK)
+
         else:
             user_id = request.user.id
 
             if not TaskAssignment.objects.filter(task=task, user_id=user_id).exists():
-                return Response({'error': 'No task assignment found for this user'}, status=status.HTTP_400_BAD_REQUEST)
+                error_logger.error(f"No task assignment found for user {user_id} and task {task_id}")
+                return Response({'error': 'No task assignment found for this user'},
+                                status=status.HTTP_400_BAD_REQUEST)
 
             completion_date = date.today()
             TaskAssignment.objects.filter(task=task, user_id=user_id).update(completion_date=completion_date)
+            info_logger.info(f"User {user_id} marked task {task_id} as completed")
             return Response({'message': 'Task completed successfully'}, status=status.HTTP_200_OK)
 
 
