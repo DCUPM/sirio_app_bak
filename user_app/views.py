@@ -469,47 +469,58 @@ class AssignTaskView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
-        task_id = request.data.get('task_id')
-        user_id = request.data.get('user_id')
-        assignment_date = request.data.get('assignment_date') or date.today()
+        try:
+            task_id = request.data.get('task_id')
+            user_id = request.data.get('user_id')
+            # objective_id = request.data.get('objective_id')
+            task = Task.objects.get(pk=task_id)
+            objective_id = task.objective.id if task.objective else None
+            assignment_date = request.data.get('assignment_date') or date.today()
 
-        # Fetch the objective_id from the task, but handle if it is None
-        task = Task.objects.get(id=task_id)
-        objective_id = task.objective.id if task.objective else None
+            if not task_id or not user_id:
+                error_message = 'Task ID and User ID are required'
+                error_logger.error(f"{error_message} - User: {request.user.id}")
+                return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
 
-        if not task_id or not user_id:
-            return Response({'error': 'Task ID and User ID are required'}, status=status.HTTP_400_BAD_REQUEST)
+            user = User.objects.get(id=user_id)
 
-        user = User.objects.get(id=user_id)
+            # For tasks without objectives, objective_id can be None
+            objective = Objective.objects.get(id=objective_id) if objective_id else None
 
-        # If objective_id exists, fetch the corresponding Objective object
-        objective = None
-        if objective_id:
-            try:
-                objective = Objective.objects.get(id=objective_id)
-            except Objective.DoesNotExist:
-                return Response({'error': 'Invalid objective ID'}, status=status.HTTP_400_BAD_REQUEST)
+            if isinstance(task, Event):
+                if TaskAssignment.objects.filter(task=task).count() >= task.limite_integrantes:
+                    error_message = 'Event is full'
+                    error_logger.error(f"{error_message} - Task: {task_id}, User: {request.user.id}")
+                    return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+                if request.user == user:
+                    TaskAssignment.objects.create(task=task, user=user, objective=objective,
+                                                  assignment_date=assignment_date)
+                    info_logger.info(f"User {request.user.id} joined event {task_id} successfully")
+                    return Response({'message': 'You have successfully joined the event'}, status=status.HTTP_200_OK)
 
-        # Ensure task and user exist
-        if not task or not user:
-            return Response({'error': 'Invalid task or user ID'}, status=status.HTTP_400_BAD_REQUEST)
+            if not request.user.is_staff:
+                error_message = 'Only staff users can assign tasks'
+                error_logger.error(f"{error_message} - User: {request.user.id}")
+                return Response({'error': error_message}, status=status.HTTP_403_FORBIDDEN)
 
-        # Check if the task is an event with participant limits
-        if isinstance(task, Event):
-            if TaskAssignment.objects.filter(task=task).count() >= task.limite_integrantes:
-                return Response({'error': 'Event is full'}, status=status.HTTP_400_BAD_REQUEST)
-            if request.user == user:
-                TaskAssignment.objects.create(task=task, user=user, objective=objective,
-                                              assignment_date=assignment_date)
-                return Response({'message': 'You have successfully joined the event'}, status=status.HTTP_200_OK)
+            TaskAssignment.objects.create(task=task, user=user, objective=objective, assignment_date=assignment_date)
+            info_logger.info(f"Task {task_id} assigned to User {user_id} successfully by Staff {request.user.id}")
+            return Response({'message': 'Task assigned successfully'}, status=status.HTTP_200_OK)
 
-        # Only staff can assign tasks to other users
-        if not request.user.is_staff:
-            return Response({'error': 'Only staff users can assign tasks'}, status=status.HTTP_403_FORBIDDEN)
+        except Task.DoesNotExist:
+            error_message = f'Task with ID {task_id} does not exist'
+            error_logger.error(f"{error_message} - User: {request.user.id}")
+            return Response({'error': error_message}, status=status.HTTP_404_NOT_FOUND)
 
-        # Create the task assignment, allowing objective to be None
-        TaskAssignment.objects.create(task=task, user=user, objective=objective, assignment_date=assignment_date)
-        return Response({'message': 'Task assigned successfully'}, status=status.HTTP_200_OK)
+        except User.DoesNotExist:
+            error_message = f'User with ID {user_id} does not exist'
+            error_logger.error(f"{error_message} - Task: {task_id}, User: {request.user.id}")
+            return Response({'error': error_message}, status=status.HTTP_404_NOT_FOUND)
+
+        except Exception as e:
+            error_message = f"Unexpected error assigning task: {str(e)}"
+            error_logger.error(f"{error_message} - Task: {task_id}, User: {request.user.id}")
+            return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class UnassignTaskView(generics.GenericAPIView):
