@@ -528,28 +528,47 @@ class UnassignTaskView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
-        task_id = request.data.get('task_id')
-        user_id = request.data.get('user_id')
+        try:
+            task_id = request.data.get('task_id')
+            user_id = request.data.get('user_id')
 
-        if not task_id or not user_id:
-            return Response({'error': 'Task ID and User ID are required'}, status=status.HTTP_400_BAD_REQUEST)
+            if not task_id or not user_id:
+                error_message = 'Task ID and User ID are required'
+                error_logger.error(f"{error_message} - User: {request.user.id}")
+                return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
 
-        task = Task.objects.get(id=task_id)
-        user = User.objects.get(id=user_id)
+            task = Task.objects.get(id=task_id)
+            user = User.objects.get(id=user_id)
 
-        if task is None or user is None:
-            return Response({'error': 'Invalid task or user ID'}, status=status.HTTP_400_BAD_REQUEST)
+            if isinstance(task, Event):
+                if request.user == user:
+                    TaskAssignment.objects.filter(task=task, user=user).delete()
+                    info_logger.info(f"User {request.user.id} successfully left event {task_id}")
+                    return Response({'message': 'You have successfully left the event'}, status=status.HTTP_200_OK)
 
-        if isinstance(task, Event):
-            if request.user == user:
-                TaskAssignment.objects.filter(task=task, user=user).delete()
-                return Response({'message': 'You have successfully left the event'}, status=status.HTTP_200_OK)
+            if not request.user.is_staff:
+                error_message = 'Only staff users can unassign tasks'
+                error_logger.error(f"{error_message} - User: {request.user.id}")
+                return Response({'error': error_message}, status=status.HTTP_403_FORBIDDEN)
 
-        if not request.user.is_staff:
-            return Response({'error': 'Only staff users can unassign tasks'}, status=status.HTTP_403_FORBIDDEN)
+            TaskAssignment.objects.filter(task=task, user=user).delete()
+            info_logger.info(f"Task {task_id} unassigned from User {user_id} by Staff {request.user.id}")
+            return Response({'message': 'Task unassigned successfully'}, status=status.HTTP_200_OK)
 
-        TaskAssignment.objects.filter(task=task, user=user).delete()
-        return Response({'message': 'Task unassigned successfully'}, status=status.HTTP_200_OK)
+        except Task.DoesNotExist:
+            error_message = f'Task with ID {task_id} does not exist'
+            error_logger.error(f"{error_message} - User: {request.user.id}")
+            return Response({'error': error_message}, status=status.HTTP_404_NOT_FOUND)
+
+        except User.DoesNotExist:
+            error_message = f'User with ID {user_id} does not exist'
+            error_logger.error(f"{error_message} - Task: {task_id}, User: {request.user.id}")
+            return Response({'error': error_message}, status=status.HTTP_404_NOT_FOUND)
+
+        except Exception as e:
+            error_message = f"Unexpected error unassigning task: {str(e)}"
+            error_logger.error(f"{error_message} - Task: {task_id}, User: {request.user.id}")
+            return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class CompleteTaskView(generics.GenericAPIView):
