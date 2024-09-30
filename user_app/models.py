@@ -148,7 +148,8 @@ class Event(Task):
 
 class TaskAssignment(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='assigned_tasks')
-    objective = models.ForeignKey(Objective, on_delete=models.CASCADE, related_name='assigned_objective')
+    objective = models.ForeignKey(Objective, on_delete=models.CASCADE, related_name='assigned_objective',
+                                  null=True, blank=True)
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='assignments')
     assignment_date = models.DateField()
     completion_date = models.DateField(null=True, blank=True)

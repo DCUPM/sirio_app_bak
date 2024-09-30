@@ -471,21 +471,30 @@ class AssignTaskView(generics.GenericAPIView):
     def post(self, request, *args, **kwargs):
         task_id = request.data.get('task_id')
         user_id = request.data.get('user_id')
-        # objective_id = request.data.get('objective_id')
-        objective_id = Task.objects.get(pk=task_id).objective.id
         assignment_date = request.data.get('assignment_date') or date.today()
 
-        if not task_id or not user_id or not objective_id:
-            return Response({'error': 'Task ID and User ID are required'},
-                            status=status.HTTP_400_BAD_REQUEST)
-
+        # Fetch the objective_id from the task, but handle if it is None
         task = Task.objects.get(id=task_id)
+        objective_id = task.objective.id if task.objective else None
+
+        if not task_id or not user_id:
+            return Response({'error': 'Task ID and User ID are required'}, status=status.HTTP_400_BAD_REQUEST)
+
         user = User.objects.get(id=user_id)
-        objective = Objective.objects.get(id=objective_id)
 
-        if task is None or user is None or objective is None:
-            return Response({'error': 'Invalid task, user, or objective ID'}, status=status.HTTP_400_BAD_REQUEST)
+        # If objective_id exists, fetch the corresponding Objective object
+        objective = None
+        if objective_id:
+            try:
+                objective = Objective.objects.get(id=objective_id)
+            except Objective.DoesNotExist:
+                return Response({'error': 'Invalid objective ID'}, status=status.HTTP_400_BAD_REQUEST)
 
+        # Ensure task and user exist
+        if not task or not user:
+            return Response({'error': 'Invalid task or user ID'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Check if the task is an event with participant limits
         if isinstance(task, Event):
             if TaskAssignment.objects.filter(task=task).count() >= task.limite_integrantes:
                 return Response({'error': 'Event is full'}, status=status.HTTP_400_BAD_REQUEST)
@@ -494,9 +503,11 @@ class AssignTaskView(generics.GenericAPIView):
                                               assignment_date=assignment_date)
                 return Response({'message': 'You have successfully joined the event'}, status=status.HTTP_200_OK)
 
+        # Only staff can assign tasks to other users
         if not request.user.is_staff:
             return Response({'error': 'Only staff users can assign tasks'}, status=status.HTTP_403_FORBIDDEN)
 
+        # Create the task assignment, allowing objective to be None
         TaskAssignment.objects.create(task=task, user=user, objective=objective, assignment_date=assignment_date)
         return Response({'message': 'Task assigned successfully'}, status=status.HTTP_200_OK)
 
