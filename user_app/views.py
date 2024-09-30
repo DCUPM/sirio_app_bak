@@ -430,16 +430,26 @@ class AddTaskToObjectiveView(generics.GenericAPIView):
         task_id = request.data.get('task_id')
         objective_id = request.data.get('objective_id')
 
-        task = get_object_or_404(Task, pk=task_id)
-        objective = get_object_or_404(Objective, pk=objective_id)
+        try:
+            task = get_object_or_404(Task, pk=task_id)
+            objective = get_object_or_404(Objective, pk=objective_id)
 
-        if request.user != objective.creation_user and not request.user.is_staff:
-            return Response({'error': 'You do not have permission to add tasks to this objective.'},
-                            status=status.HTTP_403_FORBIDDEN)
+            if request.user != objective.creation_user and not request.user.is_staff:
+                error_logger.error(
+                    f"Permission denied: User {request.user.id} tried to add task {task_id} to objective {objective_id}")
+                return Response({'error': 'You do not have permission to add tasks to this objective.'},
+                                status=status.HTTP_403_FORBIDDEN)
 
-        task.objective = objective
-        task.save()
-        return Response({'message': 'Task added to objective successfully'}, status=status.HTTP_200_OK)
+            task.objective = objective
+            task.save()
+
+            info_logger.info(f"Task {task_id} successfully added to objective {objective_id} by user {request.user.id}")
+            return Response({'message': 'Task added to objective successfully'}, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            error_logger.error(
+                f"Error adding task {task_id} to objective {objective_id} by user {request.user.id}: {str(e)}")
+            return Response({'error': 'Failed to add task to objective'}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class RemoveTaskFromObjectiveView(generics.GenericAPIView):
@@ -449,19 +459,28 @@ class RemoveTaskFromObjectiveView(generics.GenericAPIView):
     def post(self, request, *args, **kwargs):
         task_id = request.data.get('task_id')
 
-        task = get_object_or_404(Task, pk=task_id)
+        try:
+            task = get_object_or_404(Task, pk=task_id)
 
-        if not task.objective:
-            return Response({'error': 'This task is not associated with any objective.'},
-                            status=status.HTTP_400_BAD_REQUEST)
+            if not task.objective:
+                error_logger.error(f"Task {task_id} not associated with any objective - User: {request.user.id}")
+                return Response({'error': 'This task is not associated with any objective.'},
+                                status=status.HTTP_400_BAD_REQUEST)
 
-        if request.user != task.objective.creation_user and not request.user.is_staff:
-            return Response({'error': 'You do not have permission to remove tasks from this objective.'},
-                            status=status.HTTP_403_FORBIDDEN)
+            if request.user != task.objective.creation_user and not request.user.is_staff:
+                error_logger.error(f"Permission denied: User {request.user.id} tried to remove task {task_id} from objective")
+                return Response({'error': 'You do not have permission to remove tasks from this objective.'},
+                                status=status.HTTP_403_FORBIDDEN)
 
-        task.objective = None
-        task.save()
-        return Response({'message': 'Task removed from objective successfully'}, status=status.HTTP_200_OK)
+            task.objective = None
+            task.save()
+
+            info_logger.info(f"Task {task_id} successfully removed from objective by user {request.user.id}")
+            return Response({'message': 'Task removed from objective successfully'}, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            error_logger.error(f"Error removing task {task_id} from objective by user {request.user.id}: {str(e)}")
+            return Response({'error': 'Failed to remove task from objective'}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class AssignTaskView(generics.GenericAPIView):
