@@ -31,6 +31,7 @@ media/images/user_images/*.*
 .idea/**/dynamic.xml
 .idea/**/uiDesigner.xml
 .idea/**/dbnavigator.xml
+.idea/dataSources.xml
 ABvX/local_settings.py
 
 # Gradle

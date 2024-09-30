@@ -146,7 +146,6 @@ class ListTasksView(ListAPIView):
 
             # Modify the structure to include assignment information for each user
             for serializer in (normal_task_serializer, punctual_task_serializer, event_serializer):
-                print(serializer.data)
                 for task in serializer.data:
                     task_id = task['id']
                     task['users'] = {}
@@ -313,30 +312,78 @@ class ObjectiveAndTaskView(APIView):
     authentication_classes = [JWTAuthentication]
 
     def get(self, request):
-        user = request.user
-        user_id = request.query_params.get('user_id', None)
+        try:
+            user = request.user
+            user_id = request.query_params.get('user_id', None)
 
-        if user.is_staff and user_id:
-            objectives = Objective.objects.filter(user__id=user_id)
-        elif user.is_staff:
-            objectives = Objective.objects.all()
-        else:
-            objectives = Objective.objects.filter(user=user)
+            # Determine objectives based on staff and user filtering
+            if user.is_staff and user_id:
+                objectives = Objective.objects.filter(user__id=user_id)
+                info_logger.info(f"Staff user {user.id} requested objectives for user {user_id}")
+            elif user.is_staff:
+                objectives = Objective.objects.all()
+                info_logger.info(f"Staff user {user.id} requested all objectives")
+            else:
+                objectives = Objective.objects.filter(user=user)
+                info_logger.info(f"User {user.id} requested their own objectives")
 
-        response_data = []
-        for objective in objectives:
-            tasks = Task.objects.filter(objective=objective)
-            task_serializer = TaskSerializer(tasks, many=True)
-            response_data.append({
-                'id': objective.id,
-                'name': objective.nombre,
-                'description': objective.descripcion,
-                'creation_user': objective.creation_user.id,
-                'creation_date': objective.creation_date,
-                'tasks': task_serializer.data
-            })
+            response_data = []
 
-        return Response(response_data, status=status.HTTP_200_OK)
+            for objective in objectives:
+                tasks = Task.objects.filter(objective=objective)
+
+                # Fetch TaskAssignments for the tasks associated with the current objective
+                task_assignments = TaskAssignment.objects.filter(task__in=tasks)
+                task_assignments_mapping = {}
+
+                for assignment in task_assignments:
+                    task_id = assignment.task.id
+                    user_id = assignment.user.id
+                    objective_id = assignment.objective.id if assignment.objective else None
+                    assignment_date = assignment.assignment_date
+                    completion_date = assignment.completion_date
+
+                    if task_id not in task_assignments_mapping:
+                        task_assignments_mapping[task_id] = []
+                    task_assignments_mapping[task_id].append({
+                        'user_id': user_id,
+                        'assignment_date': assignment_date,
+                        'completion_date': completion_date,
+                        'objective_id': objective_id
+                    })
+
+                task_serializer = TaskSerializer(tasks, many=True)
+
+                # Modify the structure to include assignment information for each user
+                for task in task_serializer.data:
+                    task_id = task['id']
+                    task['users'] = {}
+                    if task_id in task_assignments_mapping:
+                        for user_assignment in task_assignments_mapping[task_id]:
+                            user_id = user_assignment['user_id']
+                            task['users'][user_id] = {
+                                'assignment_date': user_assignment['assignment_date'],
+                                'completion_date': user_assignment['completion_date'],
+                                'objective_id': user_assignment['objective_id']
+                            }
+
+                response_data.append({
+                    'id': objective.id,
+                    'name': objective.nombre,
+                    'description': objective.descripcion,
+                    'creation_user': objective.creation_user.id,
+                    'creation_date': objective.creation_date,
+                    'tasks': task_serializer.data
+                })
+
+            info_logger.info(f"Objectives and tasks listed successfully for user {user.id}")
+            return Response(response_data, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            error_logger.error(f"Error retrieving objectives and tasks for user {request.user.id}: {str(e)}")
+            return Response(
+                {'error': str(e)}, status=status.HTTP_400_BAD_REQUEST
+            )
 
 
 class CreateObjectiveView(generics.CreateAPIView):
