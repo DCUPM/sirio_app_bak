@@ -39,14 +39,14 @@ class TaskSerializer(serializers.ModelSerializer):
         request = self.context.get('request', None)
         if request and hasattr(request, 'user'):
             validated_data['creation_user'] = request.user
-            validated_data['creation_date'] = datetime.now()
+            validated_data['creation_date'] = datetime.now() # Consider replacing it for timezone.now()
         return super().create(validated_data)
 
     def update(self, instance, validated_data):
         request = self.context.get('request', None)
         if request and hasattr(request, 'user'):
             validated_data['modification_user'] = request.user
-            validated_data['modification_date'] = datetime.now()
+            validated_data['modification_date'] = datetime.now() # Consider replacing it for timezone.now()
         return super().update(instance, validated_data)
 
 

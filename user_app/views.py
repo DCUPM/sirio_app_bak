@@ -394,8 +394,16 @@ class CreateObjectiveView(generics.CreateAPIView):
 
     def create(self, request, *args, **kwargs):
         if not request.user.is_staff:
+            error_logger.error(f"Permission denied: User {request.user.id} tried to create an objective")
             return Response({'error': 'Only staff users can create objectives'}, status=status.HTTP_403_FORBIDDEN)
-        return super().create(request, *args, **kwargs)
+
+        try:
+            response = super().create(request, *args, **kwargs)
+            info_logger.info(f"Objective created successfully by user {request.user.id}")
+            return response
+        except Exception as e:
+            error_logger.error(f"Error creating objective by user {request.user.id}: {str(e)}")
+            return Response({'error': 'Failed to create objective'}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class UpdateObjectiveView(generics.UpdateAPIView):
@@ -406,8 +414,16 @@ class UpdateObjectiveView(generics.UpdateAPIView):
 
     def update(self, request, *args, **kwargs):
         if not request.user.is_staff:
+            error_logger.error(f"Permission denied: User {request.user.id} tried to update objective {kwargs['pk']}")
             return Response({'error': 'Only staff users can update objectives'}, status=status.HTTP_403_FORBIDDEN)
-        return super().update(request, *args, **kwargs)
+
+        try:
+            response = super().update(request, *args, **kwargs)
+            info_logger.info(f"Objective {kwargs['pk']} updated successfully by user {request.user.id}")
+            return response
+        except Exception as e:
+            error_logger.error(f"Error updating objective {kwargs['pk']} by user {request.user.id}: {str(e)}")
+            return Response({'error': 'Failed to update objective'}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class DeleteObjectiveView(generics.DestroyAPIView):
@@ -418,8 +434,16 @@ class DeleteObjectiveView(generics.DestroyAPIView):
 
     def destroy(self, request, *args, **kwargs):
         if not request.user.is_staff:
+            error_logger.error(f"Permission denied: User {request.user.id} tried to delete objective {kwargs['pk']}")
             return Response({'error': 'Only staff users can delete objectives'}, status=status.HTTP_403_FORBIDDEN)
-        return super().destroy(request, *args, **kwargs)
+
+        try:
+            response = super().destroy(request, *args, **kwargs)
+            info_logger.info(f"Objective {kwargs['pk']} deleted successfully by user {request.user.id}")
+            return response
+        except Exception as e:
+            error_logger.error(f"Error deleting objective {kwargs['pk']} by user {request.user.id}: {str(e)}")
+            return Response({'error': 'Failed to delete objective'}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class AddTaskToObjectiveView(generics.GenericAPIView):
@@ -488,9 +512,10 @@ class AssignTaskView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
+        task_id = request.data.get('task_id')
+        user_id = request.data.get('user_id')
+
         try:
-            task_id = request.data.get('task_id')
-            user_id = request.data.get('user_id')
             # objective_id = request.data.get('objective_id')
             task = Task.objects.get(pk=task_id)
             objective_id = task.objective.id if task.objective else None
@@ -547,10 +572,10 @@ class UnassignTaskView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
-        try:
-            task_id = request.data.get('task_id')
-            user_id = request.data.get('user_id')
+        task_id = request.data.get('task_id')
+        user_id = request.data.get('user_id')
 
+        try:
             if not task_id or not user_id:
                 error_message = 'Task ID and User ID are required'
                 error_logger.error(f"{error_message} - User: {request.user.id}")
