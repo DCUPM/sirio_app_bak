@@ -1,5 +1,5 @@
 import os
-from datetime import date, datetime
+from datetime import date
 from uuid import uuid4
 
 from django.conf import settings
@@ -17,9 +17,9 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from .models import Task, NormalTask, PunctualTask, Event, TaskAssignment, Objective
+from .models import UserProfile
 from .serializers import NormalTaskSerializer, PunctualTaskSerializer, EventSerializer, TaskSerializer, \
     ObjectiveSerializer
-from .models import UserProfile
 from .serializers import UserProfileSerializer, UserSerializer
 
 # Configure logger
