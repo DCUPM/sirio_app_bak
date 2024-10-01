@@ -181,9 +181,17 @@ class CreateNormalTaskView(generics.CreateAPIView):
     serializer_class = NormalTaskSerializer
 
     def create(self, request, *args, **kwargs):
-        if not request.user.is_staff:
-            return Response({'error': 'Only staff users can create tasks'}, status=status.HTTP_403_FORBIDDEN)
-        return super().create(request, *args, **kwargs)
+        try:
+            if not request.user.is_staff:
+                info_logger.info(f"Unauthorized normal task creation attempt by user {request.user.id}")
+                return Response({'error': 'Only staff users can create tasks'}, status=status.HTTP_403_FORBIDDEN)
+
+            response = super().create(request, *args, **kwargs)
+            info_logger.info(f"Normal task created by user {request.user.id}")
+            return response
+        except Exception as e:
+            error_logger.error(f"Error creating normal task: {str(e)}")
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class CreatePunctualTaskView(generics.CreateAPIView):
@@ -193,9 +201,17 @@ class CreatePunctualTaskView(generics.CreateAPIView):
     serializer_class = PunctualTaskSerializer
 
     def create(self, request, *args, **kwargs):
-        if not request.user.is_staff:
-            return Response({'error': 'Only staff users can create tasks'}, status=status.HTTP_403_FORBIDDEN)
-        return super().create(request, *args, **kwargs)
+        try:
+            if not request.user.is_staff:
+                info_logger.info(f"Unauthorized punctual task creation attempt by user {request.user.id}")
+                return Response({'error': 'Only staff users can create tasks'}, status=status.HTTP_403_FORBIDDEN)
+
+            response = super().create(request, *args, **kwargs)
+            info_logger.info(f"Punctual task created by user {request.user.id}")
+            return response
+        except Exception as e:
+            error_logger.error(f"Error creating punctual task: {str(e)}")
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class CreateEventView(generics.CreateAPIView):
@@ -205,9 +221,17 @@ class CreateEventView(generics.CreateAPIView):
     serializer_class = EventSerializer
 
     def create(self, request, *args, **kwargs):
-        if not request.user.is_staff:
-            return Response({'error': 'Only staff users can create tasks'}, status=status.HTTP_403_FORBIDDEN)
-        return super().create(request, *args, **kwargs)
+        try:
+            if not request.user.is_staff:
+                info_logger.info(f"Unauthorized event creation attempt by user {request.user.id}")
+                return Response({'error': 'Only staff users can create tasks'}, status=status.HTTP_403_FORBIDDEN)
+
+            response = super().create(request, *args, **kwargs)
+            info_logger.info(f"Event created by user {request.user.id}")
+            return response
+        except Exception as e:
+            error_logger.error(f"Error creating event: {str(e)}")
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class UpdateNormalTaskView(generics.UpdateAPIView):
@@ -217,9 +241,17 @@ class UpdateNormalTaskView(generics.UpdateAPIView):
     serializer_class = NormalTaskSerializer
 
     def update(self, request, *args, **kwargs):
-        if not request.user.is_staff:
-            return Response({'error': 'Only staff users can update tasks'}, status=status.HTTP_403_FORBIDDEN)
-        return super().update(request, *args, **kwargs)
+        try:
+            if not request.user.is_staff:
+                info_logger.info(f"Unauthorized task update attempt by user {request.user.id}")
+                return Response({'error': 'Only staff users can update tasks'}, status=status.HTTP_403_FORBIDDEN)
+
+            response = super().update(request, *args, **kwargs)
+            info_logger.info(f"Normal task with id {kwargs['pk']} updated by user {request.user.id}")
+            return response
+        except Exception as e:
+            error_logger.error(f"Error updating normal task with id {kwargs['pk']}: {str(e)}")
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class UpdatePunctualTaskView(generics.UpdateAPIView):
@@ -229,9 +261,17 @@ class UpdatePunctualTaskView(generics.UpdateAPIView):
     serializer_class = PunctualTaskSerializer
 
     def update(self, request, *args, **kwargs):
-        if not request.user.is_staff:
-            return Response({'error': 'Only staff users can update tasks'}, status=status.HTTP_403_FORBIDDEN)
-        return super().update(request, *args, **kwargs)
+        try:
+            if not request.user.is_staff:
+                info_logger.info(f"Unauthorized task update attempt by user {request.user.id}")
+                return Response({'error': 'Only staff users can update tasks'}, status=status.HTTP_403_FORBIDDEN)
+
+            response = super().update(request, *args, **kwargs)
+            info_logger.info(f"Punctual task with id {kwargs['pk']} updated by user {request.user.id}")
+            return response
+        except Exception as e:
+            error_logger.error(f"Error updating punctual task with id {kwargs['pk']}: {str(e)}")
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class UpdateEventView(generics.UpdateAPIView):
@@ -241,9 +281,17 @@ class UpdateEventView(generics.UpdateAPIView):
     serializer_class = EventSerializer
 
     def update(self, request, *args, **kwargs):
-        if not request.user.is_staff:
-            return Response({'error': 'Only staff users can update tasks'}, status=status.HTTP_403_FORBIDDEN)
-        return super().update(request, *args, **kwargs)
+        try:
+            if not request.user.is_staff:
+                info_logger.info(f"Unauthorized event update attempt by user {request.user.id}")
+                return Response({'error': 'Only staff users can update tasks'}, status=status.HTTP_403_FORBIDDEN)
+
+            response = super().update(request, *args, **kwargs)
+            info_logger.info(f"Event with id {kwargs['pk']} updated by user {request.user.id}")
+            return response
+        except Exception as e:
+            error_logger.error(f"Error updating event with id {kwargs['pk']}: {str(e)}")
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class DeleteNormalTaskView(generics.DestroyAPIView):
@@ -252,9 +300,17 @@ class DeleteNormalTaskView(generics.DestroyAPIView):
     queryset = NormalTask.objects.all()
 
     def destroy(self, request, *args, **kwargs):
-        if not request.user.is_staff:
-            return Response({'error': 'Only staff users can delete tasks'}, status=status.HTTP_403_FORBIDDEN)
-        return super().destroy(request, *args, **kwargs)
+        try:
+            if not request.user.is_staff:
+                info_logger.info(f"Unauthorized task deletion attempt by user {request.user.id}")
+                return Response({'error': 'Only staff users can delete tasks'}, status=status.HTTP_403_FORBIDDEN)
+
+            response = super().destroy(request, *args, **kwargs)
+            info_logger.info(f"Normal task with id {kwargs['pk']} deleted by user {request.user.id}")
+            return response
+        except Exception as e:
+            error_logger.error(f"Error deleting normal task with id {kwargs['pk']}: {str(e)}")
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class DeletePunctualTaskView(generics.DestroyAPIView):
@@ -263,9 +319,17 @@ class DeletePunctualTaskView(generics.DestroyAPIView):
     queryset = PunctualTask.objects.all()
 
     def destroy(self, request, *args, **kwargs):
-        if not request.user.is_staff:
-            return Response({'error': 'Only staff users can delete tasks'}, status=status.HTTP_403_FORBIDDEN)
-        return super().destroy(request, *args, **kwargs)
+        try:
+            if not request.user.is_staff:
+                info_logger.info(f"Unauthorized task deletion attempt by user {request.user.id}")
+                return Response({'error': 'Only staff users can delete tasks'}, status=status.HTTP_403_FORBIDDEN)
+
+            response = super().destroy(request, *args, **kwargs)
+            info_logger.info(f"Punctual task with id {kwargs['pk']} deleted by user {request.user.id}")
+            return response
+        except Exception as e:
+            error_logger.error(f"Error deleting punctual task with id {kwargs['pk']}: {str(e)}")
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class DeleteEventView(generics.DestroyAPIView):
@@ -274,9 +338,17 @@ class DeleteEventView(generics.DestroyAPIView):
     queryset = Event.objects.all()
 
     def destroy(self, request, *args, **kwargs):
-        if not request.user.is_staff:
-            return Response({'error': 'Only staff users can delete tasks'}, status=status.HTTP_403_FORBIDDEN)
-        return super().destroy(request, *args, **kwargs)
+        try:
+            if not request.user.is_staff:
+                info_logger.info(f"Unauthorized event deletion attempt by user {request.user.id}")
+                return Response({'error': 'Only staff users can delete tasks'}, status=status.HTTP_403_FORBIDDEN)
+
+            response = super().destroy(request, *args, **kwargs)
+            info_logger.info(f"Event with id {kwargs['pk']} deleted by user {request.user.id}")
+            return response
+        except Exception as e:
+            error_logger.error(f"Error deleting event with id {kwargs['pk']}: {str(e)}")
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ObjectiveView(APIView):
