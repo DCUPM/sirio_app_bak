@@ -1,5 +1,6 @@
 import os
 from datetime import date
+from django.utils import timezone
 from uuid import uuid4
 
 from django.conf import settings
@@ -300,7 +301,7 @@ class ObjectiveView(APIView):
                 'name': objective.nombre,
                 'description': objective.descripcion,
                 'creation_user': objective.creation_user.id,
-                'creation_date': objective.creation_date,
+                'creation_date': timezone.localtime(objective.creation_date),
                 'tasks': [task.id for task in Task.objects.filter(objective=objective)]
             })
 
@@ -372,7 +373,7 @@ class ObjectiveAndTaskView(APIView):
                     'name': objective.nombre,
                     'description': objective.descripcion,
                     'creation_user': objective.creation_user.id,
-                    'creation_date': objective.creation_date,
+                    'creation_date': timezone.localtime(objective.creation_date),
                     'tasks': task_serializer.data
                 })
 

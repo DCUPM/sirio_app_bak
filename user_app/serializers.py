@@ -1,6 +1,8 @@
+from datetime import datetime
+from django.utils import timezone
+
 from dj_rest_auth.serializers import UserDetailsSerializer
 from rest_framework import serializers
-from datetime import date, datetime
 
 from .models import UserProfile, Task, Event, NormalTask, PunctualTask, TaskAssignment, Objective
 
@@ -39,15 +41,27 @@ class TaskSerializer(serializers.ModelSerializer):
         request = self.context.get('request', None)
         if request and hasattr(request, 'user'):
             validated_data['creation_user'] = request.user
-            validated_data['creation_date'] = datetime.now() # Consider replacing it for timezone.now()
+            validated_data['creation_date'] = timezone.now()
         return super().create(validated_data)
 
     def update(self, instance, validated_data):
         request = self.context.get('request', None)
         if request and hasattr(request, 'user'):
             validated_data['modification_user'] = request.user
-            validated_data['modification_date'] = datetime.now() # Consider replacing it for timezone.now()
+            validated_data['modification_date'] = timezone.now()
         return super().update(instance, validated_data)
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+
+        # Convert creation_date and modification_date to local time
+        if instance.creation_date:
+            representation['creation_date'] = timezone.localtime(instance.creation_date).isoformat()
+
+        if instance.modification_date:
+            representation['modification_date'] = timezone.localtime(instance.modification_date).isoformat()
+
+        return representation
 
 
 class NormalTaskSerializer(TaskSerializer):
@@ -108,12 +122,24 @@ class ObjectiveSerializer(serializers.ModelSerializer):
         request = self.context.get('request', None)
         if request and hasattr(request, 'user'):
             validated_data['creation_user'] = request.user
-            validated_data['creation_date'] = datetime.now()
+            validated_data['creation_date'] = timezone.now()
         return super().create(validated_data)
 
     def update(self, instance, validated_data):
         request = self.context.get('request', None)
         if request and hasattr(request, 'user'):
             validated_data['modification_user'] = request.user
-            validated_data['modification_date'] = datetime.now()
+            validated_data['modification_date'] = timezone.now()
         return super().update(instance, validated_data)
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+
+        # Convert creation_date and modification_date to local time
+        if instance.creation_date:
+            representation['creation_date'] = timezone.localtime(instance.creation_date).isoformat()
+
+        if instance.modification_date:
+            representation['modification_date'] = timezone.localtime(instance.modification_date).isoformat()
+
+        return representation
