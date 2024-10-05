@@ -1,4 +1,5 @@
 import os
+import traceback
 from datetime import date
 from django.utils import timezone
 from uuid import uuid4
@@ -53,10 +54,30 @@ class ListUsersProfileView(RetrieveUpdateAPIView):
         try:
             profiles = self.get_object(request)
             serializer = self.get_serializer(profiles, many=True)
-            info_logger.info(f"User profiles retrieved successfully by user {request.user.id}")
+
+            # Log successful profile retrieval
+            info_logger.info(
+                f"User profiles retrieved successfully by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'retrieve',
+                    'object_type': 'UserProfile',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response(serializer.data)
         except Exception as e:
-            error_logger.error(f"Error retrieving user profiles: {str(e)}")
+            # Log error on profile retrieval failure
+            error_logger.error(
+                f"Error retrieving user profiles: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'retrieve',
+                    'object_type': 'UserProfile',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),  # Include stack trace for debugging
+                }
+            )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 

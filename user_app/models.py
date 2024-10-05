@@ -164,8 +164,8 @@ class TaskAssignment(models.Model):
 
 class LogEntry(models.Model):
     class LevelChoices(models.IntegerChoices):
-        INFO = 0, _('Info'),
-        ERROR = 1, _('Error'),
+        INFO = 0, _('Info')
+        ERROR = 1, _('Error')
 
     level = models.CharField(max_length=50, choices=LevelChoices.choices)
     message = models.TextField()
@@ -175,7 +175,6 @@ class LogEntry(models.Model):
     action = models.CharField(max_length=100, null=True, blank=True)
     view_name = models.CharField(max_length=255, null=True, blank=True)
     timestamp = models.DateTimeField(auto_now_add=True)
-    error_message = models.TextField(null=True, blank=True)
     stack_trace = models.TextField(null=True, blank=True)
 
     def __str__(self):

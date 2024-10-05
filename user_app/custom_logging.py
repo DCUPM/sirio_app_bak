@@ -7,6 +7,7 @@ class DatabaseLogHandler(logging.Handler):
     def emit(self, record):
         if apps.ready:  # Ensure that apps are loaded before logging
             from .models import LogEntry  # Import here to avoid import errors
+
             level = record.levelname
             message = record.getMessage()
             user = getattr(record, 'user', None)
@@ -14,12 +15,15 @@ class DatabaseLogHandler(logging.Handler):
             object_id = getattr(record, 'object_id', None)
             action = getattr(record, 'action', None)
             view_name = getattr(record, 'view_name', None)
-            error_message = getattr(record, 'error_message', None)
             stack_trace = getattr(record, 'stack_trace', None)
+
+            # Map the log level to the model's LevelChoices
             level_mapping = {
                 'INFO': LogEntry.LevelChoices.INFO,
                 'ERROR': LogEntry.LevelChoices.ERROR,
             }
+
+            # Create log entry with available data
             LogEntry.objects.create(
                 level=level_mapping.get(level, LogEntry.LevelChoices.INFO),
                 message=message,
@@ -28,7 +32,6 @@ class DatabaseLogHandler(logging.Handler):
                 object_id=object_id,
                 action=action,
                 view_name=view_name,
-                error_message=error_message,
                 stack_trace=stack_trace
             )
 
