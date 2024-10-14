@@ -105,10 +105,29 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
         try:
             users = self.get_object(request)
             serializer = self.get_serializer(users, many=True)
-            info_logger.info(f"User and profiles retrieved successfully by user {request.user.id}")
+            # Log successful retrieval
+            info_logger.info(
+                f"Users and profiles retrieved successfully by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'retrieve',
+                    'object_type': 'User',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response(serializer.data)
         except Exception as e:
-            error_logger.error(f"Error retrieving users and profiles: {str(e)}")
+            # Log error on failure
+            error_logger.error(
+                f"Error retrieving users and profiles: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'retrieve',
+                    'object_type': 'User',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),  # Include stack trace for debugging
+                }
+            )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -186,10 +205,29 @@ class ListTasksView(ListAPIView):
                 'events': event_serializer.data,
             }
 
-            info_logger.info(f"Tasks listed successfully by user {request.user.id}")
+            # Log successful task listing
+            info_logger.info(
+                f"Tasks listed successfully by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'list',
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response(response_data, status=status.HTTP_200_OK)
         except Exception as e:
-            error_logger.error(f"Error listing tasks: {str(e)}")
+            # Log error on task listing failure
+            error_logger.error(
+                f"Error listing tasks: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'list',
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),  # Include stack trace for debugging
+                }
+            )
             return Response(
                 {'error': str(e)}, status=status.HTTP_400_BAD_REQUEST
             )
@@ -204,14 +242,43 @@ class CreateNormalTaskView(generics.CreateAPIView):
     def create(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
-                info_logger.info(f"Unauthorized normal task creation attempt by user {request.user.id}")
+                info_logger.info(
+                    f"Unauthorized normal task creation attempt by user {request.user.id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'create',
+                        'object_type': 'NormalTask',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
                 return Response({'error': 'Only staff users can create tasks'}, status=status.HTTP_403_FORBIDDEN)
 
             response = super().create(request, *args, **kwargs)
-            info_logger.info(f"Normal task created by user {request.user.id}")
+            task_id = response.data.get('id', None)
+            # Log successful task creation, including the task ID
+            info_logger.info(
+                f"Normal task created successfully by user {request.user.id}, Task ID: {task_id}",
+                extra={
+                    'user': request.user,
+                    'action': 'create',
+                    'object_type': 'NormalTask',
+                    'object_id': task_id,  # Include the task ID in the log
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return response
         except Exception as e:
-            error_logger.error(f"Error creating normal task: {str(e)}")
+            # Log error if something goes wrong
+            error_logger.error(
+                f"Error creating normal task: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'create',
+                    'object_type': 'NormalTask',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),  # Include stack trace for debugging
+                }
+            )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
