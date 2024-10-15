@@ -291,14 +291,41 @@ class CreatePunctualTaskView(generics.CreateAPIView):
     def create(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
-                info_logger.info(f"Unauthorized punctual task creation attempt by user {request.user.id}")
+                info_logger.info(
+                    f"Unauthorized punctual task creation attempt by user {request.user.id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'create',
+                        'object_type': 'PunctualTask',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
                 return Response({'error': 'Only staff users can create tasks'}, status=status.HTTP_403_FORBIDDEN)
 
             response = super().create(request, *args, **kwargs)
-            info_logger.info(f"Punctual task created by user {request.user.id}")
+            task_id = response.data.get('id', None)
+            info_logger.info(
+                f"Punctual task created successfully by user {request.user.id}, Task ID: {task_id}",
+                extra={
+                    'user': request.user,
+                    'action': 'create',
+                    'object_type': 'PunctualTask',
+                    'object_id': task_id,  # Include task ID in the log
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return response
         except Exception as e:
-            error_logger.error(f"Error creating punctual task: {str(e)}")
+            error_logger.error(
+                f"Error creating punctual task: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'create',
+                    'object_type': 'PunctualTask',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -311,14 +338,41 @@ class CreateEventView(generics.CreateAPIView):
     def create(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
-                info_logger.info(f"Unauthorized event creation attempt by user {request.user.id}")
+                info_logger.info(
+                    f"Unauthorized event creation attempt by user {request.user.id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'create',
+                        'object_type': 'Event',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
                 return Response({'error': 'Only staff users can create tasks'}, status=status.HTTP_403_FORBIDDEN)
 
             response = super().create(request, *args, **kwargs)
-            info_logger.info(f"Event created by user {request.user.id}")
+            event_id = response.data.get('id', None)
+            info_logger.info(
+                f"Event created successfully by user {request.user.id}, Event ID: {event_id}",
+                extra={
+                    'user': request.user,
+                    'action': 'create',
+                    'object_type': 'Event',
+                    'object_id': event_id,  # Include event ID in the log
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return response
         except Exception as e:
-            error_logger.error(f"Error creating event: {str(e)}")
+            error_logger.error(
+                f"Error creating event: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'create',
+                    'object_type': 'Event',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -331,14 +385,42 @@ class UpdateNormalTaskView(generics.UpdateAPIView):
     def update(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
-                info_logger.info(f"Unauthorized task update attempt by user {request.user.id}")
+                info_logger.info(
+                    f"Unauthorized normal task update attempt by user {request.user.id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'update',
+                        'object_type': 'NormalTask',
+                        'object_id': kwargs['pk'],
+                        'view_name': self.__class__.__name__,
+                    }
+                )
                 return Response({'error': 'Only staff users can update tasks'}, status=status.HTTP_403_FORBIDDEN)
 
             response = super().update(request, *args, **kwargs)
-            info_logger.info(f"Normal task with id {kwargs['pk']} updated by user {request.user.id}")
+            info_logger.info(
+                f"Normal task with id {kwargs['pk']} updated by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'update',
+                    'object_type': 'NormalTask',
+                    'object_id': kwargs['pk'],  # Include task ID in the log
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return response
         except Exception as e:
-            error_logger.error(f"Error updating normal task with id {kwargs['pk']}: {str(e)}")
+            error_logger.error(
+                f"Error updating normal task with id {kwargs['pk']}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'update',
+                    'object_type': 'NormalTask',
+                    'object_id': kwargs['pk'],
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -351,14 +433,42 @@ class UpdatePunctualTaskView(generics.UpdateAPIView):
     def update(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
-                info_logger.info(f"Unauthorized task update attempt by user {request.user.id}")
+                info_logger.info(
+                    f"Unauthorized punctual task update attempt by user {request.user.id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'update',
+                        'object_type': 'PunctualTask',
+                        'object_id': kwargs['pk'],  # Include task ID in log
+                        'view_name': self.__class__.__name__,
+                    }
+                )
                 return Response({'error': 'Only staff users can update tasks'}, status=status.HTTP_403_FORBIDDEN)
 
             response = super().update(request, *args, **kwargs)
-            info_logger.info(f"Punctual task with id {kwargs['pk']} updated by user {request.user.id}")
+            info_logger.info(
+                f"Punctual task with id {kwargs['pk']} updated by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'update',
+                    'object_type': 'PunctualTask',
+                    'object_id': kwargs['pk'],  # Include task ID in log
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return response
         except Exception as e:
-            error_logger.error(f"Error updating punctual task with id {kwargs['pk']}: {str(e)}")
+            error_logger.error(
+                f"Error updating punctual task with id {kwargs['pk']}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'update',
+                    'object_type': 'PunctualTask',
+                    'object_id': kwargs['pk'],  # Include task ID in error log
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -371,14 +481,42 @@ class UpdateEventView(generics.UpdateAPIView):
     def update(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
-                info_logger.info(f"Unauthorized event update attempt by user {request.user.id}")
+                info_logger.info(
+                    f"Unauthorized event update attempt by user {request.user.id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'update',
+                        'object_type': 'Event',
+                        'object_id': kwargs['pk'],  # Log the event ID
+                        'view_name': self.__class__.__name__,
+                    }
+                )
                 return Response({'error': 'Only staff users can update tasks'}, status=status.HTTP_403_FORBIDDEN)
 
             response = super().update(request, *args, **kwargs)
-            info_logger.info(f"Event with id {kwargs['pk']} updated by user {request.user.id}")
+            info_logger.info(
+                f"Event with id {kwargs['pk']} updated by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'update',
+                    'object_type': 'Event',
+                    'object_id': kwargs['pk'],  # Log the event ID
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return response
         except Exception as e:
-            error_logger.error(f"Error updating event with id {kwargs['pk']}: {str(e)}")
+            error_logger.error(
+                f"Error updating event with id {kwargs['pk']}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'update',
+                    'object_type': 'Event',
+                    'object_id': kwargs['pk'],
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -390,14 +528,42 @@ class DeleteNormalTaskView(generics.DestroyAPIView):
     def destroy(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
-                info_logger.info(f"Unauthorized task deletion attempt by user {request.user.id}")
+                info_logger.info(
+                    f"Unauthorized task deletion attempt by user {request.user.id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'delete',
+                        'object_type': 'NormalTask',
+                        'object_id': kwargs['pk'],
+                        'view_name': self.__class__.__name__,
+                    }
+                )
                 return Response({'error': 'Only staff users can delete tasks'}, status=status.HTTP_403_FORBIDDEN)
 
             response = super().destroy(request, *args, **kwargs)
-            info_logger.info(f"Normal task with id {kwargs['pk']} deleted by user {request.user.id}")
+            info_logger.info(
+                f"Normal task with id {kwargs['pk']} deleted by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'delete',
+                    'object_type': 'NormalTask',
+                    'object_id': kwargs['pk'],
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return response
         except Exception as e:
-            error_logger.error(f"Error deleting normal task with id {kwargs['pk']}: {str(e)}")
+            error_logger.error(
+                f"Error deleting normal task with id {kwargs['pk']}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'delete',
+                    'object_type': 'NormalTask',
+                    'object_id': kwargs['pk'],
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -409,14 +575,42 @@ class DeletePunctualTaskView(generics.DestroyAPIView):
     def destroy(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
-                info_logger.info(f"Unauthorized task deletion attempt by user {request.user.id}")
+                info_logger.info(
+                    f"Unauthorized task deletion attempt by user {request.user.id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'delete',
+                        'object_type': 'PunctualTask',
+                        'object_id': kwargs['pk'],
+                        'view_name': self.__class__.__name__,
+                    }
+                )
                 return Response({'error': 'Only staff users can delete tasks'}, status=status.HTTP_403_FORBIDDEN)
 
             response = super().destroy(request, *args, **kwargs)
-            info_logger.info(f"Punctual task with id {kwargs['pk']} deleted by user {request.user.id}")
+            info_logger.info(
+                f"Punctual task with id {kwargs['pk']} deleted by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'delete',
+                    'object_type': 'PunctualTask',
+                    'object_id': kwargs['pk'],
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return response
         except Exception as e:
-            error_logger.error(f"Error deleting punctual task with id {kwargs['pk']}: {str(e)}")
+            error_logger.error(
+                f"Error deleting punctual task with id {kwargs['pk']}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'delete',
+                    'object_type': 'PunctualTask',
+                    'object_id': kwargs['pk'],
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -428,14 +622,42 @@ class DeleteEventView(generics.DestroyAPIView):
     def destroy(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
-                info_logger.info(f"Unauthorized event deletion attempt by user {request.user.id}")
+                info_logger.info(
+                    f"Unauthorized event deletion attempt by user {request.user.id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'delete',
+                        'object_type': 'Event',
+                        'object_id': kwargs['pk'],
+                        'view_name': self.__class__.__name__,
+                    }
+                )
                 return Response({'error': 'Only staff users can delete tasks'}, status=status.HTTP_403_FORBIDDEN)
 
             response = super().destroy(request, *args, **kwargs)
-            info_logger.info(f"Event with id {kwargs['pk']} deleted by user {request.user.id}")
+            info_logger.info(
+                f"Event with id {kwargs['pk']} deleted by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'delete',
+                    'object_type': 'Event',
+                    'object_id': kwargs['pk'],
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return response
         except Exception as e:
-            error_logger.error(f"Error deleting event with id {kwargs['pk']}: {str(e)}")
+            error_logger.error(
+                f"Error deleting event with id {kwargs['pk']}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'delete',
+                    'object_type': 'Event',
+                    'object_id': kwargs['pk'],
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
