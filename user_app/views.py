@@ -661,7 +661,7 @@ class DeleteEventView(generics.DestroyAPIView):
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
-class ObjectiveView(APIView):
+class ListObjectiveView(APIView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [JWTAuthentication]
 
@@ -690,7 +690,7 @@ class ObjectiveView(APIView):
         return Response(response_data, status=status.HTTP_200_OK)
 
 
-class ObjectiveAndTaskView(APIView):
+class ListObjectiveAndTaskView(APIView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [JWTAuthentication]
 

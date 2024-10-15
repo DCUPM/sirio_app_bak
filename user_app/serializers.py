@@ -1,7 +1,5 @@
-from datetime import datetime
-from django.utils import timezone
-
 from dj_rest_auth.serializers import UserDetailsSerializer
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import UserProfile, Task, Event, NormalTask, PunctualTask, TaskAssignment, Objective

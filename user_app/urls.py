@@ -1,6 +1,6 @@
 from django.urls import path, include
 from user_app import views
-from user_app.views import ObjectiveView, ObjectiveAndTaskView, CreateObjectiveView, UpdateObjectiveView, \
+from user_app.views import ListObjectiveView, ListObjectiveAndTaskView, CreateObjectiveView, UpdateObjectiveView, \
     DeleteObjectiveView, AddTaskToObjectiveView, RemoveTaskFromObjectiveView
 
 # from dj_rest_auth.jwt_auth import get_refresh_view
@@ -41,8 +41,8 @@ urlpatterns = [
     path('tasks/unassign-user/', views.UnassignTaskView.as_view(), name='unassign_task_from_user'),
     path('tasks/complete-user-task/', views.CompleteTaskView.as_view(), name='complete-user-task'),
     # Objectives urls
-    path('objectives/', ObjectiveView.as_view(), name='objectives'),
-    path('objectives-tasks/', ObjectiveAndTaskView.as_view(), name='objectives-tasks'),
+    path('objectives/', ListObjectiveView.as_view(), name='objectives'),
+    path('objectives-tasks/', ListObjectiveAndTaskView.as_view(), name='objectives-tasks'),
     path('objectives/create/', CreateObjectiveView.as_view(), name='create-objective'),
     path('objectives/update/<int:pk>/', UpdateObjectiveView.as_view(), name='update-objective'),
     path('objectives/delete/<int:pk>/', DeleteObjectiveView.as_view(), name='delete-objective'),
