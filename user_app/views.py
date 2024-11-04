@@ -666,28 +666,52 @@ class ListObjectiveView(APIView):
     authentication_classes = [JWTAuthentication]
 
     def get(self, request):
-        user = request.user
-        user_id = request.query_params.get('user_id', None)
+        try:
+            user = request.user
+            user_id = request.query_params.get('user_id', None)
 
-        if user.is_staff and user_id:
-            objectives = Objective.objects.filter(user__id=user_id)
-        elif user.is_staff:
-            objectives = Objective.objects.all()
-        else:
-            objectives = Objective.objects.filter(user=user)
+            if user.is_staff and user_id:
+                objectives = Objective.objects.filter(user__id=user_id)
+            elif user.is_staff:
+                objectives = Objective.objects.all()
+            else:
+                objectives = Objective.objects.filter(user=user)
 
-        response_data = []
-        for objective in objectives:
-            response_data.append({
-                'id': objective.id,
-                'name': objective.nombre,
-                'description': objective.descripcion,
-                'creation_user': objective.creation_user.id,
-                'creation_date': timezone.localtime(objective.creation_date),
-                'tasks': [task.id for task in Task.objects.filter(objective=objective)]
-            })
+            response_data = []
+            for objective in objectives:
+                response_data.append({
+                    'id': objective.id,
+                    'name': objective.nombre,
+                    'description': objective.descripcion,
+                    'creation_user': objective.creation_user.id,
+                    'creation_date': timezone.localtime(objective.creation_date),
+                    'tasks': [task.id for task in Task.objects.filter(objective=objective)]
+                })
 
-        return Response(response_data, status=status.HTTP_200_OK)
+            info_logger.info(
+                f"Objectives listed successfully by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'list',
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+
+            return Response(response_data, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            error_logger.error(
+                f"Error listing objectives for user {request.user.id}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'list',
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ListObjectiveAndTaskView(APIView):
@@ -702,13 +726,37 @@ class ListObjectiveAndTaskView(APIView):
             # Determine objectives based on staff and user filtering
             if user.is_staff and user_id:
                 objectives = Objective.objects.filter(user__id=user_id)
-                info_logger.info(f"Staff user {user.id} requested objectives for user {user_id}")
+                info_logger.info(
+                    f"Staff user {user.id} requested objectives for user {user_id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'list',
+                        'object_type': 'Objective',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
             elif user.is_staff:
                 objectives = Objective.objects.all()
-                info_logger.info(f"Staff user {user.id} requested all objectives")
+                info_logger.info(
+                    f"Staff user {user.id} requested all objectives",
+                    extra={
+                        'user': request.user,
+                        'action': 'list',
+                        'object_type': 'Objective',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
             else:
                 objectives = Objective.objects.filter(user=user)
-                info_logger.info(f"User {user.id} requested their own objectives")
+                info_logger.info(
+                    f"User {user.id} requested their own objectives",
+                    extra={
+                        'user': request.user,
+                        'action': 'list',
+                        'object_type': 'Objective',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
 
             response_data = []
 
@@ -759,11 +807,28 @@ class ListObjectiveAndTaskView(APIView):
                     'tasks': task_serializer.data
                 })
 
-            info_logger.info(f"Objectives and tasks listed successfully for user {user.id}")
+            info_logger.info(
+                f"Objectives and tasks listed successfully for user {user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'list',
+                    'object_type': 'Objective and Task',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response(response_data, status=status.HTTP_200_OK)
 
         except Exception as e:
-            error_logger.error(f"Error retrieving objectives and tasks for user {request.user.id}: {str(e)}")
+            error_logger.error(
+                f"Error retrieving objectives and tasks for user {request.user.id}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'list',
+                    'object_type': 'Objective and Task',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response(
                 {'error': str(e)}, status=status.HTTP_400_BAD_REQUEST
             )
@@ -777,15 +842,42 @@ class CreateObjectiveView(generics.CreateAPIView):
 
     def create(self, request, *args, **kwargs):
         if not request.user.is_staff:
-            error_logger.error(f"Permission denied: User {request.user.id} tried to create an objective")
+            error_logger.error(
+                f"Permission denied: User {request.user.id} tried to create an objective",
+                extra={
+                    'user': request.user,
+                    'action': 'create',
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response({'error': 'Only staff users can create objectives'}, status=status.HTTP_403_FORBIDDEN)
 
         try:
             response = super().create(request, *args, **kwargs)
-            info_logger.info(f"Objective created successfully by user {request.user.id}")
+            created_objective_id = response.data.get('id')
+            info_logger.info(
+                f"Objective with id {created_objective_id} created successfully by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'create',
+                    'object_id': created_objective_id,
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return response
         except Exception as e:
-            error_logger.error(f"Error creating objective by user {request.user.id}: {str(e)}")
+            error_logger.error(
+                f"Error creating objective by user {request.user.id}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'create',
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response({'error': 'Failed to create objective'}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -796,16 +888,46 @@ class UpdateObjectiveView(generics.UpdateAPIView):
     serializer_class = ObjectiveSerializer
 
     def update(self, request, *args, **kwargs):
+        objective_id = kwargs.get('pk')
+
         if not request.user.is_staff:
-            error_logger.error(f"Permission denied: User {request.user.id} tried to update objective {kwargs['pk']}")
+            error_logger.error(
+                f"Permission denied: User {request.user.id} tried to update objective {objective_id}",
+                extra={
+                    'user': request.user,
+                    'action': 'update',
+                    'object_id': objective_id,
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response({'error': 'Only staff users can update objectives'}, status=status.HTTP_403_FORBIDDEN)
 
         try:
             response = super().update(request, *args, **kwargs)
-            info_logger.info(f"Objective {kwargs['pk']} updated successfully by user {request.user.id}")
+            info_logger.info(
+                f"Objective {objective_id} updated successfully by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'update',
+                    'object_id': objective_id,
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return response
         except Exception as e:
-            error_logger.error(f"Error updating objective {kwargs['pk']} by user {request.user.id}: {str(e)}")
+            error_logger.error(
+                f"Error updating objective {objective_id} by user {request.user.id}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'update',
+                    'object_id': objective_id,
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response({'error': 'Failed to update objective'}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -816,16 +938,46 @@ class DeleteObjectiveView(generics.DestroyAPIView):
     serializer_class = ObjectiveSerializer
 
     def destroy(self, request, *args, **kwargs):
+        objective_id = kwargs.get('pk')
+
         if not request.user.is_staff:
-            error_logger.error(f"Permission denied: User {request.user.id} tried to delete objective {kwargs['pk']}")
+            error_logger.error(
+                f"Permission denied: User {request.user.id} tried to delete objective {objective_id}",
+                extra={
+                    'user': request.user,
+                    'action': 'delete',
+                    'object_id': objective_id,
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response({'error': 'Only staff users can delete objectives'}, status=status.HTTP_403_FORBIDDEN)
 
         try:
             response = super().destroy(request, *args, **kwargs)
-            info_logger.info(f"Objective {kwargs['pk']} deleted successfully by user {request.user.id}")
+            info_logger.info(
+                f"Objective {objective_id} deleted successfully by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'delete',
+                    'object_id': objective_id,
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return response
         except Exception as e:
-            error_logger.error(f"Error deleting objective {kwargs['pk']} by user {request.user.id}: {str(e)}")
+            error_logger.error(
+                f"Error deleting objective {objective_id} by user {request.user.id}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'delete',
+                    'object_id': objective_id,
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response({'error': 'Failed to delete objective'}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -843,19 +995,49 @@ class AddTaskToObjectiveView(generics.GenericAPIView):
 
             if request.user != objective.creation_user and not request.user.is_staff:
                 error_logger.error(
-                    f"Permission denied: User {request.user.id} tried to add task {task_id} to objective {objective_id}")
+                    f"Permission denied: User {request.user.id} tried to add task {task_id} to objective {objective_id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'add',
+                        'object_id': task_id,
+                        'object_type': 'Task',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
                 return Response({'error': 'You do not have permission to add tasks to this objective.'},
                                 status=status.HTTP_403_FORBIDDEN)
 
             task.objective = objective
             task.save()
 
-            info_logger.info(f"Task {task_id} successfully added to objective {objective_id} by user {request.user.id}")
+            info_logger.info(
+                f"Task {task_id} successfully added to objective {objective_id} by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'add',
+                    'object_id': task_id,
+                    'object_type': 'Task',
+                    'related_object_id': objective_id,
+                    'related_object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response({'message': 'Task added to objective successfully'}, status=status.HTTP_200_OK)
 
         except Exception as e:
             error_logger.error(
-                f"Error adding task {task_id} to objective {objective_id} by user {request.user.id}: {str(e)}")
+                f"Error adding task {task_id} to objective {objective_id} by user {request.user.id}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'add',
+                    'object_id': task_id,
+                    'object_type': 'Task',
+                    'related_object_id': objective_id,
+                    'related_object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response({'error': 'Failed to add task to objective'}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -870,23 +1052,60 @@ class RemoveTaskFromObjectiveView(generics.GenericAPIView):
             task = get_object_or_404(Task, pk=task_id)
 
             if not task.objective:
-                error_logger.error(f"Task {task_id} not associated with any objective - User: {request.user.id}")
+                error_logger.error(
+                    f"Task {task_id} not associated with any objective - User: {request.user.id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'remove',
+                        'object_id': task_id,
+                        'object_type': 'Task',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
                 return Response({'error': 'This task is not associated with any objective.'},
                                 status=status.HTTP_400_BAD_REQUEST)
 
             if request.user != task.objective.creation_user and not request.user.is_staff:
-                error_logger.error(f"Permission denied: User {request.user.id} tried to remove task {task_id} from objective")
+                error_logger.error(
+                    f"Permission denied: User {request.user.id} tried to remove task {task_id} from objective",
+                    extra={
+                        'user': request.user,
+                        'action': 'remove',
+                        'object_id': task_id,
+                        'object_type': 'Task',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
                 return Response({'error': 'You do not have permission to remove tasks from this objective.'},
                                 status=status.HTTP_403_FORBIDDEN)
 
             task.objective = None
             task.save()
 
-            info_logger.info(f"Task {task_id} successfully removed from objective by user {request.user.id}")
+            info_logger.info(
+                f"Task {task_id} successfully removed from objective by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'remove',
+                    'object_id': task_id,
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response({'message': 'Task removed from objective successfully'}, status=status.HTTP_200_OK)
 
         except Exception as e:
-            error_logger.error(f"Error removing task {task_id} from objective by user {request.user.id}: {str(e)}")
+            error_logger.error(
+                f"Error removing task {task_id} from objective by user {request.user.id}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'remove',
+                    'object_id': task_id,
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response({'error': 'Failed to remove task from objective'}, status=status.HTTP_400_BAD_REQUEST)
 
 
