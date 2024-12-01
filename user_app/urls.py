@@ -1,7 +1,9 @@
 from django.urls import path, include
 from user_app import views
 from user_app.views import ListObjectiveView, ListObjectiveAndTaskView, CreateObjectiveView, UpdateObjectiveView, \
-    DeleteObjectiveView, AddTaskToObjectiveView, RemoveTaskFromObjectiveView
+    DeleteObjectiveView, AddTaskToObjectiveView, RemoveTaskFromObjectiveView, ListProposalView, CreateProposalView, \
+    UpdateProposalView, DeleteProposalView
+
 
 # from dj_rest_auth.jwt_auth import get_refresh_view
 # from dj_rest_auth.serializers import UserDetailsSerializer
@@ -17,7 +19,6 @@ urlpatterns = [
     # path("user/", UserDetailsView.as_view(), name="rest_user_details"),
     # path("token/verify/", TokenVerifyView.as_view(), name="token_verify"),
     # path("token/refresh/", get_refresh_view().as_view(), name="token_refresh"),
-    # User urls
     # User urls
     path('list-profiles/', views.ListUsersProfileView.as_view(), name='profile_list'),
     path('list-all/', views.ListUsersAndProfileView.as_view(), name='user_and_profile_list'),
@@ -49,4 +50,8 @@ urlpatterns = [
     path('objectives/add-task-to-objective/', AddTaskToObjectiveView.as_view(), name='add-task-to-objective'),
     path('objectives/remove-task-from-objective/', RemoveTaskFromObjectiveView.as_view(),
          name='remove-task-from-objective'),
+    path('proposals/', ListProposalView.as_view(), name='proposals'),
+    path('proposals/create/', CreateProposalView.as_view(), name='create-proposal'),
+    path('proposals/update/<int:pk>/', UpdateProposalView.as_view(), name='update-proposal'),
+    path('proposals/delete/<int:pk>/', DeleteProposalView.as_view(), name='delete-proposal'),
 ]

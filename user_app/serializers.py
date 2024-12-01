@@ -2,7 +2,7 @@ from dj_rest_auth.serializers import UserDetailsSerializer
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import UserProfile, Task, Event, NormalTask, PunctualTask, TaskAssignment, Objective
+from .models import UserProfile, Task, Event, NormalTask, PunctualTask, TaskAssignment, Objective, Proposal
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
@@ -140,4 +140,37 @@ class ObjectiveSerializer(serializers.ModelSerializer):
         if instance.modification_date:
             representation['modification_date'] = timezone.localtime(instance.modification_date).isoformat()
 
+        return representation
+
+
+class ProposalSerializer(serializers.ModelSerializer):
+    creation_user = serializers.HiddenField(default=serializers.CurrentUserDefault())
+    modification_user = serializers.HiddenField(default=None, allow_null=True)
+
+    class Meta:
+        model = Proposal
+        fields = '__all__'
+        read_only_fields = ['id', 'creation_date', 'modification_date']
+
+    def create(self, validated_data):
+        validated_data['status'] = Proposal.StatusChoices.PENDING
+        request = self.context.get('request', None)
+        if request and hasattr(request, 'user'):
+            validated_data['creation_user'] = request.user
+            validated_data['creation_date'] = timezone.now()
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        request = self.context.get('request', None)
+        if request and hasattr(request, 'user'):
+            validated_data['modification_user'] = request.user
+            validated_data['modification_date'] = timezone.now()
+        return super().update(instance, validated_data)
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        if instance.creation_date:
+            representation['creation_date'] = timezone.localtime(instance.creation_date).isoformat()
+        if instance.modification_date:
+            representation['modification_date'] = timezone.localtime(instance.modification_date).isoformat()
         return representation

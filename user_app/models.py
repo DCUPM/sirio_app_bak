@@ -179,3 +179,23 @@ class LogEntry(models.Model):
 
     def __str__(self):
         return f"{self.level} - {self.message}"
+
+
+class Proposal(models.Model):
+    class StatusChoices(models.IntegerChoices):
+        PENDING = 0, 'Pending'
+        ACCEPTED = 1, 'Accepted'
+        REJECTED = 2, 'Rejected'
+
+    creation_user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='proposals_created')
+    creation_date = models.DateTimeField(auto_now_add=True)
+    modification_user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='proposals_modified')
+    modification_date = models.DateTimeField(null=True, blank=True)
+    status = models.IntegerField(choices=StatusChoices.choices, default=StatusChoices.PENDING)
+    reason = models.TextField(null=True, blank=True)
+    description = models.TextField(null=True, blank=True)
+
+    objects = models.Manager()
+
+    def __str__(self):
+        return f"Proposal {self.id} - {self.get_status_display()}"

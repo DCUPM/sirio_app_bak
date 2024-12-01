@@ -18,10 +18,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
-from .models import Task, NormalTask, PunctualTask, Event, TaskAssignment, Objective
+from .models import Task, NormalTask, PunctualTask, Event, TaskAssignment, Objective, Proposal
 from .models import UserProfile
 from .serializers import NormalTaskSerializer, PunctualTaskSerializer, EventSerializer, TaskSerializer, \
-    ObjectiveSerializer
+    ObjectiveSerializer, ProposalSerializer
 from .serializers import UserProfileSerializer, UserSerializer
 
 # Configure logger
@@ -1481,6 +1481,214 @@ class CompleteTaskView(generics.GenericAPIView):
                 }
             )
             return Response({'message': 'Task completed successfully'}, status=status.HTTP_200_OK)
+
+
+class ListProposalView(APIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
+
+    def get(self, request):
+        try:
+            user = request.user
+
+            # Determine proposals based on user type
+            if user.is_staff:
+                proposals = Proposal.objects.all()
+                info_logger.info(
+                    f"Staff user {user.id} requested all proposals",
+                    extra={
+                        'user': request.user,
+                        'action': 'list',
+                        'object_type': 'Proposal',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
+            else:
+                proposals = Proposal.objects.filter(creation_user=user)
+                info_logger.info(
+                    f"User {user.id} requested their own proposals",
+                    extra={
+                        'user': request.user,
+                        'action': 'list',
+                        'object_type': 'Proposal',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
+
+            # Serialize the proposals
+            serializer = ProposalSerializer(proposals, many=True)
+            info_logger.info(
+                f"Proposals listed successfully for user {user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'list',
+                    'object_type': 'Proposal',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            error_logger.error(
+                f"Error retrieving proposals for user {
+                request.user.id if request.user.is_authenticated else 'Unknown'}: {str(e)}",
+                extra={
+                    'user': request.user if request.user.is_authenticated else None,
+                    'action': 'list',
+                    'object_type': 'Proposal',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
+            return Response(
+                {'error': 'Failed to retrieve proposals'}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+
+class CreateProposalView(generics.CreateAPIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
+    queryset = Proposal.objects.all()
+    serializer_class = ProposalSerializer
+
+    def create(self, request, *args, **kwargs):
+        try:
+            response = super().create(request, *args, **kwargs)
+            created_proposal_id = response.data.get('id')
+            info_logger.info(
+                f"Proposal with id {created_proposal_id} created successfully by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'create',
+                    'object_id': created_proposal_id,
+                    'object_type': 'Proposal',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return response
+
+        except Exception as e:
+            error_logger.error(
+                f"Error creating proposal by user {request.user.id}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'create',
+                    'object_type': 'Proposal',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
+            return Response({'error': 'Failed to create proposal'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class UpdateProposalView(generics.UpdateAPIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
+    queryset = Proposal.objects.all()
+    serializer_class = ProposalSerializer
+
+    def update(self, request, *args, **kwargs):
+        if not request.user.is_staff:
+            return Response(
+                {'error': 'Only staff users can update proposals'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        try:
+            proposal = self.get_object()
+            serializer = self.get_serializer(proposal, data=request.data, partial=True)
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+
+            info_logger.info(
+                f"Proposal with id {proposal.id} updated successfully by staff user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'update',
+                    'object_id': proposal.id,
+                    'object_type': 'Proposal',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            error_logger.error(
+                f"Error updating proposal by staff user {request.user.id}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'update',
+                    'object_type': 'Proposal',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
+            return Response({'error': 'Failed to update proposal'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class DeleteProposalView(APIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
+
+    def delete(self, request, pk):
+        # Check if the user is staff
+        if not request.user.is_staff:
+            error_logger.error(
+                f"Permission denied: Non-staff user {request.user.id} attempted to delete proposal {pk}",
+                extra={
+                    'user': request.user,
+                    'action': 'delete',
+                    'object_id': pk,
+                    'object_type': 'Proposal',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({'error': 'Only staff users can delete proposals'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            # Fetch the proposal to delete
+            proposal = Proposal.objects.get(id=pk)
+            proposal.delete()
+
+            info_logger.info(
+                f"Proposal {pk} deleted successfully by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'delete',
+                    'object_id': pk,
+                    'object_type': 'Proposal',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({'message': f'Proposal {pk} deleted successfully'}, status=status.HTTP_200_OK)
+
+        except Proposal.DoesNotExist:
+            error_logger.error(
+                f"Proposal {pk} not found. Deletion attempted by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'delete',
+                    'object_id': pk,
+                    'object_type': 'Proposal',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({'error': f'Proposal {pk} not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        except Exception as e:
+            error_logger.error(
+                f"Error deleting proposal {pk} by user {request.user.id}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'delete',
+                    'object_id': pk,
+                    'object_type': 'Proposal',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
+            return Response({'error': 'Failed to delete proposal'}, status=status.HTTP_400_BAD_REQUEST)
 
 
 def sanitize_filename(filename):
