@@ -199,3 +199,47 @@ class Proposal(models.Model):
 
     def __str__(self):
         return f"Proposal {self.id} - {self.get_status_display()}"
+
+
+class UserProfileProposal(models.Model):
+    proposal = models.ForeignKey(
+        Proposal,
+        on_delete=models.CASCADE,
+        related_name='userprofile_proposals',
+        null=False
+    )
+    user_profile = models.ForeignKey(
+        UserProfile,
+        on_delete=models.SET_NULL,
+        related_name='proposals',
+        null=True,
+        blank=True
+    )
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='user_profile_proposals', null=False)
+    nombre = models.CharField(max_length=50, blank=True, null=True)
+    apellidos = models.CharField(max_length=50, blank=True, null=True)
+    dni_nie_pasaporte = models.CharField(max_length=9, blank=True, null=True)
+    fecha_nacimiento = models.DateField(blank=True, null=True)
+    profile_picture = ResizedImageField(
+        upload_to=f'images/user_images/',
+        blank=True, null=True
+    )
+    hogar = models.IntegerField(
+        default=0,
+        choices=UserProfile.Hogar.choices
+    )
+    tipo = models.IntegerField(
+        default=0,
+        choices=UserProfile.Tipo.choices
+    )
+
+    objects = models.Manager()
+
+    def __str__(self):
+        if self.user_profile:
+            return f'UserProfileProposal for UserProfile {self.user_profile.id}'
+        return f'UserProfileProposal for new UserProfile'
+
+    class Meta:
+        verbose_name = 'User Profile Proposal'
+        verbose_name_plural = 'User Profile Proposals'

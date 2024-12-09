@@ -2,7 +2,8 @@ from django.urls import path, include
 from user_app import views
 from user_app.views import ListObjectiveView, ListObjectiveAndTaskView, CreateObjectiveView, UpdateObjectiveView, \
     DeleteObjectiveView, AddTaskToObjectiveView, RemoveTaskFromObjectiveView, ListProposalView, CreateProposalView, \
-    UpdateProposalView, DeleteProposalView
+    UpdateProposalView, DeleteProposalView, ListUserProfileProposalsView, CreateUserProfileProposalView, \
+    UpdateUserProfileProposalView, DeleteUserProfileProposalView
 
 
 # from dj_rest_auth.jwt_auth import get_refresh_view
@@ -50,8 +51,17 @@ urlpatterns = [
     path('objectives/add-task-to-objective/', AddTaskToObjectiveView.as_view(), name='add-task-to-objective'),
     path('objectives/remove-task-from-objective/', RemoveTaskFromObjectiveView.as_view(),
          name='remove-task-from-objective'),
+    # Proposals
     path('proposals/', ListProposalView.as_view(), name='proposals'),
     path('proposals/create/', CreateProposalView.as_view(), name='create-proposal'),
-    path('proposals/update/<int:pk>/', UpdateProposalView.as_view(), name='update-proposal'),
-    path('proposals/delete/<int:pk>/', DeleteProposalView.as_view(), name='delete-proposal'),
+    path('proposals/<int:pk>/update/', UpdateProposalView.as_view(), name='update-proposal'),
+    path('proposals/<int:pk>/delete/', DeleteProposalView.as_view(), name='delete-proposal'),
+    path('proposals/UserProfile/', ListUserProfileProposalsView.as_view(), name='user-profile-proposal'),
+    path('proposals/<int:pk>/UserProfile/create/', CreateUserProfileProposalView.as_view(),
+         name='user-profile-proposal-create'),
+    path('proposals/<int:pk1>/UserProfile/<int:pk2>/update/', UpdateUserProfileProposalView.as_view(),
+         name='user-profile-proposal-update'),
+    path('proposals/<int:pk1>/UserProfile/<int:pk2>/delete/', DeleteUserProfileProposalView.as_view(),
+         name='user-profile-proposal-delete'),
+
 ]

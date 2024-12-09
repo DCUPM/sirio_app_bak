@@ -2,7 +2,8 @@ from dj_rest_auth.serializers import UserDetailsSerializer
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import UserProfile, Task, Event, NormalTask, PunctualTask, TaskAssignment, Objective, Proposal
+from .models import UserProfile, Task, Event, NormalTask, PunctualTask, TaskAssignment, Objective, Proposal, \
+    UserProfileProposal
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
@@ -174,3 +175,16 @@ class ProposalSerializer(serializers.ModelSerializer):
         if instance.modification_date:
             representation['modification_date'] = timezone.localtime(instance.modification_date).isoformat()
         return representation
+
+
+class UserProfileProposalSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserProfileProposal
+        fields = '__all__'
+        read_only_fields = ['id', 'user']  # Will leave the id in here for non-update proposal data policy
+
+    def create(self, validated_data):
+        request = self.context.get('request')
+        if request and hasattr(request, 'user'):
+            validated_data['user'] = request.user
+        return super().create(validated_data)
