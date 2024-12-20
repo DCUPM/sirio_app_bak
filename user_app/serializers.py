@@ -181,7 +181,7 @@ class UserProfileProposalSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserProfileProposal
         fields = '__all__'
-        read_only_fields = ['id', 'user']  # Will leave the id in here for non-update proposal data policy
+        read_only_fields = ['id', 'user', 'profile_picture'] # Will leave the id in here for non-update proposal data policy
 
     def create(self, validated_data):
         request = self.context.get('request')

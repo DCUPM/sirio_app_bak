@@ -21,13 +21,13 @@ class UserProfile(models.Model):
         PILI = 0, _('Pili Bergé')
         MECHU = 1, _('Mechu Herrero')
 
-    hogar = models.IntegerField(default=0, choices=Hogar.choices)
+    hogar = models.IntegerField(default=0, choices=Hogar)
 
     class Tipo(models.IntegerChoices):
         NNA = 0, _('NNA')
         TUTOR = 1, _('Tutor')
 
-    tipo = models.IntegerField(default=0, choices=Tipo.choices)
+    tipo = models.IntegerField(default=0, choices=Tipo)
 
     objects = models.Manager()
 
@@ -62,7 +62,7 @@ class Objective(models.Model):
         REQ_MIN_ALC = 2, _('Minimo de tareas alcanzado')
         COMPLETADO = 3, _('Completado')
 
-    estado = models.IntegerField(default=Estado.PENDIENTE, choices=Estado.choices)
+    estado = models.IntegerField(default=Estado.PENDIENTE, choices=Estado)
     creation_user = models.ForeignKey(User, related_name='objetives', on_delete=models.CASCADE)
     creation_date = models.DateTimeField(default=timezone.now)
     modification_date = models.DateTimeField(null=True, blank=True)
@@ -89,7 +89,7 @@ class Task(models.Model):
         EN_PROCESO = 2, _('En Proceso')
         COMPLETADO = 3, _('Completado')
 
-    estado = models.IntegerField(default=Estado.INACTIVO, choices=Estado.choices)
+    estado = models.IntegerField(default=Estado.INACTIVO, choices=Estado)
 
     objective = models.ForeignKey(Objective, related_name='tasks', on_delete=models.SET_NULL, null=True, blank=True)
     creation_date = models.DateTimeField(default=timezone.now)
@@ -111,7 +111,7 @@ class NormalTask(Task):
         MENSUAL = 2, _('Mensual')
         ANUAL = 3, _('Anual')
 
-    periodicidad = models.IntegerField(default=0, choices=Periodicidad.choices)
+    periodicidad = models.IntegerField(default=0, choices=Periodicidad)
 
     def __str__(self):
         return f'{self.cabecera} - {self.periodicidad}'
@@ -167,7 +167,7 @@ class LogEntry(models.Model):
         INFO = 0, _('Info')
         ERROR = 1, _('Error')
 
-    level = models.CharField(max_length=50, choices=LevelChoices.choices)
+    level = models.CharField(max_length=50, choices=LevelChoices)
     message = models.TextField()
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='custom_log_entries')
     object_type = models.CharField(max_length=100, null=True, blank=True)
@@ -191,7 +191,7 @@ class Proposal(models.Model):
     creation_date = models.DateTimeField(auto_now_add=True)
     modification_user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='proposals_modified')
     modification_date = models.DateTimeField(null=True, blank=True)
-    status = models.IntegerField(choices=StatusChoices.choices, default=StatusChoices.PENDING)
+    status = models.IntegerField(choices=StatusChoices, default=StatusChoices.PENDING)
     reason = models.TextField(null=True, blank=True)
     description = models.TextField(null=True, blank=True)
 
@@ -226,11 +226,11 @@ class UserProfileProposal(models.Model):
     )
     hogar = models.IntegerField(
         default=0,
-        choices=UserProfile.Hogar.choices
+        choices=UserProfile.Hogar
     )
     tipo = models.IntegerField(
         default=0,
-        choices=UserProfile.Tipo.choices
+        choices=UserProfile.Tipo
     )
 
     objects = models.Manager()
