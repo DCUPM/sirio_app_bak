@@ -183,9 +183,9 @@ class LogEntry(models.Model):
 
 class Proposal(models.Model):
     class StatusChoices(models.IntegerChoices):
-        PENDING = 0, 'Pending'
-        ACCEPTED = 1, 'Accepted'
-        REJECTED = 2, 'Rejected'
+        PENDING = 0, _('Pending')
+        ACCEPTED = 1, _('Accepted')
+        REJECTED = 2, _('Rejected')
 
     creation_user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='proposals_created')
     creation_date = models.DateTimeField(auto_now_add=True)
