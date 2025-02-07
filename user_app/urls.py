@@ -41,6 +41,7 @@ urlpatterns = [
     path('tasks/event/delete/<int:pk>/', views.DeleteEventView.as_view(), name='delete-event'),
     path('tasks/assign-user/', views.AssignTaskView.as_view(), name='assign_task_to_user'),
     path('tasks/unassign-user/', views.UnassignTaskView.as_view(), name='unassign_task_from_user'),
+    path('tasks/deliver-task/', views.DeliverTaskView.as_view(), name='deliver_task'),
     path('tasks/complete-user-task/', views.CompleteTaskView.as_view(), name='complete-user-task'),
     # Objectives urls
     path('objectives/', ListObjectiveView.as_view(), name='objectives'),

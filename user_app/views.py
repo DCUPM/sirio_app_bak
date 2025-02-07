@@ -167,13 +167,17 @@ class ListTasksView(ListAPIView):
                 user_id = assignment.user.id
                 objective_id = assignment.objective.id if assignment.objective else None
                 assignment_date = assignment.assignment_date
+                deliver_date = assignment.deliver_date
                 completion_date = assignment.completion_date
+                rejection_reason = assignment.rejection_reason
                 if task_id not in task_assignments_mapping:
                     task_assignments_mapping[task_id] = []
                 task_assignments_mapping[task_id].append({
                     'user_id': user_id,
                     'assignment_date': assignment_date,
+                    'deliver_date': deliver_date,
                     'completion_date': completion_date,
+                    'rejection_reason': rejection_reason,
                     'objective_id': objective_id
                 })
 
@@ -195,7 +199,9 @@ class ListTasksView(ListAPIView):
                             user_id = user_assignment['user_id']
                             task['users'][user_id] = {
                                 'assignment_date': user_assignment['assignment_date'],
+                                'deliver_date': user_assignment['deliver_date'],
                                 'completion_date': user_assignment['completion_date'],
+                                'rejection_reason': user_assignment['rejection_reason'],
                                 'objective_id': user_assignment['objective_id']
                             }
 
@@ -1354,6 +1360,97 @@ class UnassignTaskView(generics.GenericAPIView):
             return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
 
 
+class DeliverTaskView(generics.GenericAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        task_id = request.data.get('task_id')
+
+        if not task_id:
+            error_message = "Task ID is required"
+            error_logger.error(
+                error_message,
+                extra={
+                    'user': request.user,
+                    'action': 'deliver',
+                    'object_id': task_id,
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            task = Task.objects.get(id=task_id)
+        except Task.DoesNotExist:
+            error_message = f"Invalid task ID: {task_id}"
+            error_logger.error(
+                error_message,
+                extra={
+                    'user': request.user,
+                    'action': 'deliver',
+                    'object_id': task_id,
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+
+        user_id = request.user.id
+
+        assignment = TaskAssignment.objects.filter(task=task, user_id=user_id).first()
+        if not assignment:
+            error_message = f"No task assignment found for user {user_id} and task {task_id}"
+            error_logger.error(
+                error_message,
+                extra={
+                    'user': request.user,
+                    'action': 'deliver',
+                    'object_id': task_id,
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+
+        if assignment.deliver_date:
+            error_message = "Task has already been delivered"
+            error_logger.error(
+                error_message,
+                extra={
+                    'user': request.user,
+                    'action': 'deliver',
+                    'object_id': task_id,
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Check if the task was previously rejected (rejection_reason and completion_date are filled)
+        if assignment.rejection_reason and assignment.completion_date:
+            TaskAssignment.objects.filter(task=task, user_id=user_id).update(
+                deliver_date=date.today(),
+                rejection_reason=None,  # Reset rejection reason
+                completion_date=None  # Reset completion date
+            )
+        else:
+            TaskAssignment.objects.filter(task=task, user_id=user_id).update(deliver_date=date.today())
+
+        info_logger.info(
+            f"User {user_id} marked task {task_id} as delivered",
+            extra={
+                'user': request.user,
+                'action': 'deliver',
+                'object_id': task_id,
+                'object_type': 'Task',
+                'view_name': self.__class__.__name__,
+            }
+        )
+        return Response({'message': 'Task delivered successfully'}, status=status.HTTP_200_OK)
+
+
 class CompleteTaskView(generics.GenericAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
@@ -1391,53 +1488,101 @@ class CompleteTaskView(generics.GenericAPIView):
             )
             return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
 
-        if request.user.is_staff:
-            user_id = request.data.get('user_id')
-            if not user_id:
-                error_message = "User ID is required for staff users"
-                error_logger.error(
-                    error_message,
-                    extra={
-                        'user': request.user,
-                        'action': 'complete',
-                        'object_id': task_id,
-                        'object_type': 'Task',
-                        'view_name': self.__class__.__name__,
-                    }
-                )
-                return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+        if not request.user.is_staff:
+            error_message = "Only staff users can complete or reject tasks"
+            error_logger.error(
+                error_message,
+                extra={
+                    'user': request.user,
+                    'action': 'complete',
+                    'object_id': task_id,
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({'error': error_message}, status=status.HTTP_403_FORBIDDEN)
 
-            try:
-                user = User.objects.get(id=user_id)
-            except User.DoesNotExist:
-                error_message = f"Invalid user ID: {user_id}"
-                error_logger.error(
-                    error_message,
-                    extra={
-                        'user': request.user,
-                        'action': 'complete',
-                        'object_id': task_id,
-                        'object_type': 'Task',
-                        'view_name': self.__class__.__name__,
-                    }
-                )
-                return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+        user_id = request.data.get('user_id')
+        if not user_id:
+            error_message = "User ID is required for staff users"
+            error_logger.error(
+                error_message,
+                extra={
+                    'user': request.user,
+                    'action': 'complete',
+                    'object_id': task_id,
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
 
-            if not TaskAssignment.objects.filter(task=task, user=user).exists():
-                error_message = f"No task assignment found for user {user_id} and task {task_id}"
-                error_logger.error(
-                    error_message,
-                    extra={
-                        'user': request.user,
-                        'action': 'complete',
-                        'object_id': task_id,
-                        'object_type': 'Task',
-                        'view_name': self.__class__.__name__,
-                    }
-                )
-                return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            user = User.objects.get(id=user_id)
+        except User.DoesNotExist:
+            error_message = f"Invalid user ID: {user_id}"
+            error_logger.error(
+                error_message,
+                extra={
+                    'user': request.user,
+                    'action': 'complete',
+                    'object_id': task_id,
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
 
-            completion_date = request.data.get('completion_date', date.today())
+        assignment = TaskAssignment.objects.filter(task=task, user=user).first()
+        if not assignment:
+            error_message = f"No task assignment found for user {user_id} and task {task_id}"
+            error_logger.error(
+                error_message,
+                extra={
+                    'user': request.user,
+                    'action': 'complete',
+                    'object_id': task_id,
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not assignment.deliver_date:
+            error_message = "Task cannot be completed without a deliver_date"
+            error_logger.error(
+                error_message,
+                extra={
+                    'user': request.user,
+                    'action': 'complete',
+                    'object_id': task_id,
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+
+        rejection_reason = request.data.get('rejection_reason')
+        completion_date = request.data.get('completion_date') or date.today()
+
+        if rejection_reason:
+            TaskAssignment.objects.filter(task=task, user=user).update(
+                rejection_reason=rejection_reason,
+                completion_date=completion_date,
+                deliver_date=None  # Allow user to resubmit
+            )
+            info_logger.info(
+                f"Staff {request.user.id} rejected task {task_id} for user {user_id}",
+                extra={
+                    'user': request.user,
+                    'action': 'reject',
+                    'object_id': task_id,
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({'message': 'Task rejected successfully'}, status=status.HTTP_200_OK)
+        else:
             TaskAssignment.objects.filter(task=task, user=user).update(completion_date=completion_date)
             info_logger.info(
                 f"Staff {request.user.id} marked task {task_id} as completed for user {user_id}",
@@ -1451,36 +1596,6 @@ class CompleteTaskView(generics.GenericAPIView):
             )
             return Response({'message': 'Task completed successfully'}, status=status.HTTP_200_OK)
 
-        else:
-            user_id = request.user.id
-
-            if not TaskAssignment.objects.filter(task=task, user_id=user_id).exists():
-                error_message = f"No task assignment found for user {user_id} and task {task_id}"
-                error_logger.error(
-                    error_message,
-                    extra={
-                        'user': request.user,
-                        'action': 'complete',
-                        'object_id': task_id,
-                        'object_type': 'Task',
-                        'view_name': self.__class__.__name__,
-                    }
-                )
-                return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
-
-            completion_date = date.today()
-            TaskAssignment.objects.filter(task=task, user_id=user_id).update(completion_date=completion_date)
-            info_logger.info(
-                f"User {user_id} marked task {task_id} as completed",
-                extra={
-                    'user': request.user,
-                    'action': 'complete',
-                    'object_id': task_id,
-                    'object_type': 'Task',
-                    'view_name': self.__class__.__name__,
-                }
-            )
-            return Response({'message': 'Task completed successfully'}, status=status.HTTP_200_OK)
 
 
 class ListProposalView(APIView):

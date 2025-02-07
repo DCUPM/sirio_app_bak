@@ -5,6 +5,7 @@ from django.dispatch import receiver
 from django.utils.translation import gettext_lazy as _
 from django_resized import ResizedImageField
 from django.utils import timezone
+from django.db.models import Q
 
 
 class UserProfile(models.Model):
@@ -152,14 +153,24 @@ class TaskAssignment(models.Model):
                                   null=True, blank=True)
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='assignments')
     assignment_date = models.DateField()
+    deliver_date = models.DateField(null=True, blank=True)
     completion_date = models.DateField(null=True, blank=True)
+    rejection_reason = models.TextField(null=True, blank=True)
     objects = models.Manager()
 
     class Meta:
         unique_together = ('user', 'task',)
+        constraints = [
+            # Ensure rejection_reason cannot exist without completion_date
+            models.CheckConstraint(
+                check=Q(rejection_reason__isnull=True) | Q(completion_date__isnull=False),
+                name='check_rejection_requires_completion'
+            )
+        ]
 
     def __str__(self):
-        return f'{self.user.username} - {self.task.cabecera} - {self.assignment_date} - {self.completion_date}'
+        return f'{self.user.username} - {self.task.cabecera} - {self.assignment_date} - {self.deliver_date} - \
+        {self.completion_date}'
 
 
 class LogEntry(models.Model):
@@ -189,7 +200,8 @@ class Proposal(models.Model):
 
     creation_user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='proposals_created')
     creation_date = models.DateTimeField(auto_now_add=True)
-    modification_user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='proposals_modified')
+    modification_user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
+                                          related_name='proposals_modified')
     modification_date = models.DateTimeField(null=True, blank=True)
     status = models.IntegerField(choices=StatusChoices, default=StatusChoices.PENDING)
     reason = models.TextField(null=True, blank=True)

@@ -20,10 +20,14 @@ class TaskAssignmentSerializer(serializers.ModelSerializer):
     assignment_date = serializers.DateField(required=True, allow_null=True)  # Explicit handling
     # allow_null is set to true to avoid a serialization problem that may have to do with migration default values
     # this problem may happen even if the field in the database is guaranted to NEVER be null or blank.
+    deliver_date = serializers.DateField(required=False, allow_null=True)
+    completion_date = serializers.DateField(required=False, allow_null=True)
+    rejection_reason = serializers.CharField(required=False, allow_null=True)
 
     class Meta:
         model = TaskAssignment
-        fields = ['user_id', 'task_id', 'objective_id', 'assignment_date', 'completion_date']
+        fields = ['user_id', 'task_id', 'objective_id', 'assignment_date', 'deliver_date', 'completion_date',
+                  'rejection_reason', ]
 
 
 class TaskSerializer(serializers.ModelSerializer):
