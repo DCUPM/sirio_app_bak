@@ -5,7 +5,7 @@ from django.dispatch import receiver
 from django.utils.translation import gettext_lazy as _
 from django_resized import ResizedImageField
 from django.utils import timezone
-from django.db.models import Q
+from django.db.models import Q, F
 
 
 class UserProfile(models.Model):
@@ -30,6 +30,13 @@ class UserProfile(models.Model):
 
     tipo = models.IntegerField(default=0, choices=Tipo)
 
+    overseers = models.ManyToManyField(
+        'self',
+        through='Overseer',
+        symmetrical=False,
+        related_name='overseeing_users'
+    )
+
     objects = models.Manager()
 
     @receiver(post_save, sender=User)
@@ -49,6 +56,48 @@ class UserProfile(models.Model):
 
     def get_short_name(self):
         return self.nombre
+
+
+class Overseer(models.Model):
+    normal_user = models.ForeignKey(
+        UserProfile,
+        related_name='overseen_by',
+        on_delete=models.CASCADE
+    )
+    staff_user = models.ForeignKey(
+        UserProfile,
+        related_name='oversees',
+        on_delete=models.CASCADE
+    )
+
+    class Meta:
+        unique_together = ('normal_user', 'staff_user')
+        # constraints = [
+        #     models.CheckConstraint(
+        #         check=Q(normal_user__user__is_staff=False) & ~Q(normal_user__tipo=UserProfile.Tipo.TUTOR),
+        #         name='check_normal_user_must_not_be_staff_or_tutor'
+        #     ),
+        #     models.CheckConstraint(
+        #         check=Q(staff_user__user__is_staff=True) & Q(staff_user__tipo=UserProfile.Tipo.TUTOR),
+        #         name='check_staff_user_must_be_staff_and_tutor'
+        #     ),
+        #     models.CheckConstraint(
+        #         check=~Q(normal_user=F('staff_user')),
+        #         name='check_no_self_overseeing'
+        #     ),
+        #     models.CheckConstraint(
+        #         check=~Q(normal_user__user__is_staff=True),
+        #         name='check_no_staff_overseeing_staff'
+        #     ),
+        #     models.CheckConstraint(
+        #         check=~Q(staff_user__user__is_staff=False),
+        #         name='check_no_normal_user_as_overseer'
+        #     ),
+        # ]
+
+    def __str__(self):
+        return f"{self.normal_user.get_full_name()} overseen by {self.staff_user.get_full_name()}"
+
 
 
 class Objective(models.Model):

@@ -18,11 +18,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
-from .models import Task, NormalTask, PunctualTask, Event, TaskAssignment, Objective, Proposal, UserProfileProposal
-from .models import UserProfile
+from .models import Task, NormalTask, PunctualTask, Event, TaskAssignment, Objective, Proposal, UserProfileProposal, \
+    Overseer, UserProfile
 from .serializers import NormalTaskSerializer, PunctualTaskSerializer, EventSerializer, TaskSerializer, \
-    ObjectiveSerializer, ProposalSerializer, UserProfileProposalSerializer
-from .serializers import UserProfileSerializer, UserSerializer
+    ObjectiveSerializer, ProposalSerializer, UserProfileProposalSerializer, UserProfileSerializer, UserSerializer, \
+    OverseerSerializer
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -129,6 +129,91 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
                 }
             )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class AssignOverseerView(generics.GenericAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        if not request.user.is_staff or not request.user.is_superuser:
+            return Response({"detail": "You do not have permission to perform this action."},
+                            status=status.HTTP_403_FORBIDDEN)
+
+        normal_user_id = request.data.get("normal_user_id")
+        staff_user_id = request.data.get("staff_user_id")
+
+        if not normal_user_id or not staff_user_id:
+            return Response({"detail": "Both normal_user_id and staff_user_id are required."},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        if normal_user_id == staff_user_id:
+            return Response({"detail": "normal_user_id and staff_user_id cannot be the same."},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            normal_user = UserProfile.objects.get(id=normal_user_id)
+            staff_user = UserProfile.objects.get(id=staff_user_id)
+        except UserProfile.DoesNotExist:
+            return Response({"detail": "One or both users do not exist."},
+                            status=status.HTTP_404_NOT_FOUND)
+
+        if normal_user.user.is_staff or normal_user.tipo == UserProfile.Tipo.TUTOR:
+            return Response({"detail": "normal_user must not be a staff user or a tutor."},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        if not staff_user.user.is_staff or staff_user.tipo != UserProfile.Tipo.TUTOR:
+            return Response({"detail": "staff_user must be a staff user and a tutor."},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        overseer, created = Overseer.objects.get_or_create(normal_user=normal_user, staff_user=staff_user)
+
+        if created:
+            return Response(OverseerSerializer(overseer).data, status=status.HTTP_201_CREATED)
+        return Response({"detail": "This overseer relationship already exists."},
+                        status=status.HTTP_400_BAD_REQUEST)
+
+
+class UnassignOverseerView(generics.GenericAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, *args, **kwargs):
+        if not request.user.is_staff or not request.user.is_superuser:
+            return Response({"detail": "You do not have permission to perform this action."},
+                            status=status.HTTP_403_FORBIDDEN)
+
+        normal_user_id = request.data.get('normal_user_id')
+        staff_user_id = request.data.get('staff_user_id')
+
+        # Check if required IDs are provided
+        if not normal_user_id or not staff_user_id:
+            return Response({"detail": "Both normal_user_id and staff_user_id are required."},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        # Check if IDs are the same
+        if normal_user_id == staff_user_id:
+            return Response({"detail": "normal_user_id and staff_user_id cannot be the same."},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            normal_user = UserProfile.objects.get(id=normal_user_id)
+            staff_user = UserProfile.objects.get(id=staff_user_id)
+        except UserProfile.DoesNotExist:
+            return Response({"detail": "One or both users do not exist."},
+                            status=status.HTTP_404_NOT_FOUND)
+
+        # Check if the overseer relationship exists
+        try:
+            overseer_relationship = Overseer.objects.get(normal_user=normal_user, staff_user=staff_user)
+        except Overseer.DoesNotExist:
+            return Response({"detail": "Overseer relationship does not exist."},
+                            status=status.HTTP_404_NOT_FOUND)
+
+        # Delete the overseer relationship
+        overseer_relationship.delete()
+        return Response({"detail": "Overseer relationship successfully unassigned."},
+                        status=status.HTTP_204_NO_CONTENT)
 
 
 class ListTasksView(ListAPIView):

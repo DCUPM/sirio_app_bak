@@ -3,7 +3,7 @@ from user_app import views
 from user_app.views import ListObjectiveView, ListObjectiveAndTaskView, CreateObjectiveView, UpdateObjectiveView, \
     DeleteObjectiveView, AddTaskToObjectiveView, RemoveTaskFromObjectiveView, ListProposalView, CreateProposalView, \
     UpdateProposalView, DeleteProposalView, ListUserProfileProposalsView, CreateUserProfileProposalView, \
-    UpdateUserProfileProposalView, DeleteUserProfileProposalView
+    UpdateUserProfileProposalView, DeleteUserProfileProposalView, AssignOverseerView, UnassignOverseerView
 
 
 # from dj_rest_auth.jwt_auth import get_refresh_view
@@ -28,6 +28,8 @@ urlpatterns = [
     path('update-profile-picture/', views.UpdateProfilePictureView.as_view(), name='update-profile_picture'),
     path('default-profile-images/', views.RetrieveDefaultProfilePicturesView.as_view(),
          name='default_profile_pictures'),
+    path('assign-overseer/', views.AssignOverseerView.as_view(), name='assign_overseer'),
+    path('unassign-overseer/', views.UnassignOverseerView.as_view(), name='unassign_overseer'),
     # Tasks and Objectives urls
     path('tasks/list-tasks-events/', views.ListTasksView.as_view(), name='task-event-list'),
     path('tasks/normal/create/', views.CreateNormalTaskView.as_view(), name='create-normal-task'),

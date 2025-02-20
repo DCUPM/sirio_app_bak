@@ -3,13 +3,22 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .models import UserProfile, Task, Event, NormalTask, PunctualTask, TaskAssignment, Objective, Proposal, \
-    UserProfileProposal
+    UserProfileProposal, Overseer
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserProfile
         fields = '__all__'
+
+
+class OverseerSerializer(serializers.ModelSerializer):
+    normal_user_id = serializers.PrimaryKeyRelatedField(source='normal_user', read_only=True)
+    staff_user_id = serializers.PrimaryKeyRelatedField(source='staff_user', read_only=True)
+
+    class Meta:
+        model = Overseer
+        fields = ['id', 'normal_user_id', 'staff_user_id']
 
 
 class TaskAssignmentSerializer(serializers.ModelSerializer):
