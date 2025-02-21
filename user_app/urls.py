@@ -1,10 +1,5 @@
 from django.urls import path, include
 from user_app import views
-from user_app.views import ListObjectiveView, ListObjectiveAndTaskView, CreateObjectiveView, UpdateObjectiveView, \
-    DeleteObjectiveView, AddTaskToObjectiveView, RemoveTaskFromObjectiveView, ListProposalView, CreateProposalView, \
-    UpdateProposalView, DeleteProposalView, ListUserProfileProposalsView, CreateUserProfileProposalView, \
-    UpdateUserProfileProposalView, DeleteUserProfileProposalView, AssignOverseerView, UnassignOverseerView, \
-    AssignObjectiveCView, UnassignObjectiveCView
 
 # from dj_rest_auth.jwt_auth import get_refresh_view
 # from dj_rest_auth.serializers import UserDetailsSerializer
@@ -46,27 +41,27 @@ urlpatterns = [
     path('tasks/deliver-task/', views.DeliverTaskView.as_view(), name='deliver_task'),
     path('tasks/complete-user-task/', views.CompleteTaskView.as_view(), name='complete-user-task'),
     # Objectives urls
-    path('objectives/', ListObjectiveView.as_view(), name='objectives'),
-    path('objectives-tasks/', ListObjectiveAndTaskView.as_view(), name='objectives-tasks'),
-    path('objectives/create/', CreateObjectiveView.as_view(), name='create-objective'),
-    path('objectives/update/<int:pk>/', UpdateObjectiveView.as_view(), name='update-objective'),
-    path('objectives/delete/<int:pk>/', DeleteObjectiveView.as_view(), name='delete-objective'),
-    path('objectives/add-task-to-objective/', AddTaskToObjectiveView.as_view(), name='add-task-to-objective'),
-    path('objectives/remove-task-from-objective/', RemoveTaskFromObjectiveView.as_view(),
+    path('objectives/', views.ListObjectiveView.as_view(), name='objectives'),
+    path('objectives-tasks/', views.ListObjectiveAndTaskView.as_view(), name='objectives-tasks'),
+    path('objectives/create/', views.CreateObjectiveView.as_view(), name='create-objective'),
+    path('objectives/update/<int:pk>/', views.UpdateObjectiveView.as_view(), name='update-objective'),
+    path('objectives/delete/<int:pk>/', views.DeleteObjectiveView.as_view(), name='delete-objective'),
+    path('objectives/add-task-to-objective/', views.AddTaskToObjectiveView.as_view(), name='add-task-to-objective'),
+    path('objectives/remove-task-from-objective/', views.RemoveTaskFromObjectiveView.as_view(),
          name='remove-task-from-objective'),
-    path('objectives/assign-objective-to-user/', AssignObjectiveCView.as_view(), name='assign-objective-to-user'),
-    path('objectives/unassign-objective-to-user/', UnassignObjectiveCView.as_view(),
+    path('objectives/assign-objective-to-user/', views.AssignObjectiveCView.as_view(), name='assign-objective-to-user'),
+    path('objectives/unassign-objective-to-user/', views.UnassignObjectiveCView.as_view(),
          name='unassign-objective-to-user'),
     # Proposals
-    path('proposals/', ListProposalView.as_view(), name='proposals'),
-    path('proposals/create/', CreateProposalView.as_view(), name='create-proposal'),
-    path('proposals/<int:pk>/update/', UpdateProposalView.as_view(), name='update-proposal'),
-    path('proposals/<int:pk>/delete/', DeleteProposalView.as_view(), name='delete-proposal'),
-    path('proposals/UserProfile/', ListUserProfileProposalsView.as_view(), name='user-profile-proposal'),
-    path('proposals/<int:pk>/UserProfile/create/', CreateUserProfileProposalView.as_view(),
+    path('proposals/', views.ListProposalView.as_view(), name='proposals'),
+    path('proposals/create/', views.CreateProposalView.as_view(), name='create-proposal'),
+    path('proposals/<int:pk>/update/', views.UpdateProposalView.as_view(), name='update-proposal'),
+    path('proposals/<int:pk>/delete/', views.DeleteProposalView.as_view(), name='delete-proposal'),
+    path('proposals/UserProfile/', views.ListUserProfileProposalsView.as_view(), name='user-profile-proposal'),
+    path('proposals/<int:pk>/UserProfile/create/', views.CreateUserProfileProposalView.as_view(),
          name='user-profile-proposal-create'),
-    path('proposals/<int:pk1>/UserProfile/<int:pk2>/update/', UpdateUserProfileProposalView.as_view(),
+    path('proposals/<int:pk1>/UserProfile/<int:pk2>/update/', views.UpdateUserProfileProposalView.as_view(),
          name='user-profile-proposal-update'),
-    path('proposals/<int:pk1>/UserProfile/<int:pk2>/delete/', DeleteUserProfileProposalView.as_view(),
+    path('proposals/<int:pk1>/UserProfile/<int:pk2>/delete/', views.DeleteUserProfileProposalView.as_view(),
          name='user-profile-proposal-delete'),
 ]

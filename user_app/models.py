@@ -5,7 +5,7 @@ from django.dispatch import receiver
 from django.utils.translation import gettext_lazy as _
 from django_resized import ResizedImageField
 from django.utils import timezone
-from django.db.models import Q, F
+from django.db.models import Q
 
 
 class UserProfile(models.Model):
