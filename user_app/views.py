@@ -17,6 +17,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework.test import APIRequestFactory
 
 from .models import Task, NormalTask, PunctualTask, Event, TaskAssignment, Objective, Proposal, UserProfileProposal, \
     Overseer, UserProfile
@@ -1197,7 +1198,64 @@ class RemoveTaskFromObjectiveView(generics.GenericAPIView):
                     'stack_trace': traceback.format_exc(),
                 }
             )
-            return Response({'error': 'Failed to remove task from objective'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'error': 'Failed to remove task from objective'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+
+class AssignObjectiveCView(generics.GenericAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can assign tasks'}, status=status.HTTP_403_FORBIDDEN)
+
+        objective_id = request.data.get('objective_id')
+        user_id = request.data.get('user_id')
+
+        if not objective_id or not user_id:
+            return Response({'error': 'Objective ID and User ID are required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            objective = Objective.objects.get(pk=objective_id)
+            user = User.objects.get(pk=user_id)
+            tasks = objective.tasks.all()  # Retrieve tasks using the related_name
+
+            factory = APIRequestFactory()
+            assign_task_view = AssignTaskView.as_view()
+
+            auth_header = request.headers.get('Authorization')  # Get JWT token from original request
+
+            for task in tasks:
+                task_request = factory.post(
+                    '/assign-task/',
+                    {
+                        'task_id': task.id,
+                        'user_id': user.id,
+                        'objective_id': objective_id,
+                        'assignment_date': request.data.get('assignment_date') or timezone.now().date(),
+                    },
+                    format='json'
+                )
+                task_request.user = request.user  # Attach the authenticated user
+                if auth_header:
+                    task_request.META['HTTP_AUTHORIZATION'] = auth_header  # Set JWT token
+
+                response = assign_task_view(task_request)
+
+                if response.status_code != 200:
+                    return response  # If one assignment fails, return the error immediately
+
+            return Response({'message': 'All tasks assigned successfully'}, status=status.HTTP_200_OK)
+
+        except Objective.DoesNotExist:
+            return Response({'error': f'Objective with ID {objective_id} does not exist'}, status=status.HTTP_404_NOT_FOUND)
+
+        except User.DoesNotExist:
+            return Response({'error': f'User with ID {user_id} does not exist'}, status=status.HTTP_404_NOT_FOUND)
+
+        except Exception as e:
+            return Response({'error': f'Unexpected error: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class AssignTaskView(generics.GenericAPIView):
@@ -1331,6 +1389,64 @@ class AssignTaskView(generics.GenericAPIView):
                 }
             )
             return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class UnassignObjectiveCView(generics.GenericAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        if not request.user.is_staff:
+            return Response({'error': 'Only staff users can unassign tasks'}, status=status.HTTP_403_FORBIDDEN)
+
+        objective_id = request.data.get('objective_id')
+        user_id = request.data.get('user_id')
+
+        if not objective_id or not user_id:
+            return Response({'error': 'Objective ID and User ID are required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            objective = Objective.objects.get(pk=objective_id)
+            user = User.objects.get(pk=user_id)
+            task_assignments = TaskAssignment.objects.filter(task__objective=objective, user=user)
+
+            if not task_assignments.exists():
+                return Response({'error': 'No tasks found to unassign for this user and objective'}, status=status.HTTP_404_NOT_FOUND)
+
+            factory = APIRequestFactory()
+            unassign_task_view = UnassignTaskView.as_view()
+
+            auth_header = request.headers.get('Authorization')  # Get JWT token from original request
+
+            for assignment in task_assignments:
+                task_request = factory.post(
+                    '/unassign-task/',
+                    {
+                        'task_id': assignment.task.id,
+                        'user_id': user.id
+                    },
+                    format='json'
+                )
+                task_request.user = request.user  # Attach the authenticated user
+                if auth_header:
+                    task_request.META['HTTP_AUTHORIZATION'] = auth_header  # Set JWT token
+
+                response = unassign_task_view(task_request)
+
+                if response.status_code != 200:
+                    return response  # Stop and return error if one unassignment fails
+
+            return Response({'message': 'All tasks unassigned successfully'}, status=status.HTTP_200_OK)
+
+        except Objective.DoesNotExist:
+            return Response({'error': f'Objective with ID {objective_id} does not exist'}, status=status.HTTP_404_NOT_FOUND)
+
+        except User.DoesNotExist:
+            return Response({'error': f'User with ID {user_id} does not exist'}, status=status.HTTP_404_NOT_FOUND)
+
+        except Exception as e:
+            return Response({'error': f'Unexpected error: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
+
 
 
 class UnassignTaskView(generics.GenericAPIView):

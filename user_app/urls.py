@@ -3,8 +3,8 @@ from user_app import views
 from user_app.views import ListObjectiveView, ListObjectiveAndTaskView, CreateObjectiveView, UpdateObjectiveView, \
     DeleteObjectiveView, AddTaskToObjectiveView, RemoveTaskFromObjectiveView, ListProposalView, CreateProposalView, \
     UpdateProposalView, DeleteProposalView, ListUserProfileProposalsView, CreateUserProfileProposalView, \
-    UpdateUserProfileProposalView, DeleteUserProfileProposalView, AssignOverseerView, UnassignOverseerView
-
+    UpdateUserProfileProposalView, DeleteUserProfileProposalView, AssignOverseerView, UnassignOverseerView, \
+    AssignObjectiveCView, UnassignObjectiveCView
 
 # from dj_rest_auth.jwt_auth import get_refresh_view
 # from dj_rest_auth.serializers import UserDetailsSerializer
@@ -30,7 +30,7 @@ urlpatterns = [
          name='default_profile_pictures'),
     path('assign-overseer/', views.AssignOverseerView.as_view(), name='assign_overseer'),
     path('unassign-overseer/', views.UnassignOverseerView.as_view(), name='unassign_overseer'),
-    # Tasks and Objectives urls
+    # Tasks urls
     path('tasks/list-tasks-events/', views.ListTasksView.as_view(), name='task-event-list'),
     path('tasks/normal/create/', views.CreateNormalTaskView.as_view(), name='create-normal-task'),
     path('tasks/punctual/create/', views.CreatePunctualTaskView.as_view(), name='create-punctual-task'),
@@ -54,6 +54,9 @@ urlpatterns = [
     path('objectives/add-task-to-objective/', AddTaskToObjectiveView.as_view(), name='add-task-to-objective'),
     path('objectives/remove-task-from-objective/', RemoveTaskFromObjectiveView.as_view(),
          name='remove-task-from-objective'),
+    path('objectives/assign-objective-to-user/', AssignObjectiveCView.as_view(), name='assign-objective-to-user'),
+    path('objectives/unassign-objective-to-user/', UnassignObjectiveCView.as_view(),
+         name='unassign-objective-to-user'),
     # Proposals
     path('proposals/', ListProposalView.as_view(), name='proposals'),
     path('proposals/create/', CreateProposalView.as_view(), name='create-proposal'),
@@ -66,5 +69,4 @@ urlpatterns = [
          name='user-profile-proposal-update'),
     path('proposals/<int:pk1>/UserProfile/<int:pk2>/delete/', DeleteUserProfileProposalView.as_view(),
          name='user-profile-proposal-delete'),
-
 ]
