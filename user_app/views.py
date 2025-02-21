@@ -37,9 +37,9 @@ class ListUsersProfileView(RetrieveUpdateAPIView):
     serializer_class = UserProfileSerializer
     permission_classes = (IsAuthenticated,)
 
-    def get_object(self, request):
+    def get_object(self):
         # Obtain the authenticated user
-        user = request.user
+        user = self.request.user
 
         # Retrieve all user profiles
         profiles = UserProfile.objects.all()
@@ -51,9 +51,9 @@ class ListUsersProfileView(RetrieveUpdateAPIView):
 
         return profiles
 
-    def retrieve(self, request, pk=None):
+    def retrieve(self, request, *args, **kwargs):
         try:
-            profiles = self.get_object(request)
+            profiles = self.get_object()
             serializer = self.get_serializer(profiles, many=True)
 
             # Log successful profile retrieval
@@ -88,9 +88,9 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
     serializer_class = UserSerializer
     permission_classes = (IsAuthenticated,)
 
-    def get_object(self, request):
+    def get_object(self):
         # Obtain the authenticated user
-        user = request.user
+        user = self.request.user
 
         # Retrieve all users
         users = User.objects.all()
@@ -102,9 +102,9 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
 
         return users
 
-    def retrieve(self, request, pk=None):
+    def retrieve(self, request, *args, **kwargs):
         try:
-            users = self.get_object(request)
+            users = self.get_object()
             serializer = self.get_serializer(users, many=True)
             # Log successful retrieval
             info_logger.info(
@@ -231,7 +231,7 @@ class ListTasksView(ListAPIView):
                 estado=Task.Estado.INACTIVO
             )
 
-        user_id = self.request.data.get('user')
+        user_id = self.request.GET.get('user')
         if user_id and str(user_id).isdigit():
             return Task.objects.filter(
                 assignments__user__id=user_id
@@ -2021,8 +2021,8 @@ class ListUserProfileProposalsView(ListAPIView):
             queryset = queryset.filter(user=user)
         else:
             # Apply filters for staff users
-            user_id = self.request.query_params.get('user_id')
-            proposal_id = self.request.query_params.get('proposal_id')
+            user_id = self.request.GET.get('user_id')
+            proposal_id = self.request.GET.get('proposal_id')
 
             if user_id:
                 queryset = queryset.filter(user__id=user_id)
