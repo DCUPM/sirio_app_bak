@@ -470,23 +470,41 @@ class AssignObjectiveCView(generics.GenericAPIView):
 
     def post(self, request, *args, **kwargs):
         if not request.user.is_staff:
+            error_logger.error(
+                f"Permission denied: User {request.user.id} tried to assign tasks",
+                extra={
+                    'user': request.user,
+                    'action': 'assign',
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response({'error': 'Only staff users can assign tasks'}, status=status.HTTP_403_FORBIDDEN)
 
         objective_id = request.data.get('objective_id')
         user_id = request.data.get('user_id')
 
         if not objective_id or not user_id:
+            error_logger.error(
+                f"Missing parameters: User {request.user.id} did not provide objective_id or user_id",
+                extra={
+                    'user': request.user,
+                    'action': 'assign',
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response({'error': 'Objective ID and User ID are required'}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             objective = Objective.objects.get(pk=objective_id)
             user = User.objects.get(pk=user_id)
-            tasks = objective.tasks.all()  # Retrieve tasks using the related_name
+            tasks = objective.tasks.all()
 
             factory = APIRequestFactory()
             assign_task_view = AssignTaskView.as_view()
 
-            auth_header = request.headers.get('Authorization')  # Get JWT token from original request
+            auth_header = request.headers.get('Authorization')
 
             for task in tasks:
                 task_request = factory.post(
@@ -499,24 +517,76 @@ class AssignObjectiveCView(generics.GenericAPIView):
                     },
                     format='json'
                 )
-                task_request.user = request.user  # Attach the authenticated user
+                task_request.user = request.user
                 if auth_header:
-                    task_request.META['HTTP_AUTHORIZATION'] = auth_header  # Set JWT token
+                    task_request.META['HTTP_AUTHORIZATION'] = auth_header
 
                 response = assign_task_view(task_request)
 
                 if response.status_code != 200:
+                    response_data = response.data if isinstance(response, Response) else str(response)
+                    error_logger.error(
+                        f"Failed to assign task {task.id} to user {user_id} - Response: {response_data}",
+                        extra={
+                            'user': request.user,
+                            'action': 'assign',
+                            'object_id': task.id,
+                            'object_type': 'Task',
+                            'view_name': self.__class__.__name__,
+                        }
+                    )
                     return response  # If one assignment fails, return the error immediately
 
+            info_logger.info(
+                f"All tasks from objective {objective_id} assigned to user {user_id} by staff {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'assign',
+                    'object_id': objective_id,
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response({'message': 'All tasks assigned successfully'}, status=status.HTTP_200_OK)
 
         except Objective.DoesNotExist:
+            error_logger.error(
+                f"Objective {objective_id} not found - Requested by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'assign',
+                    'object_id': objective_id,
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response({'error': f'Objective with ID {objective_id} does not exist'}, status=status.HTTP_404_NOT_FOUND)
 
         except User.DoesNotExist:
+            error_logger.error(
+                f"User {user_id} not found - Requested by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'assign',
+                    'object_id': user_id,
+                    'object_type': 'User',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response({'error': f'User with ID {user_id} does not exist'}, status=status.HTTP_404_NOT_FOUND)
 
         except Exception as e:
+            error_logger.error(
+                f"Unexpected error while assigning tasks from objective {objective_id} to user {user_id}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'assign',
+                    'object_id': objective_id,
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response({'error': f'Unexpected error: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -526,12 +596,30 @@ class UnassignObjectiveCView(generics.GenericAPIView):
 
     def post(self, request, *args, **kwargs):
         if not request.user.is_staff:
+            error_logger.error(
+                f"Permission denied: User {request.user.id} tried to unassign tasks",
+                extra={
+                    'user': request.user,
+                    'action': 'unassign',
+                    'object_type': 'TaskAssignment',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response({'error': 'Only staff users can unassign tasks'}, status=status.HTTP_403_FORBIDDEN)
 
         objective_id = request.data.get('objective_id')
         user_id = request.data.get('user_id')
 
         if not objective_id or not user_id:
+            error_logger.error(
+                "Missing required fields: objective_id or user_id",
+                extra={
+                    'user': request.user,
+                    'action': 'unassign',
+                    'object_type': 'TaskAssignment',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response({'error': 'Objective ID and User ID are required'}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
@@ -540,11 +628,19 @@ class UnassignObjectiveCView(generics.GenericAPIView):
             task_assignments = TaskAssignment.objects.filter(task__objective=objective, user=user)
 
             if not task_assignments.exists():
+                error_logger.error(
+                    f"No tasks found to unassign for user {user_id} and objective {objective_id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'unassign',
+                        'object_type': 'TaskAssignment',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
                 return Response({'error': 'No tasks found to unassign for this user and objective'}, status=status.HTTP_404_NOT_FOUND)
 
             factory = APIRequestFactory()
             unassign_task_view = UnassignTaskView.as_view()
-
             auth_header = request.headers.get('Authorization')  # Get JWT token from original request
 
             for assignment in task_assignments:
@@ -563,15 +659,63 @@ class UnassignObjectiveCView(generics.GenericAPIView):
                 response = unassign_task_view(task_request)
 
                 if response.status_code != 200:
+                    response_data = response.data if isinstance(response, Response) else str(response)
+                    error_logger.error(
+                        f"Failed to unassign task {assignment.task.id} for user {user_id} - Response: {response_data}",
+                        extra={
+                            'user': request.user,
+                            'action': 'unassign',
+                            'object_id': assignment.task.id,
+                            'object_type': 'TaskAssignment',
+                            'view_name': self.__class__.__name__,
+                        }
+                    )
                     return response  # Stop and return error if one unassignment fails
 
+            info_logger.info(
+                f"All tasks unassigned successfully for user {user_id} and objective {objective_id}",
+                extra={
+                    'user': request.user,
+                    'action': 'unassign',
+                    'object_type': 'TaskAssignment',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response({'message': 'All tasks unassigned successfully'}, status=status.HTTP_200_OK)
 
         except Objective.DoesNotExist:
+            error_logger.error(
+                f"Objective {objective_id} does not exist",
+                extra={
+                    'user': request.user,
+                    'action': 'unassign',
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response({'error': f'Objective with ID {objective_id} does not exist'}, status=status.HTTP_404_NOT_FOUND)
 
         except User.DoesNotExist:
+            error_logger.error(
+                f"User {user_id} does not exist",
+                extra={
+                    'user': request.user,
+                    'action': 'unassign',
+                    'object_type': 'User',
+                    'view_name': self.__class__.__name__,
+                }
+            )
             return Response({'error': f'User with ID {user_id} does not exist'}, status=status.HTTP_404_NOT_FOUND)
 
         except Exception as e:
+            error_logger.error(
+                f"Unexpected error while unassigning tasks for user {user_id} and objective {objective_id}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'unassign',
+                    'object_type': 'TaskAssignment',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
             return Response({'error': f'Unexpected error: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
