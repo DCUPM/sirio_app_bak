@@ -130,14 +130,18 @@ class ListObjectiveAndTaskView(APIView):
                     user_id = assignment.user.id
                     objective_id = assignment.objective.id if assignment.objective else None
                     assignment_date = assignment.assignment_date
+                    deliver_date = assignment.deliver_date
                     completion_date = assignment.completion_date
+                    rejection_reason = assignment.rejection_reason
 
                     if task_id not in task_assignments_mapping:
                         task_assignments_mapping[task_id] = []
                     task_assignments_mapping[task_id].append({
                         'user_id': user_id,
                         'assignment_date': assignment_date,
+                        'deliver_date': deliver_date,
                         'completion_date': completion_date,
+                        'rejection_reason': rejection_reason,
                         'objective_id': objective_id
                     })
 
@@ -152,7 +156,9 @@ class ListObjectiveAndTaskView(APIView):
                             user_id = user_assignment['user_id']
                             task['users'][user_id] = {
                                 'assignment_date': user_assignment['assignment_date'],
+                                'deliver_date': user_assignment['deliver_date'],
                                 'completion_date': user_assignment['completion_date'],
+                                'rejection_reason': user_assignment['rejection_reason'],
                                 'objective_id': user_assignment['objective_id']
                             }
 

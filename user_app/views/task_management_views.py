@@ -51,6 +51,7 @@ class ListTasksView(ListAPIView):
                 deliver_date = assignment.deliver_date
                 completion_date = assignment.completion_date
                 rejection_reason = assignment.rejection_reason
+
                 if task_id not in task_assignments_mapping:
                     task_assignments_mapping[task_id] = []
                 task_assignments_mapping[task_id].append({
