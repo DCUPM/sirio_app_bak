@@ -29,7 +29,9 @@ class ListObjectiveView(APIView):
             elif user.is_staff:
                 objectives = Objective.objects.all()
             else:
-                objectives = Objective.objects.filter(user=user)
+                objective_ids = TaskAssignment.objects.filter(user=request.user) \
+                    .values_list('task__objective_id', flat=True).distinct()
+                objectives = Objective.objects.filter(id__in=objective_ids)
 
             response_data = []
             for objective in objectives:
@@ -101,7 +103,9 @@ class ListObjectiveAndTaskView(APIView):
                     }
                 )
             else:
-                objectives = Objective.objects.filter(user=user)
+                objective_ids = TaskAssignment.objects.filter(user=request.user) \
+                    .values_list('task__objective_id', flat=True).distinct()
+                objectives = Objective.objects.filter(id__in=objective_ids)
                 info_logger.info(
                     f"User {user.id} requested their own objectives",
                     extra={

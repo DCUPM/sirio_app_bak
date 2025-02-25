@@ -25,8 +25,7 @@ class ListUsersProfileView(RetrieveUpdateAPIView):
 
         # Check if the authenticated user has permission to view all profiles
         if not user.is_staff and not user.is_superuser:
-            # If not, filter the profiles to only include those owned by the user
-            profiles = profiles.filter(user=user)
+            profiles = UserProfile.objects.filter(user=user)
 
         return profiles
 
@@ -77,7 +76,7 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
         # Check if the authenticated user has permission to view all profiles
         if not user.is_staff and not user.is_superuser:
             # If not, filter the users to only include those owned by the user
-            users = users.filter(profile__user=user)
+            users = users.filter(userprofile__user=user)
 
         return users
 

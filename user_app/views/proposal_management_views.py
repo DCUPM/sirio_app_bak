@@ -527,3 +527,5 @@ class DeleteUserProfileProposalView(APIView):
                 }
             )
             return Response({'error': 'Failed to delete UserProfileProposal'}, status=status.HTTP_400_BAD_REQUEST)
+
+
