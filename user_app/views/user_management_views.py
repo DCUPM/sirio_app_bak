@@ -1,5 +1,6 @@
 import traceback
 
+from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework import status
 from rest_framework.generics import RetrieveUpdateAPIView
@@ -11,32 +12,58 @@ from user_app.serializers import *
 from user_app.utils import *
 
 class ListUsersProfileView(RetrieveUpdateAPIView):
-    queryset = UserProfile.objects.all()
-    lookup_field = None
     serializer_class = UserProfileSerializer
     permission_classes = (IsAuthenticated,)
 
-    def get_object(self):
-        # Obtain the authenticated user
+    def get_queryset(self):
+        """Filter profile based on staff status"""
         user = self.request.user
-
-        # Retrieve all user profiles
-        profiles = UserProfile.objects.all()
-
-        # Check if the authenticated user has permission to view all profiles
         if not user.is_staff and not user.is_superuser:
-            profiles = UserProfile.objects.filter(user=user)
+            return get_object_or_404(UserProfile, user=user)
+        return User.objects.all()
 
-        return profiles
+    def get_object(self):
+        """Determine which user profile to retrieve based on staff status and request body."""
+        request_user = self.request.user
+        user_id = getattr(self.request, 'data', {}).get('user_id') if self.request.method in ['PATCH', 'PUT'] else None
+
+        if request_user.is_staff or request_user.is_superuser:
+            if user_id:
+                target_user = get_object_or_404(User, id=user_id)
+
+                # Prevent staff users from modifying another staff/admin profiles
+                if target_user.is_staff and not request_user.is_superuser:
+                    error_message = "You do not have permission to modify another staff user's profile."
+
+                    # Log the unauthorized attempt
+                    error_logger.error(
+                        f"Unauthorized modification attempt: User {request_user.id} tried to modify staff user {target_user.id}'s profile.",
+                        extra={
+                            'user': request_user,
+                            'action': 'update',
+                            'object_type': 'UserProfile',
+                            'view_name': self.__class__.__name__,
+                            'target_user': target_user.id,
+                        }
+                    )
+                    return Response({'error': error_message}, status=status.HTTP_403_FORBIDDEN)
+
+                user = target_user
+            else:
+                user = request_user
+        else:
+            user = request_user  # Normal users can only access their own profile
+
+        return get_object_or_404(UserProfile, user=user)  # Ensure a profile exists
 
     def retrieve(self, request, *args, **kwargs):
         try:
-            profiles = self.get_object()
+            profiles = self.get_queryset()
             serializer = self.get_serializer(profiles, many=True)
 
             # Log successful profile retrieval
             info_logger.info(
-                f"User profiles retrieved successfully by user {request.user.id}",
+                f"User profile retrieved successfully by user {request.user.id}",
                 extra={
                     'user': request.user,
                     'action': 'retrieve',
@@ -48,7 +75,7 @@ class ListUsersProfileView(RetrieveUpdateAPIView):
         except Exception as e:
             # Log error on profile retrieval failure
             error_logger.error(
-                f"Error retrieving user profiles: {str(e)}",
+                f"Error retrieving user profile: {str(e)}",
                 extra={
                     'user': request.user,
                     'action': 'retrieve',
@@ -61,32 +88,56 @@ class ListUsersProfileView(RetrieveUpdateAPIView):
 
 
 class ListUsersAndProfileView(RetrieveUpdateAPIView):
-    queryset = User.objects.all()
-    lookup_field = None
     serializer_class = UserSerializer
     permission_classes = (IsAuthenticated,)
 
-    def get_object(self):
-        # Obtain the authenticated user
+    def get_queryset(self):
+        """Filter users based on staff status"""
         user = self.request.user
-
-        # Retrieve all users
-        users = User.objects.all()
-
-        # Check if the authenticated user has permission to view all profiles
         if not user.is_staff and not user.is_superuser:
-            # If not, filter the users to only include those owned by the user
-            users = users.filter(userprofile__user=user)
+            return User.objects.filter(userprofile__user=user)
+        return User.objects.all()
 
-        return users
+    def get_object(self):
+        """Determine which user to retrieve/update based on staff status and request body"""
+        request_user = self.request.user
+        user_id = getattr(self.request, 'data', {}).get('user_id') if self.request.method in ['PATCH', 'PUT'] else None
+
+        if request_user.is_staff or request_user.is_superuser:
+            # If user_id is provided, retrieve that user; otherwise, use request_user
+            if user_id:
+                target_user = get_object_or_404(User, id=user_id)
+
+                # Ensure only an admin can modify another staff user
+                if target_user.is_staff and not request_user.is_superuser:
+                    error_message = "You do not have permission to modify another staff user."
+
+                    # Log the authorization failure
+                    error_logger.error(
+                        f"Unauthorized modification attempt: User {request_user.id} tried to modify staff user \
+                        {target_user.id}",
+                        extra={
+                            'user': request_user,
+                            'action': 'update',
+                            'object_type': 'User',
+                            'view_name': self.__class__.__name__,
+                            'target_user': target_user.id,
+                        }
+                    )
+                    return Response({'error': error_message}, status=status.HTTP_403_FORBIDDEN)
+                return target_user
+        # Normal users can only access their own profile
+        return request_user
 
     def retrieve(self, request, *args, **kwargs):
+        """Retrieve user profiles based on permission level"""
         try:
-            users = self.get_object()
+            users = self.get_queryset()
             serializer = self.get_serializer(users, many=True)
+
             # Log successful retrieval
             info_logger.info(
-                f"Users and profiles retrieved successfully by user {request.user.id}",
+                f"User profile retrieved successfully by user {request.user.id}",
                 extra={
                     'user': request.user,
                     'action': 'retrieve',
@@ -98,13 +149,13 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
         except Exception as e:
             # Log error on failure
             error_logger.error(
-                f"Error retrieving users and profiles: {str(e)}",
+                f"Error retrieving user profile: {str(e)}",
                 extra={
                     'user': request.user,
                     'action': 'retrieve',
                     'object_type': 'User',
                     'view_name': self.__class__.__name__,
-                    'stack_trace': traceback.format_exc(),  # Include stack trace for debugging
+                    'stack_trace': traceback.format_exc(),
                 }
             )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)

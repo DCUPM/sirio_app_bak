@@ -5,6 +5,7 @@ from user_app.views.task_management_views import *
 from user_app.views.objective_management_views import *
 from user_app.views.proposal_management_views import *
 from user_app.views.media_management_views import *
+from user_app.views.full_management_views import *
 
 # from dj_rest_auth.jwt_auth import get_refresh_view
 # from dj_rest_auth.serializers import UserDetailsSerializer
@@ -69,4 +70,6 @@ urlpatterns = [
          name='user-profile-proposal-update'),
     path('proposals/<int:pk1>/UserProfile/<int:pk2>/delete/', DeleteUserProfileProposalView.as_view(),
          name='user-profile-proposal-delete'),
+    # FullUser, FullObjTsk, FullProcess
+    path('full/full-user/', FullUserCView.as_view(), name='full-user'),
 ]
