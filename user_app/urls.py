@@ -7,6 +7,8 @@ from user_app.views.proposal_management_views import *
 from user_app.views.media_management_views import *
 from user_app.views.full_management_views import *
 
+# from dj_rest_auth.registration.urls
+
 # from dj_rest_auth.jwt_auth import get_refresh_view
 # from dj_rest_auth.serializers import UserDetailsSerializer
 # from dj_rest_auth.registration.views import RegisterView
@@ -26,6 +28,7 @@ urlpatterns = [
     path('list-all/', ListUsersAndProfileView.as_view(), name='user_and_profile_list'),
     path('auth/', include('dj_rest_auth.urls')),
     path('auth/registration/', include('dj_rest_auth.registration.urls')),
+    path('update-profile/<user_id>/', UpdateUserProfileView.as_view(), name='update_profile'),
     path('update-profile-picture/', UpdateProfilePictureView.as_view(), name='update-profile_picture'),
     path('default-profile-images/', RetrieveDefaultProfilePicturesView.as_view(),
          name='default_profile_pictures'),

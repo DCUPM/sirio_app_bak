@@ -1,36 +1,20 @@
-import traceback
+import json
 
-from rest_framework import generics
-from rest_framework import status
-from rest_framework.generics import ListAPIView
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework.views import APIView
-from rest_framework_simplejwt.authentication import JWTAuthentication
-
-from user_app.serializers import *
-from user_app.models import *
-from user_app.utils import *
-
-import traceback
-
-from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
-from rest_framework.test import APIRequestFactory
+from rest_framework.test import APIRequestFactory, force_authenticate
+from django.test.client import RequestFactory
 
 from user_app.models import *
-from user_app.serializers import *
-from user_app.utils import *
 
 from dj_rest_auth.registration.views import RegisterView
-from user_app.views.user_management_views import ListUsersAndProfileView, AssignOverseerView
+from user_app.views.user_management_views import UpdateUserProfileView
 from user_app.views.objective_management_views import AssignObjectiveCView
 from user_app.views.task_management_views import AssignTaskView
+
 
 class FullUserCView(generics.GenericAPIView):
     authentication_classes = [JWTAuthentication]
@@ -44,10 +28,16 @@ class FullUserCView(generics.GenericAPIView):
         if not isinstance(users_data, list):
             return Response({'error': 'Request body must be a list of users'}, status=status.HTTP_400_BAD_REQUEST)
 
-        factory = APIRequestFactory()
+        factory = RequestFactory()
+        api_factory = APIRequestFactory()
         created_users = []
         errors = []
         auth_header = request.headers.get('Authorization')
+
+        register_view = RegisterView().as_view()
+        update_profile_view = UpdateUserProfileView().as_view()
+        assign_objective_view = AssignObjectiveCView().as_view()
+        assign_task_view = AssignTaskView().as_view()
 
         for user_data in users_data:
             username = user_data.get("username")
@@ -59,87 +49,104 @@ class FullUserCView(generics.GenericAPIView):
                 errors.append({'error': 'Username and email are required', 'data': user_data})
                 continue
 
-            # Prepare user registration data
-            user_profile_data = {
+            user_request_data = {
                 "username": username,
                 "email": email,
                 "password1": pwd1,
                 "password2": pwd2
             }
 
-            # Attempt to register user
             try:
-                User.objects.get(Q(username=username) | Q(email=email))
+                user = User.objects.get(Q(username=username) | Q(email=email))
                 is_new_user = False
+                user_id = user.id
+                user_token = None
             except User.DoesNotExist:
-                register_request = factory.post(
-                    'auth/registration/', user_profile_data, format='json'
-                )
+                register_request = factory.post('/token-based-register/',
+                                                json.dumps(user_request_data),
+                                                content_type='application/json')
                 register_request.user = request.user
+
                 if auth_header:
                     register_request.META['HTTP_AUTHORIZATION'] = auth_header
 
-                register_view = RegisterView.as_view()
-                response = register_view(register_request)
+                try:
+                    response = register_view(register_request)
+
+                    if response.status_code not in [200, 201]:
+                        errors.append({'error': str(getattr(response, 'data', '')), 'data': user_data})
+                        continue
+
+                    is_new_user = True
+                    user_id = getattr(response, 'data', {}).get('pk')
+                    user_token = getattr(response, 'data', {}).get('access')
+
+                except AttributeError as e:
+                    if "'Request' object has no attribute 'session'" in str(e):
+                        # ✅ User is still created, so proceed as if they exist
+                        try:
+                            user = User.objects.get(Q(username=username) | Q(email=email))
+                            is_new_user = True
+                            user_id = user.id
+                            user_token = None  # Token might not be available
+                        except User.DoesNotExist:
+                            errors.append(
+                                {'error': 'User creation succeeded but ID retrieval failed', 'data': user_data})
+                            continue
+                    else:
+                        raise  # Unexpected AttributeError, re-raise it
+
+            if is_new_user:
+                profile_patch_data = {
+                    "email": email,
+                    "first_name": user_data.get("first_name", ""),
+                    "last_name": user_data.get("last_name", ""),
+                    "profile": user_data.get("profile", {})
+                }
+
+                update_request = api_factory.patch(f'/update-profile/{user_id}/', profile_patch_data, format='json')
+                force_authenticate(update_request, user=request.user)
+
+                if user_token:
+                    update_request.META['HTTP_AUTHORIZATION'] = f"Bearer {user_token}"
+
+                response = update_profile_view(update_request, user_id=user_id)
 
                 if response.status_code not in [200, 201]:
                     errors.append({'error': str(getattr(response, 'data', '')), 'data': user_data})
-                    continue  # Skip profile update if registration fails
+                    continue
 
-                is_new_user = True
-
-            # Patch profile data
-            profile_patch_data = {
-                "email": email,
-                "first_name": user_data.get("first_name", ""),
-                "last_name": user_data.get("last_name", ""),
-                "profile": user_data.get("profile", {})
-            }
-
-            update_request = factory.patch(
-                'auth/user/', profile_patch_data, format='json'
-            )
-            update_request.user = request.user
-            if auth_header:
-                update_request.META['HTTP_AUTHORIZATION'] = auth_header
-
-            update_view = ListUsersAndProfileView.as_view()
-            response = update_view(update_request)
-
-            if response.status_code not in [200, 201]:
-                errors.append({'error': str(getattr(response, 'data', '')), 'data': user_data})
-                continue  # Skip assignments if profile update fails
-
-            user_id = getattr(response, 'data', None).get('pk')
             created_users.append({'user_id': user_id, 'username': username, 'new': is_new_user})
 
-            # Assign objectives
+            # ✅ Assign Objectives
             for obj in user_data.get('objectives', []):
-                obj_request = factory.post('assign-objective/', {
+                obj_request = api_factory.post('/assign-objective/', {
                     'objective_id': obj,
                     'user_id': user_id
                 }, format='json')
-                obj_request.user = request.user
+                obj_request.user = request.user # force_authenticate(obj_request, user=request.user)
+
                 if auth_header:
                     obj_request.META['HTTP_AUTHORIZATION'] = auth_header
 
-                obj_view = AssignObjectiveCView.as_view()
-                obj_response = obj_view(obj_request)
+                obj_response = assign_objective_view(obj_request)
+
                 if obj_response.status_code != 200:
                     errors.append({'error': str(getattr(obj_response, 'data', '')), 'objective_id': obj})
 
-            # Assign tasks
+            # ✅ Assign Tasks
             for task in user_data.get('tasks', []):
-                task_request = factory.post('assign-task/', {
+                task_request = api_factory.post('/assign-task/', {
                     'task_id': task,
                     'user_id': user_id
                 }, format='json')
-                task_request.user = request.user
+                task_request.user = request.user # force_authenticate(task_request, user=request.user)
+
                 if auth_header:
                     task_request.META['HTTP_AUTHORIZATION'] = auth_header
 
-                task_view = AssignTaskView.as_view()
-                task_response = task_view(task_request)
+                task_response = assign_task_view(task_request)
+
                 if task_response.status_code != 200:
                     errors.append({'error': str(getattr(task_response, 'data', '')), 'task_id': task})
 

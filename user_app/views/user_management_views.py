@@ -1,9 +1,13 @@
 import traceback
 
+from dj_rest_auth.registration.views import RegisterView
+from dj_rest_auth.app_settings import api_settings
+from django.contrib.auth.models import update_last_login
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework import status
 from rest_framework.generics import RetrieveUpdateAPIView
+from rest_framework.exceptions import ValidationError, PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.authentication import JWTAuthentication
@@ -121,7 +125,7 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
                             'action': 'update',
                             'object_type': 'User',
                             'view_name': self.__class__.__name__,
-                            'target_user': target_user.id,
+                            'stack_trace': traceback.format_exc(),
                         }
                     )
                     return Response({'error': error_message}, status=status.HTTP_403_FORBIDDEN)
@@ -159,6 +163,114 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
                 }
             )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class UpdateUserProfileView(generics.UpdateAPIView):
+    """Allows staff users to update normal user profiles & admin users to update all profiles."""
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    queryset = UserProfile.objects.all()
+    serializer_class = UserProfileSerializer
+
+    def get_object(self):
+        """Retrieve the UserProfile based on user_id while enforcing permissions."""
+        request_user = self.request.user
+        user_id = self.kwargs.get("user_id")  # Extract user_id from URL
+
+        if not user_id:
+            error_logger.error(
+                f"Missing user_id: User {request_user.id} attempted to update a profile without specifying user_id.",
+                extra={
+                    'user': request_user,
+                    'action': 'update',
+                    'object_type': 'UserProfile',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
+            raise ValidationError({"error": "User ID is required."})
+
+        # Retrieve the target UserProfile
+        target_profile = get_object_or_404(UserProfile, user_id=user_id)
+        target_user = target_profile.user  # Related User instance
+
+        # Ensure only staff or admin users can update profiles
+        if not request_user.is_staff:
+            error_logger.error(
+                f"Unauthorized attempt: Normal user {request_user.id} tried to modify a profile.",
+                extra={
+                    'user': request_user,
+                    'action': 'update',
+                    'object_type': 'UserProfile',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
+            raise PermissionDenied("Only staff or admin users can update profiles.")
+
+        # Staff users can only update normal users' profiles
+        if request_user.is_staff and not request_user.is_superuser:
+            if target_user.is_staff:
+                error_logger.error(
+                    f"Unauthorized attempt: Staff user {request_user.id} tried to modify another staff profile.",
+                    extra={
+                        'user': request_user,
+                        'action': 'update',
+                        'object_type': 'UserProfile',
+                        'view_name': self.__class__.__name__,
+                        'stack_trace': traceback.format_exc(),
+                    }
+                )
+                raise PermissionDenied("You do not have permission to modify another staff user.")
+
+        return target_profile  # Return UserProfile instance
+
+    def update(self, request, *args, **kwargs):
+        """Handles updating the user profile while logging success and failures."""
+        try:
+            target_profile = self.get_object()
+            serializer = self.get_serializer(target_profile, data=request.data, partial=True)
+
+            if serializer.is_valid():
+                serializer.save()
+
+                info_logger.info(
+                    f"UserProfile updated successfully by user {request.user.id}, Target User ID: {target_profile.user.id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'update',
+                        'object_type': 'UserProfile',
+                        'object_id': target_profile.user.id,
+                        'view_name': self.__class__.__name__,
+                    }
+                )
+                return Response(serializer.data, status=status.HTTP_200_OK)
+
+            error_logger.error(
+                f"UserProfile update failed: Validation error for user {request.user.id}, Target User ID: {target_profile.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'update',
+                    'object_type': 'UserProfile',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        except Exception as e:
+            error_logger.error(
+                f"Error updating UserProfile: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'update',
+                    'object_type': 'UserProfile',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
+            return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class AssignOverseerView(generics.GenericAPIView):
