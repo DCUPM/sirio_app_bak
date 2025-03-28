@@ -1,4 +1,5 @@
 import json
+import traceback
 
 from rest_framework import generics
 from rest_framework import status
@@ -9,11 +10,13 @@ from rest_framework.test import APIRequestFactory, force_authenticate
 from django.test.client import RequestFactory
 
 from user_app.models import *
+from user_app.utils import *
 
 from dj_rest_auth.registration.views import RegisterView
 from user_app.views.user_management_views import UpdateUserProfileView
-from user_app.views.objective_management_views import AssignObjectiveCView
-from user_app.views.task_management_views import AssignTaskView
+from user_app.views.objective_management_views import AssignObjectiveCView,CreateObjectiveView
+from user_app.views.task_management_views import AssignTaskView, CreateNormalTaskView, CreatePunctualTaskView, \
+                                                 CreateEventView
 
 
 class FullUserCView(generics.GenericAPIView):
@@ -154,3 +157,91 @@ class FullUserCView(generics.GenericAPIView):
             'created_users': created_users,
             'errors': errors
         }, status=status.HTTP_207_MULTI_STATUS)
+
+
+class FullObjectiveAndTaskCView(generics.CreateAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def create(self, request, *args, **kwargs):
+        try:
+            if not request.user.is_staff:
+                info_logger.info(
+                    f"Unauthorized full objective and task creation attempt by user {request.user.id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'create',
+                        'object_type': 'FullObjectiveAndTask',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
+                return Response({'error': 'Only staff users can create objectives and tasks'},
+                                status=status.HTTP_403_FORBIDDEN)
+
+            auth_header = request.headers.get('Authorization')
+            factory = APIRequestFactory()
+            created_objectives = []
+            created_tasks = []
+
+            task_views = {
+                'normal': CreateNormalTaskView.as_view(),
+                'punctual': CreatePunctualTaskView.as_view(),
+                'event': CreateEventView.as_view()
+            }
+
+            # Process objectives and their tasks
+            for objective_data in request.data.get('objectives', []):
+                tasks_data = objective_data.pop('tasks', [])
+                objective_request = factory.post(request.path, objective_data, format='json')
+                objective_request.user = request.user
+                if auth_header:
+                    objective_request.META['HTTP_AUTHORIZATION'] = auth_header
+                response = CreateObjectiveView.as_view()(objective_request)
+                if response.status_code != status.HTTP_201_CREATED:
+                    raise Exception(getattr(response, 'data', {}))
+                objective = getattr(response, 'data', {})
+                created_objectives.append(objective)
+
+                # Create tasks for the objective
+                for task_data in tasks_data:
+                    task_type = task_data.pop('task_type', None)
+                    task_data['objective_id'] = objective['id']
+                    if task_type in task_views:
+                        task_request = factory.post(request.path, task_data, format='json')
+                        task_request.user = request.user
+                        if auth_header:
+                            task_request.META['HTTP_AUTHORIZATION'] = auth_header
+                        response = task_views[task_type](task_request)
+                        if response.status_code != status.HTTP_201_CREATED:
+                            raise Exception(getattr(response, 'data', {}))
+                        created_tasks.append(getattr(response, 'data', {}))
+
+            # Process standalone tasks that are not linked to any objective
+            for task_data in request.data.get('tasks', []):
+                task_type = task_data.pop('task_type', None)
+                if task_type in task_views:
+                    task_request = factory.post(request.path, task_data, format='json')
+                    task_request.user = request.user
+                    if auth_header:
+                        task_request.META['HTTP_AUTHORIZATION'] = auth_header
+                    response = task_views[task_type](task_request)
+                    if response.status_code != status.HTTP_201_CREATED:
+                        raise Exception(getattr(response, 'data', {}))
+                    created_tasks.append(getattr(response, 'data', {}))
+
+            return Response({
+                'objectives': created_objectives,
+                'tasks': created_tasks
+            }, status=status.HTTP_201_CREATED)
+        except Exception as e:
+            error_logger.error(
+                f"Error creating objectives and tasks: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'create',
+                    'object_type': 'FullObjectiveAndTask',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)

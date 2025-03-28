@@ -75,4 +75,5 @@ urlpatterns = [
          name='user-profile-proposal-delete'),
     # FullUser, FullObjTsk, FullProcess
     path('full/full-user/', FullUserCView.as_view(), name='full-user'),
+    path('full/full-obj-tsk/', FullObjectiveAndTaskCView.as_view(), name='full-obj-tsk'),
 ]
