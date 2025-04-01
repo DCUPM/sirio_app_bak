@@ -25,7 +25,7 @@ urlpatterns = [
     # path("token/refresh/", get_refresh_view().as_view(), name="token_refresh"),
     # User urls
     path('list-profiles/', ListUsersProfileView.as_view(), name='profile_list'),
-    path('list-all/', ListUsersAndProfileView.as_view(), name='user_and_profile_list'),
+    path('list-all/<tipo>/', ListUsersAndProfileView.as_view(), name='user_and_profile_list'),
     path('auth/', include('dj_rest_auth.urls')),
     path('auth/registration/', include('dj_rest_auth.registration.urls')),
     path('update-profile/<user_id>/', UpdateUserProfileView.as_view(), name='update_profile'),

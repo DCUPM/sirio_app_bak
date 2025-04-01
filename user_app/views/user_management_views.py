@@ -95,16 +95,19 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
     def get_queryset(self):
         """Filter users based on staff status"""
         user = self.request.user
-        tipo = getattr(self.request, 'data', {}).get('tipo')
+        # tipo = getattr(self.request, 'data', {}).get('tipo')
+        tipo = self.kwargs.get('tipo')
         if not user.is_staff and not user.is_superuser:
             return User.objects.filter(userprofile__user=user)
 
         if tipo is not None:
             try:
                 tipo = int(tipo)  # Ensure tipo is an integer
-                return User.objects.filter(userprofile__tipo=tipo)
+                if tipo in [0, 1]:
+                    return User.objects.filter(userprofile__tipo=tipo)
             except ValueError:
-                return None
+                pass
+
         return User.objects.all()
 
     def get_object(self):
