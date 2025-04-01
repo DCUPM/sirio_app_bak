@@ -14,7 +14,7 @@ from user_app.utils import *
 
 from dj_rest_auth.registration.views import RegisterView
 from user_app.views.user_management_views import UpdateUserProfileView
-from user_app.views.objective_management_views import AssignObjectiveCView,CreateObjectiveView
+from user_app.views.objective_management_views import AssignObjectiveCView, CreateObjectiveView, AddTaskToObjectiveView
 from user_app.views.task_management_views import AssignTaskView, CreateNormalTaskView, CreatePunctualTaskView, \
                                                  CreateEventView
 
@@ -205,7 +205,7 @@ class FullObjectiveAndTaskCView(generics.CreateAPIView):
                 # Create tasks for the objective
                 for task_data in tasks_data:
                     task_type = task_data.pop('task_type', None)
-                    task_data['objective_id'] = objective['id']
+                    task_data['objective'] = objective['id']
                     if task_type in task_views:
                         task_request = factory.post(request.path, task_data, format='json')
                         task_request.user = request.user
@@ -214,7 +214,8 @@ class FullObjectiveAndTaskCView(generics.CreateAPIView):
                         response = task_views[task_type](task_request)
                         if response.status_code != status.HTTP_201_CREATED:
                             raise Exception(getattr(response, 'data', {}))
-                        created_tasks.append(getattr(response, 'data', {}))
+                        task = getattr(response, 'data', {})
+                        created_tasks.append(task)
 
             # Process standalone tasks that are not linked to any objective
             for task_data in request.data.get('tasks', []):
