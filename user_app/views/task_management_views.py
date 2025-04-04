@@ -104,8 +104,38 @@ class ListTasksView(ListAPIView):
                 }
             )
             return Response(response_data, status=status.HTTP_200_OK)
+
+        except TypeError as e:
+            error_message = f"user_id value is not filled"
+            error_logger.error(
+                f"Error listing tasks: {str(error_message)}. Inner error: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'list',
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),  # Include stack trace for debugging
+                }
+            )
+            return Response(
+                {'error': str(error_message)}, status=status.HTTP_400_BAD_REQUEST
+            )
+        except ValueError as e:
+            error_message = f"user_id is not an interger"
+            error_logger.error(
+                f"Error listing tasks: {str(error_message)}. Inner error: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'list',
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),  # Include stack trace for debugging
+                }
+            )
+            return Response(
+                {'error': str(error_message)}, status=status.HTTP_400_BAD_REQUEST
+            )
         except Exception as e:
-            # Log error on task listing failure
             error_logger.error(
                 f"Error listing tasks: {str(e)}",
                 extra={
@@ -118,6 +148,34 @@ class ListTasksView(ListAPIView):
             )
             return Response(
                 {'error': str(e)}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+
+class FilterListTasksView(ListTasksView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        user_id = None
+
+        if not user.is_staff:
+            return Task.objects.filter(
+                assignments__user=user
+            ).exclude(
+                estado=Task.Estado.INACTIVO
+            )
+
+        user_id = self.kwargs.get('user')
+
+        if user_id is None:
+            raise TypeError()
+        else:
+            user_id = int(user_id) if int(user_id) in [0, 1] else None
+            return Task.objects.filter(
+                assignments__user__id=user_id
+            ).exclude(
+                estado=Task.Estado.INACTIVO
             )
 
 
