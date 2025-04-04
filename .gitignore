@@ -33,6 +33,7 @@ media/images/user_images/*.*
 .idea/**/dbnavigator.xml
 .idea/dataSources.xml
 ABvX/local_settings.py
+user_app/migrations/*
 
 # Gradle
 .idea/**/gradle.xml
