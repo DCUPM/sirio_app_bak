@@ -149,6 +149,37 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
                 }
             )
             return Response(serializer.data)
+
+        except TypeError as e:
+            error_message = f"tipo value is not filled"
+            error_logger.error(
+                f"Error listing tasks: {str(error_message)}. Inner error: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'list',
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),  # Include stack trace for debugging
+                }
+            )
+            return Response(
+                {'error': str(error_message)}, status=status.HTTP_400_BAD_REQUEST
+            )
+        except ValueError as e:
+            error_message = f"tipo is not an interger"
+            error_logger.error(
+                f"Error listing tasks: {str(error_message)}. Inner error: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'list',
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),  # Include stack trace for debugging
+                }
+            )
+            return Response(
+                {'error': str(error_message)}, status=status.HTTP_400_BAD_REQUEST
+            )
         except Exception as e:
             # Log error on failure
             error_logger.error(
@@ -171,20 +202,17 @@ class FilterUsersAndProfileView(ListUsersAndProfileView):
     def get_queryset(self):
         """Filter users based on staff status"""
         user = self.request.user
-        tipo = None
 
         if not user.is_staff and not user.is_superuser:
             return User.objects.filter(userprofile__user=user)
 
-        try:
-            tipo = int(self.kwargs.get('tipo')) if int(self.kwargs.get('tipo')) in [0, 1] else None
-        except ValueError:
-            User.objects.none()
+        tipo = self.kwargs.get('tipo')
 
-        if tipo is not None:
+        if tipo is None:
+            raise TypeError
+        else:
+            tipo = int(tipo) if int(tipo) in [0, 1] else None
             return User.objects.filter(userprofile__tipo=tipo)
-
-        return User.objects.all()
 
 
 class UpdateUserProfileView(generics.UpdateAPIView):

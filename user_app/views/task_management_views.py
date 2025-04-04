@@ -157,7 +157,6 @@ class FilterListTasksView(ListTasksView):
 
     def get_queryset(self):
         user = self.request.user
-        user_id = None
 
         if not user.is_staff:
             return Task.objects.filter(
