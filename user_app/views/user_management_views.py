@@ -95,18 +95,9 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
     def get_queryset(self):
         """Filter users based on staff status"""
         user = self.request.user
-        # tipo = getattr(self.request, 'data', {}).get('tipo')
-        tipo = self.kwargs.get('tipo')
+
         if not user.is_staff and not user.is_superuser:
             return User.objects.filter(userprofile__user=user)
-
-        if tipo is not None:
-            try:
-                tipo = int(tipo)  # Ensure tipo is an integer
-                if tipo in [0, 1]:
-                    return User.objects.filter(userprofile__tipo=tipo)
-            except ValueError:
-                pass
 
         return User.objects.all()
 
@@ -171,6 +162,29 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
                 }
             )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class FilterUsersAndProfileView(ListUsersAndProfileView):
+    serializer_class = UserSerializer
+    permission_classes = (IsAuthenticated,)
+
+    def get_queryset(self):
+        """Filter users based on staff status"""
+        user = self.request.user
+        tipo = None
+
+        if not user.is_staff and not user.is_superuser:
+            return User.objects.filter(userprofile__user=user)
+
+        try:
+            tipo = int(self.kwargs.get('tipo')) if int(self.kwargs.get('tipo')) in [0, 1] else None
+        except ValueError:
+            User.objects.none()
+
+        if tipo is not None:
+            return User.objects.filter(userprofile__tipo=tipo)
+
+        return User.objects.all()
 
 
 class UpdateUserProfileView(generics.UpdateAPIView):
