@@ -14,9 +14,10 @@ from user_app.utils import *
 
 from dj_rest_auth.registration.views import RegisterView
 from user_app.views.user_management_views import UpdateUserProfileView
-from user_app.views.objective_management_views import AssignObjectiveCView, CreateObjectiveView, AddTaskToObjectiveView
+from user_app.views.objective_management_views import AssignObjectiveCView, CreateObjectiveView, UpdateObjectiveView
 from user_app.views.task_management_views import AssignTaskView, CreateNormalTaskView, CreatePunctualTaskView, \
-                                                 CreateEventView
+                                                 CreateEventView, UpdateNormalTaskView, UpdatePunctualTaskView, \
+                                                 UpdateEventView
 
 
 class FullUserCView(generics.GenericAPIView):
@@ -181,58 +182,91 @@ class FullObjectiveAndTaskCView(generics.CreateAPIView):
             auth_header = request.headers.get('Authorization')
             factory = APIRequestFactory()
             created_objectives = []
+            updated_objectives = []
             created_tasks = []
+            updated_tasks = []
 
             task_views = {
-                'normal': CreateNormalTaskView.as_view(),
-                'punctual': CreatePunctualTaskView.as_view(),
-                'event': CreateEventView.as_view()
+                'normal': (CreateNormalTaskView.as_view(), UpdateNormalTaskView.as_view()),
+                'punctual': (CreatePunctualTaskView.as_view(), UpdatePunctualTaskView.as_view()),
+                'event': (CreateEventView.as_view(), UpdateEventView.as_view())
             }
 
             # Process objectives and their tasks
             for objective_data in request.data.get('objectives', []):
                 tasks_data = objective_data.pop('tasks', [])
-                objective_request = factory.post(request.path, objective_data, format='json')
-                objective_request.user = request.user
-                if auth_header:
-                    objective_request.META['HTTP_AUTHORIZATION'] = auth_header
-                response = CreateObjectiveView.as_view()(objective_request)
-                if response.status_code != status.HTTP_201_CREATED:
-                    raise Exception(getattr(response, 'data', {}))
-                objective = getattr(response, 'data', {})
-                created_objectives.append(objective)
+                objective_id = objective_data.pop('objective_id', None)
 
-                # Create tasks for the objective
+                if objective_id:
+                    # Update existing objective
+                    objective_request = factory.put(request.path, objective_data, format='json')
+                    objective_request.user = request.user
+                    if auth_header:
+                        objective_request.META['HTTP_AUTHORIZATION'] = auth_header
+                    response = UpdateObjectiveView.as_view()(objective_request, pk=objective_id)
+                else:
+                    # Create new objective
+                    objective_request = factory.post(request.path, objective_data, format='json')
+                    objective_request.user = request.user
+                    if auth_header:
+                        objective_request.META['HTTP_AUTHORIZATION'] = auth_header
+                    response = CreateObjectiveView.as_view()(objective_request)
+
+                if response.status_code not in [status.HTTP_200_OK, status.HTTP_201_CREATED]:
+                    raise Exception(getattr(response, 'data', {}))
+
+                objective = getattr(response, 'data', {})
+                if response.status_code is status.HTTP_201_CREATED:
+                    created_objectives.append(objective)
+                else:
+                    updated_objectives.append(objective)
+
+                # Create/Update tasks for the objective
                 for task_data in tasks_data:
                     task_type = task_data.pop('task_type', None)
+                    task_id = task_data.pop('id', None)
                     task_data['objective'] = objective['id']
                     if task_type in task_views:
-                        task_request = factory.post(request.path, task_data, format='json')
+                        task_view = task_views[task_type][1] if task_id else task_views[task_type][0]
+                        task_request = factory.put(request.path, task_data, format='json') if task_id else (
+                                       factory.post(request.path, task_data, format='json'))
                         task_request.user = request.user
                         if auth_header:
                             task_request.META['HTTP_AUTHORIZATION'] = auth_header
-                        response = task_views[task_type](task_request)
-                        if response.status_code != status.HTTP_201_CREATED:
+                        response = task_view(task_request, pk=task_id) if task_id else task_view(task_request)
+                        if response.status_code not in [status.HTTP_200_OK, status.HTTP_201_CREATED]:
                             raise Exception(getattr(response, 'data', {}))
                         task = getattr(response, 'data', {})
-                        created_tasks.append(task)
+                        if response.status_code is status.HTTP_201_CREATED:
+                            created_tasks.append(task)
+                        else:
+                            updated_tasks.append(task)
 
             # Process standalone tasks that are not linked to any objective
             for task_data in request.data.get('tasks', []):
                 task_type = task_data.pop('task_type', None)
+                task_id = task_data.pop('task_id', None)
                 if task_type in task_views:
-                    task_request = factory.post(request.path, task_data, format='json')
+                    task_view = task_views[task_type][1] if task_id else task_views[task_type][0]
+                    task_request = factory.put(request.path, task_data, format='json') if task_id else (
+                                   factory.post(request.path, task_data, format='json'))
                     task_request.user = request.user
                     if auth_header:
                         task_request.META['HTTP_AUTHORIZATION'] = auth_header
-                    response = task_views[task_type](task_request)
-                    if response.status_code != status.HTTP_201_CREATED:
+                    response = task_view(task_request, pk=task_id) if task_id else task_view(task_request)
+                    if response.status_code not in [status.HTTP_200_OK, status.HTTP_201_CREATED]:
                         raise Exception(getattr(response, 'data', {}))
-                    created_tasks.append(getattr(response, 'data', {}))
+                    task = getattr(response, 'data', {})
+                    if response.status_code is status.HTTP_201_CREATED:
+                        created_tasks.append(task)
+                    else:
+                        updated_tasks.append(task)
 
             return Response({
-                'objectives': created_objectives,
-                'tasks': created_tasks
+                'created_objectives': created_objectives,
+                'updated_objectives': updated_objectives,
+                'created_tasks': created_tasks,
+                'updated_tasks': updated_tasks
             }, status=status.HTTP_201_CREATED)
         except Exception as e:
             error_logger.error(
