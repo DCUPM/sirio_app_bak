@@ -60,6 +60,13 @@ class ListUsersProfileView(RetrieveUpdateAPIView):
     def retrieve(self, request, *args, **kwargs):
         try:
             profiles = self.get_queryset()
+
+            tipo = request.query_params.get('tipo', None)
+
+            if tipo is not None:
+                tipo = int(tipo) if int(tipo) in [0, 1] else None
+                profiles = profiles.filter(userprofile__tipo=tipo)
+
             serializer = self.get_serializer(profiles, many=True)
 
             # Log successful profile retrieval
@@ -136,6 +143,13 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
         """Retrieve user profiles based on permission level"""
         try:
             users = self.get_queryset()
+
+            tipo = request.query_params.get('tipo', None)
+
+            if tipo is not None:
+                tipo = int(tipo) if int(tipo) in [0, 1] else None
+                users = users.filter(userprofile__tipo=tipo)
+
             serializer = self.get_serializer(users, many=True)
 
             # Log successful retrieval
@@ -193,26 +207,6 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
                 }
             )
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-
-class FilterUsersAndProfileView(ListUsersAndProfileView):
-    serializer_class = UserSerializer
-    permission_classes = (IsAuthenticated,)
-
-    def get_queryset(self):
-        """Filter users based on staff status"""
-        user = self.request.user
-
-        if not user.is_staff and not user.is_superuser:
-            return User.objects.filter(userprofile__user=user)
-
-        tipo = self.kwargs.get('tipo')
-
-        if tipo is None:
-            raise TypeError
-        else:
-            tipo = int(tipo) if int(tipo) in [0, 1] else None
-            return User.objects.filter(userprofile__tipo=tipo)
 
 
 class UpdateUserProfileView(generics.UpdateAPIView):
