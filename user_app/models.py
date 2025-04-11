@@ -128,7 +128,6 @@ class Objective(models.Model):
 class Task(models.Model):
     cabecera = models.CharField(max_length=50, null=True, blank=True)
     cuerpo = models.CharField(max_length=50, null=True, blank=True)
-    fecha = models.DateField()
     puntos = models.IntegerField(default=0)  # added points attribute
     users = models.ManyToManyField(User, through='TaskAssignment')
     objects = models.Manager()
@@ -136,8 +135,6 @@ class Task(models.Model):
     class Estado(models.IntegerChoices):
         INACTIVO = 0, _('Inactivo')
         ACTIVO = 1, _('Activo')
-        EN_PROCESO = 2, _('En Proceso')
-        COMPLETADO = 3, _('Completado')
 
     estado = models.IntegerField(default=Estado.INACTIVO, choices=Estado)
 
@@ -168,32 +165,34 @@ class NormalTask(Task):
 
 
 class PunctualTask(Task):
+    fecha_inicio = models.DateField()
     fecha_fin = models.DateField()
     ubicacion = models.CharField(max_length=50, null=True, blank=True)
     objects = models.Manager()
 
     def __str__(self):
-        return f'{self.cabecera} - {self.fecha}'
+        return f'{self.cabecera} - {self.fecha_inicio}'
 
 
 class Event(Task):
+    fecha_inicio = models.DateField()
     fecha_fin = models.DateField()  # end date for events
     limite_integrantes = models.SmallIntegerField(null=True, default=1)  # limit of participants
     ubicacion = models.CharField(max_length=50, null=True, blank=True)  # location for events
     objects = models.Manager()
 
-    class Estado(models.IntegerChoices):  # Overwrite of the options for estado
-        INACTIVO = 0, _('Inactivo')
-        EN_PREPARACION = 1, _('En Preparacion')
-        ACTIVO = 2, _('Activo')
-        EN_PROCESO = 3, _('En Proceso')
-        COMPLETADO = 4, _('Completado')
+    # class Estado(models.IntegerChoices):  # Overwrite of the options for estado
+    #     INACTIVO = 0, _('Inactivo')
+    #     EN_PREPARACION = 1, _('En Preparacion')
+    #     ACTIVO = 2, _('Activo')
+    #     EN_PROCESO = 3, _('En Proceso')
+    #     COMPLETADO = 4, _('Completado')
 
     def duration(self):
-        return self.fecha_fin - self.fecha
+        return self.fecha_fin - self.fecha_inicio
 
     def __str__(self):
-        return f'{self.cabecera} - {self.fecha} - {self.fecha_fin}'
+        return f'{self.cabecera} - {self.fecha_inicio} - {self.fecha_fin}'
 
 
 class TaskAssignment(models.Model):

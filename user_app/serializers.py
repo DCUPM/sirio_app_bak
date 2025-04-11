@@ -46,7 +46,7 @@ class TaskSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Task
-        fields = ['id', 'objective', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users',
+        fields = ['id', 'objective', 'cabecera', 'cuerpo', 'puntos', 'estado', 'users',
                   'creation_date', 'creation_user', 'modification_date', 'modification_user']
 
     def create(self, validated_data):
@@ -79,21 +79,21 @@ class TaskSerializer(serializers.ModelSerializer):
 class NormalTaskSerializer(TaskSerializer):
     class Meta:
         model = NormalTask
-        fields = ['id', 'objective', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users', 'periodicidad',
+        fields = ['id', 'objective', 'cabecera', 'cuerpo', 'puntos', 'estado', 'users', 'periodicidad',
                   'creation_date', 'creation_user', 'modification_date', 'modification_user']
 
 
 class PunctualTaskSerializer(TaskSerializer):
     class Meta:
         model = PunctualTask
-        fields = ['id', 'objective', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users', 'fecha_fin',
+        fields = ['id', 'objective', 'cabecera', 'cuerpo', 'fecha_inicio', 'puntos', 'estado', 'users', 'fecha_fin',
                   'ubicacion', 'creation_date', 'creation_user', 'modification_date', 'modification_user']
 
 
 class EventSerializer(TaskSerializer):
     class Meta:
         model = Event
-        fields = ['id', 'objective', 'cabecera', 'cuerpo', 'fecha', 'puntos', 'estado', 'users', 'fecha_fin',
+        fields = ['id', 'objective', 'cabecera', 'cuerpo', 'fecha_inicio', 'puntos', 'estado', 'users', 'fecha_fin',
                   'limite_integrantes', 'ubicacion', 'creation_date', 'creation_user', 'modification_date',
                   'modification_user']
 
