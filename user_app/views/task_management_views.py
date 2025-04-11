@@ -18,27 +18,20 @@ class ListTasksView(ListAPIView):
 
     def get_queryset(self):
         user = self.request.user
+        tasks = Task.objects.all().exclude(estado=Task.Estado.INACTIVO)
 
         if not user.is_staff:
-            return Task.objects.filter(
-                assignments__user=user
-            ).exclude(
-                estado=Task.Estado.INACTIVO
-            )
+            return tasks.filter(assignments__user=user)
 
-        user_id = self.request.GET.get('user')
-        if user_id and str(user_id).isdigit():
-            return Task.objects.filter(
-                assignments__user__id=user_id
-            ).exclude(
-                estado=Task.Estado.INACTIVO
-            )
-
-        return Task.objects.all().exclude(estado=Task.Estado.INACTIVO)
+        return tasks
 
     def list(self, request, *args, **kwargs):
         try:
             queryset = self.filter_queryset(self.get_queryset())
+            user_id = request.query_params.get('user_id', None)
+
+            if user_id is not None:
+                queryset = queryset.filter(assignments__user__id=user_id)
 
             # Fetch all TaskAssignments for the tasks in the queryset
             task_assignments = TaskAssignment.objects.filter(task__in=queryset)
@@ -148,33 +141,6 @@ class ListTasksView(ListAPIView):
             )
             return Response(
                 {'error': str(e)}, status=status.HTTP_400_BAD_REQUEST
-            )
-
-
-class FilterListTasksView(ListTasksView):
-    authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
-
-    def get_queryset(self):
-        user = self.request.user
-
-        if not user.is_staff:
-            return Task.objects.filter(
-                assignments__user=user
-            ).exclude(
-                estado=Task.Estado.INACTIVO
-            )
-
-        user_id = self.kwargs.get('user')
-
-        if user_id is None:
-            raise TypeError()
-        else:
-            user_id = int(user_id) if int(user_id) in [0, 1] else None
-            return Task.objects.filter(
-                assignments__user__id=user_id
-            ).exclude(
-                estado=Task.Estado.INACTIVO
             )
 
 

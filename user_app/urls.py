@@ -36,7 +36,6 @@ urlpatterns = [
     path('unassign-overseer/', UnassignOverseerView.as_view(), name='unassign_overseer'),
     # Tasks urls
     path('tasks/list-tasks-events/', ListTasksView.as_view(), name='task-event-list'),
-    path('tasks/list-tasks-events/<user>/', FilterListTasksView.as_view(), name='filter-task-event-list'),
     path('tasks/normal/create/', CreateNormalTaskView.as_view(), name='create-normal-task'),
     path('tasks/punctual/create/', CreatePunctualTaskView.as_view(), name='create-punctual-task'),
     path('tasks/event/create/', CreateEventView.as_view(), name='create-event'),
