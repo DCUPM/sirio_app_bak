@@ -29,21 +29,17 @@ class ListObjectiveView(APIView):
                 objective_ids = TaskAssignment.objects.filter(user=request.user) \
                     .values_list('task__objective_id', flat=True).distinct()
                 objectives = Objective.objects.filter(id__in=objective_ids)
-            elif user_id and objective_id:
-                user = get_object_or_404(User, id=user_id)
-                objective_ids = TaskAssignment.objects.filter(user=user) \
-                    .values_list('task__objective_id', flat=True).distinct()
-                objectives = Objective.objects.filter(id__in=objective_ids, id=objective_id)
-            elif user_id:
-                user = get_object_or_404(User, id=user_id)
-                objective_ids = TaskAssignment.objects.filter(user=user) \
-                    .values_list('task__objective_id', flat=True).distinct()
-                objectives = Objective.objects.filter(id__in=objective_ids)
-            elif objective_id:
-                objectives = Objective.objects.filter(id=objective_id)
             else:
                 objectives = Objective.objects.all()
 
+            if user_id:
+                user = get_object_or_404(User, id=user_id)
+                objective_ids = TaskAssignment.objects.filter(user=user) \
+                    .values_list('task__objective_id', flat=True).distinct()
+                objectives = objectives.filter(id__in=objective_ids)
+
+            if objective_id:
+                objectives = objectives.filter(id=objective_id)
 
             response_data = []
             for objective in objectives:
@@ -105,56 +101,17 @@ class ListObjectiveAndTaskView(APIView):
                         'view_name': self.__class__.__name__,
                     }
                 )
-            elif user_id and objective_id:
-                user = get_object_or_404(User, id=user_id)
-                objective_ids = TaskAssignment.objects.filter(user=user) \
-                    .values_list('task__objective_id', flat=True).distinct()
-                objectives = Objective.objects.filter(id__in=objective_ids, id=objective_id)
-                info_logger.info(
-                    f"Staff user {user.id} requested objectives for user {user_id} and objective {objective_id}",
-                    extra={
-                        'user': request.user,
-                        'action': 'list',
-                        'object_type': 'Objective',
-                        'view_name': self.__class__.__name__,
-                    }
-                )
-            elif user_id:
-                user = get_object_or_404(User, id=user_id)
-                objective_ids = TaskAssignment.objects.filter(user=user) \
-                    .values_list('task__objective_id', flat=True).distinct()
-                objectives = Objective.objects.filter(id__in=objective_ids)
-                info_logger.info(
-                    f"Staff user {user.id} requested objectives for user {user_id}",
-                    extra={
-                        'user': request.user,
-                        'action': 'list',
-                        'object_type': 'Objective',
-                        'view_name': self.__class__.__name__,
-                    }
-                )
-            elif objective_id:
-                objectives = Objective.objects.filter(id=objective_id)
-                info_logger.info(
-                    f"Staff user {user.id} requested objectives by objective {objective_id}",
-                    extra={
-                        'user': request.user,
-                        'action': 'list',
-                        'object_type': 'Objective',
-                        'view_name': self.__class__.__name__,
-                    }
-                )
             else:
                 objectives = Objective.objects.all()
-                info_logger.info(
-                    f"Staff user {user.id} requested all objectives",
-                    extra={
-                        'user': request.user,
-                        'action': 'list',
-                        'object_type': 'Objective',
-                        'view_name': self.__class__.__name__,
-                    }
-                )
+
+            if user_id:
+                user = get_object_or_404(User, id=user_id)
+                objective_ids = TaskAssignment.objects.filter(user=user) \
+                    .values_list('task__objective_id', flat=True).distinct()
+                objectives = objectives.filter(id__in=objective_ids)
+
+            if objective_id:
+                objectives = objectives.filter(id=objective_id)
 
             response_data = []
 
