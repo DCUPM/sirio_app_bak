@@ -59,15 +59,19 @@ class ListUsersProfileView(RetrieveUpdateAPIView):
 
     def retrieve(self, request, *args, **kwargs):
         try:
-            profiles = self.get_queryset()
+            users = self.get_queryset()
 
+            user_id = request.query_params.get('user_id', None)
             tipo = request.query_params.get('tipo', None)
+
+            if user_id is not None:
+                users = users.filter(id=user_id)
 
             if tipo is not None:
                 tipo = int(tipo) if int(tipo) in [0, 1] else None
-                profiles = profiles.filter(userprofile__tipo=tipo)
+                users = users.filter(userprofile__tipo=tipo)
 
-            serializer = self.get_serializer(profiles, many=True)
+            serializer = UserProfileSerializer(users, many=True)
 
             # Log successful profile retrieval
             info_logger.info(
@@ -144,7 +148,11 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
         try:
             users = self.get_queryset()
 
+            user_id = request.query_params.get('user_id', None)
             tipo = request.query_params.get('tipo', None)
+
+            if user_id is not None:
+                users = users.filter(id=user_id)
 
             if tipo is not None:
                 tipo = int(tipo) if int(tipo) in [0, 1] else None
