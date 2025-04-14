@@ -21,7 +21,7 @@ class ListUsersProfileView(RetrieveUpdateAPIView):
         user = self.request.user
         if not user.is_staff and not user.is_superuser:
             return get_object_or_404(UserProfile, user=user)
-        return User.objects.all()
+        return UserProfile.objects.all()
 
     def get_object(self):
         """Determine which user profile to retrieve based on staff status and request body."""
@@ -59,19 +59,19 @@ class ListUsersProfileView(RetrieveUpdateAPIView):
 
     def retrieve(self, request, *args, **kwargs):
         try:
-            users = self.get_queryset()
+            profiles = self.get_queryset()
 
             user_id = request.query_params.get('user_id', None)
             tipo = request.query_params.get('tipo', None)
 
             if user_id is not None:
-                users = users.filter(id=user_id)
+                profiles = profiles.filter(user__id=user_id)
 
             if tipo is not None:
                 tipo = int(tipo) if int(tipo) in [0, 1] else None
-                users = users.filter(userprofile__tipo=tipo)
+                profiles = profiles.filter(tipo=tipo)
 
-            serializer = UserProfileSerializer(users, many=True)
+            serializer = UserProfileSerializer(profiles, many=True)
 
             # Log successful profile retrieval
             info_logger.info(
