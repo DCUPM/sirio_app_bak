@@ -43,13 +43,19 @@ class ListObjectiveView(APIView):
 
             response_data = []
             for objective in objectives:
+                # Collect all user IDs assigned to tasks of this objective
+                tasks = Task.objects.filter(objective=objective)
+                user_ids = TaskAssignment.objects.filter(task__in=tasks) \
+                    .values_list('user_id', flat=True).distinct()
+
                 response_data.append({
                     'id': objective.id,
                     'name': objective.nombre,
                     'description': objective.descripcion,
                     'creation_user': objective.creation_user.id,
                     'creation_date': timezone.localtime(objective.creation_date),
-                    'tasks': [task.id for task in Task.objects.filter(objective=objective)]
+                    'tasks': [task.id for task in tasks],
+                    'users': list(user_ids)
                 })
 
             info_logger.info(
