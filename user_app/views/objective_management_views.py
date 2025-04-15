@@ -24,6 +24,7 @@ class ListObjectiveView(APIView):
             user = request.user
             user_id = request.query_params.get('user_id', None)
             objective_id = request.query_params.get('objective_id', None)
+            show_profile = request.query_params.get('show_profile', 'false').lower() == 'true'
 
             if not user.is_staff:
                 objective_ids = TaskAssignment.objects.filter(user=request.user) \
@@ -41,12 +42,36 @@ class ListObjectiveView(APIView):
             if objective_id:
                 objectives = objectives.filter(id=objective_id)
 
+            # Preload all task assignments for the listed objectives
+            all_tasks = Task.objects.filter(objective__in=objectives)
+            all_assignments = TaskAssignment.objects.filter(task__in=all_tasks)
+
+            # Preload all user profiles if requested
+            profile_mapping = {}
+            if show_profile:
+                user_ids = all_assignments.values_list('user_id', flat=True).distinct()
+                user_profiles = UserProfile.objects.filter(user__id__in=user_ids)
+                profile_mapping = {
+                    profile.user.id: UserProfileSerializer(profile).data
+                    for profile in user_profiles
+                }
+
             response_data = []
             for objective in objectives:
                 # Collect all user IDs assigned to tasks of this objective
-                tasks = Task.objects.filter(objective=objective)
-                user_ids = TaskAssignment.objects.filter(task__in=tasks) \
+                tasks = [task for task in all_tasks if task.objective_id == objective.id]
+                task_ids = [task.id for task in tasks]
+
+                users_for_objective = all_assignments.filter(task_id__in=task_ids) \
                     .values_list('user_id', flat=True).distinct()
+
+                if show_profile:
+                    users_data = {
+                        user_id: profile_mapping.get(user_id)
+                        for user_id in users_for_objective
+                    }
+                else:
+                    users_data = list(users_for_objective)
 
                 response_data.append({
                     'id': objective.id,
@@ -54,8 +79,8 @@ class ListObjectiveView(APIView):
                     'description': objective.descripcion,
                     'creation_user': objective.creation_user.id,
                     'creation_date': timezone.localtime(objective.creation_date),
-                    'tasks': [task.id for task in tasks],
-                    'users': list(user_ids)
+                    'tasks': task_ids,
+                    'users': users_data
                 })
 
             info_logger.info(
