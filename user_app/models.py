@@ -70,6 +70,8 @@ class Overseer(models.Model):
         on_delete=models.CASCADE
     )
 
+    objects = models.Manager()
+
     class Meta:
         unique_together = ('normal_user', 'staff_user')
         # constraints = [

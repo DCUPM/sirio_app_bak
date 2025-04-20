@@ -28,6 +28,7 @@ urlpatterns = [
     path('list-all/', ListUsersAndProfileView.as_view(), name='user_and_profile_list'),
     path('auth/', include('dj_rest_auth.urls')),
     path('auth/registration/', include('dj_rest_auth.registration.urls')),
+    path('auth/wrap-register/', WrapRegisterOrUpdateSingleUserCView.as_view(), name='wrap_registration'),
     path('update-profile/<user_id>/', UpdateUserProfileView.as_view(), name='update_profile'),
     path('update-profile-picture/', UpdateProfilePictureView.as_view(), name='update-profile_picture'),
     path('default-profile-images/', RetrieveDefaultProfilePicturesView.as_view(),

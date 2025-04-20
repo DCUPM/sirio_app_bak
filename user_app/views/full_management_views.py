@@ -4,6 +4,7 @@ import traceback
 from rest_framework import generics
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
+from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.response import Response
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.test import APIRequestFactory, force_authenticate
@@ -18,6 +19,116 @@ from user_app.views.objective_management_views import AssignObjectiveCView, Crea
 from user_app.views.task_management_views import AssignTaskView, CreateNormalTaskView, CreatePunctualTaskView, \
                                                  CreateEventView, UpdateNormalTaskView, UpdatePunctualTaskView, \
                                                  UpdateEventView
+
+
+class WrapRegisterOrUpdateSingleUserCView(generics.GenericAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        data = request.data
+        username = data.get("username")
+        email = data.get("email")
+        password1 = data.get("password1")
+        password2 = data.get("password2")
+
+        if not username or not email:
+            return Response({'error': 'Username and email are required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        profile_data = data.get("profile", {})
+        tipo = profile_data.get("tipo", None)
+
+        if tipo not in [0, 1]:
+            return Response({'error': 'Invalid tipo value; must be 0 or 1'}, status=status.HTTP_400_BAD_REQUEST)
+
+        factory = RequestFactory()
+        api_factory = APIRequestFactory()
+        auth_header = request.headers.get('Authorization')
+
+        register_view = RegisterView().as_view()
+        update_profile_view = UpdateUserProfileView().as_view()
+
+        is_new_user = False
+        user_token = None
+
+        try:
+            user = User.objects.get(Q(username=username) | Q(email=email))
+            user_id = user.id
+        except ObjectDoesNotExist:
+            # Register new user
+            register_request = factory.post('/token-based-register/', json.dumps({
+                "username": username,
+                "email": email,
+                "password1": password1,
+                "password2": password2
+            }), content_type='application/json')
+            register_request.user = request.user
+
+            if auth_header:
+                register_request.META['HTTP_AUTHORIZATION'] = auth_header
+
+            try:
+                response = register_view(register_request)
+
+                if response.status_code not in [200, 201]:
+                    return Response({'error': str(getattr(response, 'data', ''))}, status=response.status_code)
+
+                is_new_user = True
+                user_id = getattr(response, 'data', {}).get('pk')
+                user_token = getattr(response, 'data', {}).get('access')
+                user = User.objects.get(id=user_id)
+
+            except AttributeError as e:
+                if "'Request' object has no attribute 'session'" in str(e):
+                    try:
+                        user = User.objects.get(Q(username=username) | Q(email=email))
+                        is_new_user = True
+                        user_id = user.id
+                        user_token = None
+                    except ObjectDoesNotExist:
+                        return Response({'error': 'User creation succeeded but ID retrieval failed'}, status=500)
+                else:
+                    raise
+
+        # ✅ Enforce tipo and permission logic
+        if tipo == 0:
+            if not request.user.is_staff:
+                return Response({'error': 'Only staff or admin can register normal users'},
+                                status=status.HTTP_403_FORBIDDEN)
+            user.is_staff = False
+        elif tipo == 1:
+            if not request.user.is_superuser:
+                return Response({'error': 'Only admin users can register or update staff users'},
+                                status=status.HTTP_403_FORBIDDEN)
+            user.is_staff = True
+
+        user.save()
+
+        # ✅ Update profile
+        profile_patch_data = {
+            "email": email,
+            "first_name": data.get("first_name", ""),
+            "last_name": data.get("last_name", ""),
+            "profile": profile_data
+        }
+
+        update_request = api_factory.patch(f'/update-profile/{user_id}/', profile_patch_data, format='json')
+        force_authenticate(update_request, user=request.user)
+
+        if user_token:
+            update_request.META['HTTP_AUTHORIZATION'] = f"Bearer {user_token}"
+
+        response = update_profile_view(update_request, user_id=user_id)
+
+        if response.status_code not in [200, 201]:
+            return Response({'error': str(getattr(response, 'data', ''))}, status=response.status_code)
+
+        return Response({
+            'user_id': user_id,
+            'username': user.username,
+            'new': is_new_user
+        }, status=status.HTTP_200_OK)
+
 
 
 class FullUserCView(generics.GenericAPIView):
@@ -65,7 +176,7 @@ class FullUserCView(generics.GenericAPIView):
                 is_new_user = False
                 user_id = user.id
                 user_token = None
-            except User.DoesNotExist:
+            except ObjectDoesNotExist:
                 register_request = factory.post('/token-based-register/',
                                                 json.dumps(user_request_data),
                                                 content_type='application/json')
@@ -93,7 +204,7 @@ class FullUserCView(generics.GenericAPIView):
                             is_new_user = True
                             user_id = user.id
                             user_token = None  # Token might not be available
-                        except User.DoesNotExist:
+                        except ObjectDoesNotExist:
                             errors.append(
                                 {'error': 'User creation succeeded but ID retrieval failed', 'data': user_data})
                             continue

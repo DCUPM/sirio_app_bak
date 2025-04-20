@@ -3,6 +3,7 @@ import traceback
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework import status
+from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.generics import RetrieveUpdateAPIView
 from rest_framework.exceptions import ValidationError, PermissionDenied
 from rest_framework.permissions import IsAuthenticated
@@ -282,7 +283,8 @@ class UpdateUserProfileView(generics.UpdateAPIView):
         """Handles updating the user profile while logging success and failures."""
         try:
             target_profile = self.get_object()
-            serializer = self.get_serializer(target_profile, data=request.data, partial=True)
+            profile_data = request.data.get("profile", {})
+            serializer = self.get_serializer(target_profile, data=profile_data, partial=True)
 
             if serializer.is_valid():
                 serializer.save()
@@ -377,7 +379,7 @@ class AssignOverseerView(generics.GenericAPIView):
         try:
             normal_user = UserProfile.objects.get(id=normal_user_id)
             staff_user = UserProfile.objects.get(id=staff_user_id)
-        except UserProfile.DoesNotExist as e:
+        except ObjectDoesNotExist as e:
             missing_user_id = normal_user_id if 'normal_user_id' in str(e) else staff_user_id
             error_logger.error(
                 f'UserProfile with ID {missing_user_id} does not exist',
@@ -501,7 +503,7 @@ class UnassignOverseerView(generics.GenericAPIView):
         try:
             normal_user = UserProfile.objects.get(id=normal_user_id)
             staff_user = UserProfile.objects.get(id=staff_user_id)
-        except UserProfile.DoesNotExist as e:
+        except ObjectDoesNotExist as e:
             missing_user_id = normal_user_id if 'normal_user_id' in str(e) else staff_user_id
             error_logger.error(
                 f'UserProfile with ID {missing_user_id} does not exist',
@@ -518,7 +520,7 @@ class UnassignOverseerView(generics.GenericAPIView):
 
         try:
             overseer_relationship = Overseer.objects.get(normal_user=normal_user, staff_user=staff_user)
-        except Overseer.DoesNotExist:
+        except ObjectDoesNotExist:
             error_logger.error(
                 f'Overseer relationship does not exist: {staff_user_id} -> {normal_user_id}',
                 extra={
