@@ -20,42 +20,38 @@ from user_app.views.task_management_views import AssignTaskView, CreateNormalTas
                                                  CreateEventView, UpdateNormalTaskView, UpdatePunctualTaskView, \
                                                  UpdateEventView
 
-
-class WrapRegisterOrUpdateSingleUserCView(generics.GenericAPIView):
+class WrapRegisterUserView(generics.GenericAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        data = request.data
-        username = data.get("username")
-        email = data.get("email")
-        password1 = data.get("password1")
-        password2 = data.get("password2")
-
-        if not username or not email:
-            return Response({'error': 'Username and email are required'}, status=status.HTTP_400_BAD_REQUEST)
-
-        profile_data = data.get("profile", {})
-        tipo = profile_data.get("tipo", None)
-
-        if tipo not in [0, 1]:
-            return Response({'error': 'Invalid tipo value; must be 0 or 1'}, status=status.HTTP_400_BAD_REQUEST)
-
-        factory = RequestFactory()
-        api_factory = APIRequestFactory()
-        auth_header = request.headers.get('Authorization')
-
-        register_view = RegisterView().as_view()
-        update_profile_view = UpdateUserProfileView().as_view()
-
-        is_new_user = False
-        user_token = None
-
         try:
-            user = User.objects.get(Q(username=username) | Q(email=email))
-            user_id = user.id
-        except ObjectDoesNotExist:
-            # Register new user
+            data = request.data
+            username = data.get("username")
+            email = data.get("email")
+            password1 = data.get("password1")
+            password2 = data.get("password2")
+            profile_data = data.get("profile", {})
+            tipo = profile_data.get("tipo", None)
+
+            if not username or not email:
+                return Response({'error': 'Username and email are required'}, status=status.HTTP_400_BAD_REQUEST)
+
+            if tipo not in [0, 1]:
+                return Response({'error': 'Invalid tipo value; must be 0 or 1'}, status=status.HTTP_400_BAD_REQUEST)
+
+            if tipo == 0 and not request.user.is_staff:
+                return Response({'error': 'Only staff or admin can register normal users'}, status=status.HTTP_403_FORBIDDEN)
+
+            if tipo == 1 and not request.user.is_superuser:
+                return Response({'error': 'Only admin users can register staff users'}, status=status.HTTP_403_FORBIDDEN)
+
+            factory = RequestFactory()
+            api_factory = APIRequestFactory()
+            auth_header = request.headers.get('Authorization')
+            register_view = RegisterView().as_view()
+            update_profile_view = UpdateUserProfileView().as_view()
+
             register_request = factory.post('/token-based-register/', json.dumps({
                 "username": username,
                 "email": email,
@@ -69,11 +65,9 @@ class WrapRegisterOrUpdateSingleUserCView(generics.GenericAPIView):
 
             try:
                 response = register_view(register_request)
-
                 if response.status_code not in [200, 201]:
                     return Response({'error': str(getattr(response, 'data', ''))}, status=response.status_code)
 
-                is_new_user = True
                 user_id = getattr(response, 'data', {}).get('pk')
                 user_token = getattr(response, 'data', {}).get('access')
                 user = User.objects.get(id=user_id)
@@ -82,7 +76,6 @@ class WrapRegisterOrUpdateSingleUserCView(generics.GenericAPIView):
                 if "'Request' object has no attribute 'session'" in str(e):
                     try:
                         user = User.objects.get(Q(username=username) | Q(email=email))
-                        is_new_user = True
                         user_id = user.id
                         user_token = None
                     except ObjectDoesNotExist:
@@ -90,45 +83,123 @@ class WrapRegisterOrUpdateSingleUserCView(generics.GenericAPIView):
                 else:
                     raise
 
-        # ✅ Enforce tipo and permission logic
-        if tipo == 0:
-            if not request.user.is_staff:
-                return Response({'error': 'Only staff or admin can register normal users'},
-                                status=status.HTTP_403_FORBIDDEN)
-            user.is_staff = False
-        elif tipo == 1:
-            if not request.user.is_superuser:
-                return Response({'error': 'Only admin users can register or update staff users'},
-                                status=status.HTTP_403_FORBIDDEN)
-            user.is_staff = True
+            user.is_staff = (tipo == 1)
+            user.save()
 
-        user.save()
+            update_request = api_factory.patch(f'/update-profile/{user_id}/', {
+                "email": email,
+                "first_name": data.get("first_name", ""),
+                "last_name": data.get("last_name", ""),
+                "profile": profile_data
+            }, format='json')
+            force_authenticate(update_request, user=request.user)
 
-        # ✅ Update profile
-        profile_patch_data = {
-            "email": email,
-            "first_name": data.get("first_name", ""),
-            "last_name": data.get("last_name", ""),
-            "profile": profile_data
-        }
+            if user_token:
+                update_request.META['HTTP_AUTHORIZATION'] = f"Bearer {user_token}"
 
-        update_request = api_factory.patch(f'/update-profile/{user_id}/', profile_patch_data, format='json')
-        force_authenticate(update_request, user=request.user)
+            update_response = update_profile_view(update_request, user_id=user_id)
 
-        if user_token:
-            update_request.META['HTTP_AUTHORIZATION'] = f"Bearer {user_token}"
+            if update_response.status_code not in [200]:
+                return Response({'error': str(getattr(update_response, 'data', ''))}, status=update_response.status_code)
 
-        response = update_profile_view(update_request, user_id=user_id)
+            info_logger.info(
+                f"User {user.id} created successfully by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'register',
+                    'object_id': user.id,
+                    'object_type': 'User',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({
+                'user_id': user.id,
+                'username': user.username,
+                'email': user.email,
+                'profile': getattr(update_response, 'data', {}),
+            }, status=status.HTTP_201_CREATED)
+        except Exception as e:
+            error_logger.error(
+                f"Error while registering user: {str(e)} - Requested by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'register',
+                    'object_id': None,
+                    'object_type': 'User',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-        if response.status_code not in [200, 201]:
-            return Response({'error': str(getattr(response, 'data', ''))}, status=response.status_code)
 
-        return Response({
-            'user_id': user_id,
-            'username': user.username,
-            'new': is_new_user
-        }, status=status.HTTP_200_OK)
+class WrapUpdateUserView(generics.GenericAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
 
+    def patch(self, request, user_id):
+        try:
+            data = request.data
+            profile_data = data.get("profile", {})
+            tipo = profile_data.get("tipo", None)
+
+            try:
+                user = User.objects.get(id=user_id)
+            except ObjectDoesNotExist:
+                return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
+
+            if tipo == 0 and not request.user.is_staff:
+                return Response({'error': 'Only staff or admin can update normal users'}, status=status.HTTP_403_FORBIDDEN)
+
+            if tipo == 1 and not request.user.is_superuser:
+                return Response({'error': 'Only admin users can update staff users'}, status=status.HTTP_403_FORBIDDEN)
+
+            user.is_staff = (tipo == 1)
+            user.save()
+
+            api_factory = APIRequestFactory()
+            update_profile_view = UpdateUserProfileView().as_view()
+
+            update_request = api_factory.patch(f'/update-profile/{user.id}/', {
+                "email": data.get("email", user.email),
+                "first_name": data.get("first_name", user.first_name),
+                "last_name": data.get("last_name", user.last_name),
+                "profile": profile_data
+            }, format='json')
+            force_authenticate(update_request, user=request.user)
+
+            update_response = update_profile_view(update_request, user_id=user.id)
+
+            if update_response.status_code not in [200]:
+                return Response({'error': str(getattr(update_response, 'data', ''))}, status=update_response.status_code)
+
+            info_logger.info(
+                f"User {user.id} updated successfully by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'update',
+                    'object_id': user.id,
+                    'object_type': 'User',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({
+                'user_id': user.id,
+                'username': user.username,
+                'email': user.email,
+                'profile': getattr(update_response, 'data', {}),
+            }, status=status.HTTP_200_OK)
+        except Exception as e:
+            error_logger.error(
+                f"User {user_id} update error: {str(e)} - Requested by user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'update',
+                    'object_id': user_id,
+                    'object_type': 'Objective',
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class FullUserCView(generics.GenericAPIView):
