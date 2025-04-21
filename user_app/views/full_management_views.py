@@ -362,6 +362,12 @@ class FullObjectiveAndTaskCView(generics.CreateAPIView):
                     raise Exception(getattr(response, 'data', {}))
 
                 objective = getattr(response, 'data', {})
+                objective_id = objective.get('id')
+
+                # Strip nested tasks to avoid duplication in final output
+                if 'tasks' in objective:
+                    del objective['tasks']
+
                 if response.status_code is status.HTTP_201_CREATED:
                     created_objectives.append(objective)
                 else:
@@ -370,20 +376,33 @@ class FullObjectiveAndTaskCView(generics.CreateAPIView):
                 # Create/Update tasks for the objective
                 for task_data in tasks_data:
                     task_type = task_data.pop('task_type', None)
-                    task_id = task_data.pop('id', None)
-                    task_data['objective'] = objective['id']
+                    task_id = task_data.pop('task_id', None)
                     if task_type in task_views:
-                        task_view = task_views[task_type][1] if task_id else task_views[task_type][0]
-                        task_request = factory.put(request.path, task_data, format='json') if task_id else (
-                                       factory.post(request.path, task_data, format='json'))
-                        task_request.user = request.user
-                        if auth_header:
-                            task_request.META['HTTP_AUTHORIZATION'] = auth_header
-                        response = task_view(task_request, pk=task_id) if task_id else task_view(task_request)
+                        if task_id:
+                            # UPDATE task (do not modify the 'objective' field)
+                            task_view = task_views[task_type][1]
+                            task_request = factory.put(request.path, task_data, format='json')
+                            task_request.parser_context = {'kwargs': {'pk': task_id}}
+                            task_view.kwargs = {'pk': task_id}
+                            task_request.user = request.user
+                            if auth_header:
+                                task_request.META['HTTP_AUTHORIZATION'] = auth_header
+                            response = task_view(task_request, pk=task_id)
+                        else:
+                            # CREATE task (assign objective)
+                            task_data['objective'] = objective_id
+                            task_view = task_views[task_type][0]
+                            task_request = factory.post(request.path, task_data, format='json')
+                            task_request.user = request.user
+                            if auth_header:
+                                task_request.META['HTTP_AUTHORIZATION'] = auth_header
+                            response = task_view(task_request)
+
                         if response.status_code not in [status.HTTP_200_OK, status.HTTP_201_CREATED]:
-                            raise Exception(getattr(response, 'data', {}))
+                            return Response(getattr(response, 'data', {}), status=response.status_code)
+
                         task = getattr(response, 'data', {})
-                        if response.status_code is status.HTTP_201_CREATED:
+                        if response.status_code == status.HTTP_201_CREATED:
                             created_tasks.append(task)
                         else:
                             updated_tasks.append(task)
@@ -396,6 +415,8 @@ class FullObjectiveAndTaskCView(generics.CreateAPIView):
                     task_view = task_views[task_type][1] if task_id else task_views[task_type][0]
                     task_request = factory.put(request.path, task_data, format='json') if task_id else (
                                    factory.post(request.path, task_data, format='json'))
+                    task_request.parser_context = {'kwargs': {'pk': task_id}}
+                    task_view.kwargs = {'pk': task_id}
                     task_request.user = request.user
                     if auth_header:
                         task_request.META['HTTP_AUTHORIZATION'] = auth_header
