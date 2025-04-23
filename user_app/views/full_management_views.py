@@ -66,7 +66,7 @@ class WrapRegisterUserView(generics.GenericAPIView):
             try:
                 response = register_view(register_request)
                 if response.status_code not in [200, 201]:
-                    return Response({'error': str(getattr(response, 'data', ''))}, status=response.status_code)
+                    return Response({'error': response.data}, status=response.status_code)
 
                 user_id = getattr(response, 'data', {}).get('pk')
                 user_token = getattr(response, 'data', {}).get('access')
