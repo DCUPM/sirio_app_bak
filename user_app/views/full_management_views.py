@@ -13,7 +13,7 @@ from django.test.client import RequestFactory
 from user_app.utils import *
 
 from dj_rest_auth.registration.views import RegisterView
-from user_app.views.user_management_views import UpdateUserProfileView
+from user_app.views.user_management_views import UpdateUserProfileView, AssignOverseerView
 from user_app.views.objective_management_views import AssignObjectiveCView, CreateObjectiveView, UpdateObjectiveView
 from user_app.views.task_management_views import AssignTaskView, CreateNormalTaskView, CreatePunctualTaskView, \
                                                  CreateEventView, UpdateNormalTaskView, UpdatePunctualTaskView, \
@@ -279,8 +279,6 @@ class FullUserCView(generics.GenericAPIView):
                     view_request.META['HTTP_AUTHORIZATION'] = auth_header
                 response = view_to_call(view_request)
 
-
-
             if response.status_code not in [200, 201]:
                 errors.append({'error': str(getattr(response, 'data', '')), 'data': user_data})
                 continue
@@ -302,7 +300,16 @@ class FullUserCView(generics.GenericAPIView):
                 obj_response = assign_objective_view(obj_request)
 
                 if obj_response.status_code != 200:
-                    errors.append({'error': str(getattr(obj_response, 'data', '')), 'objective_id': obj})
+                    error_data = getattr(obj_response, 'data', '')
+                    if isinstance(error_data, dict) and 'error' in error_data:
+                        error_message = error_data['error']
+                    else:
+                        error_message = error_data
+
+                    errors.append({
+                        'error': error_message,
+                        'task_id': obj
+                    })
 
             # ✅ Assign Tasks
             for task in user_data.get('tasks', []):
@@ -317,10 +324,37 @@ class FullUserCView(generics.GenericAPIView):
                 task_response = assign_task_view(task_request)
 
                 if task_response.status_code != 200:
-                    errors.append({'error': str(getattr(task_response, 'data', '')), 'task_id': task})
+                    error_data = getattr(task_response, 'data', '')
+                    if isinstance(error_data, dict) and 'error' in error_data:
+                        error_message = error_data['error']
+                    else:
+                        error_message = error_data
+                    errors.append({
+                        'error': error_message,
+                        'task_id': task
+                    })
+
+            # ✅ Assign Overseers
+            for overseer in user_data.get('overseers', []):
+                overseer_request = factory.post('/assign-overseer/', {
+                    'normal_user_id': user_id,
+                    'staff_user_id': overseer
+                }, format='json')
+                force_authenticate(overseer_request, user=request.user)
+                if auth_header:
+                    overseer_request.META['HTTP_AUTHORIZATION'] = auth_header
+
+                overseer_response = AssignOverseerView.as_view()(overseer_request)
+
+                if overseer_response.status_code not in [200, 201]:
+                    errors.append({
+                        'error': getattr(overseer_response, 'data', ''),
+                        'normal_user_id': user_id,
+                        'staff_user_id': overseer
+                    })
 
         return Response({
-            'created_users': created_users,
+            'created_or_updated_users': created_users,
             'errors': errors
         }, status=status.HTTP_207_MULTI_STATUS)
 

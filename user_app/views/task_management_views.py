@@ -593,7 +593,6 @@ class AssignTaskView(generics.GenericAPIView):
         user_id = request.data.get('user_id')
 
         try:
-            # objective_id = request.data.get('objective_id')
             task = Task.objects.get(pk=task_id)
             objective_id = task.objective.id if task.objective else None
             assignment_date = request.data.get('assignment_date') or date.today()
@@ -631,20 +630,36 @@ class AssignTaskView(generics.GenericAPIView):
                         }
                     )
                     return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+
                 if request.user == user:
-                    TaskAssignment.objects.create(task=task, user=user, objective=objective,
-                                                  assignment_date=assignment_date)
-                    info_logger.info(
-                        f"User {request.user.id} joined event {task_id} successfully",
-                        extra={
-                            'user': request.user,
-                            'action': 'join',
-                            'object_id': task_id,
-                            'object_type': 'Event',
-                            'view_name': self.__class__.__name__,
-                        }
-                    )
-                    return Response({'message': 'You have successfully joined the event'}, status=status.HTTP_200_OK)
+                    if not TaskAssignment.objects.filter(task=task, user=user).exists():
+                        TaskAssignment.objects.create(task=task, user=user, objective=objective,
+                                                      assignment_date=assignment_date)
+                        info_logger.info(
+                            f"User {request.user.id} joined event {task_id} successfully",
+                            extra={
+                                'user': request.user,
+                                'action': 'join',
+                                'object_id': task_id,
+                                'object_type': 'Event',
+                                'view_name': self.__class__.__name__,
+                            }
+                        )
+                        return Response({'message': 'You have successfully joined the event'},
+                                        status=status.HTTP_200_OK)
+                    else:
+                        error_message = 'You have already joined this event'
+                        error_logger.error(
+                            error_message,
+                            extra={
+                                'user': request.user,
+                                'action': 'join',
+                                'object_id': task_id,
+                                'object_type': 'Event',
+                                'view_name': self.__class__.__name__,
+                            }
+                        )
+                        return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
 
             if not request.user.is_staff:
                 error_message = 'Only staff users can assign tasks'
@@ -660,18 +675,32 @@ class AssignTaskView(generics.GenericAPIView):
                 )
                 return Response({'error': error_message}, status=status.HTTP_403_FORBIDDEN)
 
-            TaskAssignment.objects.create(task=task, user=user, objective=objective, assignment_date=assignment_date)
-            info_logger.info(
-                f"Task {task_id} assigned to User {user_id} successfully by Staff {request.user.id}",
-                extra={
-                    'user': request.user,
-                    'action': 'assign',
-                    'object_id': task_id,
-                    'object_type': 'Task',
-                    'view_name': self.__class__.__name__,
-                }
-            )
-            return Response({'message': 'Task assigned successfully'}, status=status.HTTP_200_OK)
+            if not TaskAssignment.objects.filter(task=task, user=user).exists():
+                TaskAssignment.objects.create(task=task, user=user, objective=objective, assignment_date=assignment_date)
+                info_logger.info(
+                    f"Task {task_id} assigned to User {user_id} successfully by Staff {request.user.id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'assign',
+                        'object_id': task_id,
+                        'object_type': 'Task',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
+                return Response({'message': 'Task assigned successfully'}, status=status.HTTP_200_OK)
+            else:
+                error_message = 'Task already assigned to this user'
+                error_logger.error(
+                    error_message,
+                    extra={
+                        'user': request.user,
+                        'action': 'assign',
+                        'object_id': task_id,
+                        'object_type': 'Task',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
+                return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
 
         except Task.DoesNotExist:
             error_message = f'Task with ID {task_id} does not exist'
