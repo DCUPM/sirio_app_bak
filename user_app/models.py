@@ -6,6 +6,7 @@ from django.utils.translation import gettext_lazy as _
 from django_resized import ResizedImageField
 from django.utils import timezone
 from django.db.models import Q
+from django.core.exceptions import ObjectDoesNotExist
 
 
 class UserProfile(models.Model):
@@ -38,6 +39,7 @@ class UserProfile(models.Model):
     )
 
     objects = models.Manager()
+    DoesNotExist: type[ObjectDoesNotExist]
 
     @receiver(post_save, sender=User)
     def create_user_profile(sender, instance, created, **kwargs):
@@ -71,6 +73,7 @@ class Overseer(models.Model):
     )
 
     objects = models.Manager()
+    DoesNotExist: type[ObjectDoesNotExist]
 
     class Meta:
         unique_together = ('normal_user', 'staff_user')
@@ -122,6 +125,7 @@ class Objective(models.Model):
                                           null=True, blank=True)
 
     objects = models.Manager()
+    DoesNotExist: type[ObjectDoesNotExist]
 
     def __str__(self):
         return f'{self.nombre} - {self.estado}'
@@ -133,6 +137,7 @@ class Task(models.Model):
     puntos = models.IntegerField(default=0)  # added points attribute
     users = models.ManyToManyField(User, through='TaskAssignment')
     objects = models.Manager()
+    DoesNotExist: type[ObjectDoesNotExist]
 
     class Estado(models.IntegerChoices):
         INACTIVO = 0, _('Inactivo')
@@ -153,6 +158,7 @@ class Task(models.Model):
 
 class NormalTask(Task):
     objects = models.Manager()
+    DoesNotExist: type[ObjectDoesNotExist]
 
     class Periodicidad(models.IntegerChoices):
         DIARIA = 0, _('Diaria')
@@ -171,6 +177,7 @@ class PunctualTask(Task):
     fecha_fin = models.DateField()
     ubicacion = models.CharField(max_length=50, null=True, blank=True)
     objects = models.Manager()
+    DoesNotExist: type[ObjectDoesNotExist]
 
     def __str__(self):
         return f'{self.cabecera} - {self.fecha_inicio}'
@@ -207,6 +214,7 @@ class TaskAssignment(models.Model):
     completion_date = models.DateField(null=True, blank=True)
     rejection_reason = models.TextField(null=True, blank=True)
     objects = models.Manager()
+    DoesNotExist: type[ObjectDoesNotExist]
 
     class Meta:
         unique_together = ('user', 'task',)
@@ -258,6 +266,7 @@ class Proposal(models.Model):
     description = models.TextField(null=True, blank=True)
 
     objects = models.Manager()
+    DoesNotExist: type[ObjectDoesNotExist]
 
     def __str__(self):
         return f"Proposal {self.id} - {self.get_status_display()}"
@@ -296,6 +305,7 @@ class UserProfileProposal(models.Model):
     )
 
     objects = models.Manager()
+    DoesNotExist: type[ObjectDoesNotExist]
 
     def __str__(self):
         if self.user_profile:

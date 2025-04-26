@@ -1,6 +1,8 @@
 import os
-from django.utils.log import logging
 import re
+from django.db.models import Q
+from django.utils.log import logging
+from user_app.models import User
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -53,3 +55,18 @@ def validate_nif_dni(value):
 
     if control_letter != correct_letter:
         raise ValueError("Invalid NIF/DNI control letter.")
+
+
+def username_email_exists(username=None, email=None):
+    """
+    Check if a user exists with given username or email.
+    Raises an Exception if conflicts are found.
+    """
+    errors = []
+    if username and User.objects.filter(Q(username=username)).exists():
+        errors.append("User already exists with that username.")
+    if email and User.objects.filter(Q(email=email)).exists():
+        errors.append("User already exists with that email.")
+
+    if errors:
+        raise Exception(f"user_error: {str(errors)}")

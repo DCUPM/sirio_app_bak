@@ -9,7 +9,6 @@ from rest_framework.exceptions import ValidationError, PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.authentication import JWTAuthentication
-from user_app.models import *
 from user_app.serializers import *
 from user_app.utils import *
 

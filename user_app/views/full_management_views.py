@@ -10,7 +10,6 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.test import APIRequestFactory, force_authenticate
 from django.test.client import RequestFactory
 
-from user_app.models import *
 from user_app.utils import *
 
 from dj_rest_auth.registration.views import RegisterView
@@ -64,23 +63,8 @@ class WrapRegisterUserView(generics.GenericAPIView):
             if auth_header:
                 register_request.META['HTTP_AUTHORIZATION'] = auth_header
 
-            error_list = []
             try:
-                try:
-                    if User.objects.get(Q(username=username)):
-                        error_list.append("User already exists with that username.")
-                except ObjectDoesNotExist:
-                    pass
-                try:
-                    if User.objects.get(Q(email=email)):
-                        error_list.append("User already exists with that email.")
-                except ObjectDoesNotExist:
-                    pass
-                if len(error_list) != 0:
-                    raise Exception(f"user_error: {str(error_list)}")
-                raise ObjectDoesNotExist()
-            except ObjectDoesNotExist:
-                pass
+                username_email_exists(username=username, email=email)
             except Exception as e:
                 if "user_error" in str(e):
                     raise Exception(str(e))

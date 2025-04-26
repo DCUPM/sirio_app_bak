@@ -9,7 +9,6 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.test import APIRequestFactory
 
-from user_app.models import *
 from user_app.serializers import *
 from user_app.utils import *
 
