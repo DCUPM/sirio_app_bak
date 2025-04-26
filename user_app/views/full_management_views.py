@@ -32,6 +32,7 @@ class WrapRegisterUserView(generics.GenericAPIView):
             password1 = data.get("password1")
             password2 = data.get("password2")
             profile_data = data.get("profile", {})
+            nif_dni_value = profile_data.get("dni_nie_pasaporte", None)
             tipo = profile_data.get("tipo", None)
 
             if not username or not email:
@@ -85,6 +86,11 @@ class WrapRegisterUserView(generics.GenericAPIView):
                     raise Exception(str(e))
                 else:
                     raise
+
+            try:
+                validate_nif_dni(nif_dni_value)
+            except ValueError as e:
+                return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
             try:
                 response = register_view(register_request)
@@ -163,6 +169,7 @@ class WrapUpdateUserView(generics.GenericAPIView):
         try:
             data = request.data
             profile_data = data.get("profile", {})
+            nif_dni_value = profile_data.get("dni_nie_pasaporte", None)
             tipo = profile_data.get("tipo", None)
 
             try:
@@ -175,6 +182,11 @@ class WrapUpdateUserView(generics.GenericAPIView):
 
             if tipo == 1 and not request.user.is_superuser:
                 return Response({'error': 'Only admin users can update staff users'}, status=status.HTTP_403_FORBIDDEN)
+
+            try:
+                validate_nif_dni(nif_dni_value)
+            except ValueError as e:
+                return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
             user.is_staff = (tipo == 1)
             user.save()

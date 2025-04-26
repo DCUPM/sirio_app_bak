@@ -1,5 +1,6 @@
 import os
 from django.utils.log import logging
+import re
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -19,3 +20,36 @@ def sanitize_filename(filename):
 
     # Use the more reliable extension if available
     return f"{sanitized_base}{original_ext if original_ext else ext}"
+
+
+def validate_nif_dni(value):
+    """
+    Validates Spanish NIF or DNI.
+    Rules:
+    - Must be 8 digits followed by a letter (DNI)
+    - Or other NIF formats like X, Y, Z + 7 digits + letter
+    """
+    nif_regex = re.compile(r'^[XYZ]?\d{7,8}[A-Z]$', re.IGNORECASE)
+
+    if not value:
+        raise ValueError("NIF/DNI is required.")
+
+    if not nif_regex.match(value):
+        raise ValueError("Invalid NIF/DNI format.")
+
+    # Additional letter control (for more strict validation)
+    nif_numbers = value[:-1]
+    control_letter = value[-1].upper()
+
+    if value[0] in 'XYZ':
+        replace = {'X': '0', 'Y': '1', 'Z': '2'}
+        nif_numbers = replace[value[0]] + value[1:-1]
+
+    if not nif_numbers.isdigit():
+        raise ValueError("NIF/DNI contains invalid characters.")
+
+    letters = 'TRWAGMYFPDXBNJZSQVHLCKE'
+    correct_letter = letters[int(nif_numbers) % 23]
+
+    if control_letter != correct_letter:
+        raise ValueError("Invalid NIF/DNI control letter.")
