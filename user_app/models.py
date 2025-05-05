@@ -246,6 +246,8 @@ class LogEntry(models.Model):
     timestamp = models.DateTimeField(auto_now_add=True)
     stack_trace = models.TextField(null=True, blank=True)
 
+    objects = models.Manager()
+
     def __str__(self):
         return f"{self.level} - {self.message}"
 

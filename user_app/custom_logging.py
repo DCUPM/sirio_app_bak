@@ -1,5 +1,5 @@
 import logging
-from .models import LogEntry
+import logging.config
 from django.apps import apps
 
 
