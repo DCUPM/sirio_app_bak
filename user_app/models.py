@@ -175,7 +175,7 @@ class NormalTask(Task):
 class PunctualTask(Task):
     fecha_inicio = models.DateField()
     fecha_fin = models.DateField()
-    ubicacion = models.CharField(max_length=50, null=True, blank=True)
+    ubicacion = models.CharField(max_length=100, null=True, blank=True)
     objects = models.Manager()
     DoesNotExist: type[ObjectDoesNotExist]
 
@@ -187,7 +187,7 @@ class Event(Task):
     fecha_inicio = models.DateField()
     fecha_fin = models.DateField()  # end date for events
     limite_integrantes = models.SmallIntegerField(null=True, default=1)  # limit of participants
-    ubicacion = models.CharField(max_length=50, null=True, blank=True)  # location for events
+    ubicacion = models.CharField(max_length=100, null=True, blank=True)  # location for events
     objects = models.Manager()
 
     # class Estado(models.IntegerChoices):  # Overwrite of the options for estado
