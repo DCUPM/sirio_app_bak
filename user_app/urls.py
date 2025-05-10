@@ -16,6 +16,7 @@ urlpatterns = [
     path('auth/wrap-update/<user_id>/', WrapUpdateUserView.as_view(), name='wrap_update'),
     path('update-profile/<user_id>/', UpdateUserProfileView.as_view(), name='update_profile'),
     path('update-profile-picture/', UpdateProfilePictureView.as_view(), name='update-profile_picture'),
+    path ('delete-user/<int:pk>/', DeleteUserView.as_view(), name='delete_user'),
     path('default-profile-images/', RetrieveDefaultProfilePicturesView.as_view(),
          name='default_profile_pictures'),
     path('assign-overseer/', AssignOverseerView.as_view(), name='assign_overseer'),

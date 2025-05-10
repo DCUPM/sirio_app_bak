@@ -217,6 +217,91 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
+class DeleteUserView(generics.DestroyAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    queryset = User.objects.all()
+
+    def destroy(self, request, *args, **kwargs):
+        try:
+            user_to_delete = self.get_object()
+
+            if user_to_delete == request.user:
+                error_logger.error(
+                    f"User {request.user.id} attempted to delete themselves.",
+                    extra={
+                        'user': request.user,
+                        'action': 'delete_attempt',
+                        'object_type': 'User',
+                        'object_id': user_to_delete.id,
+                        'view_name': self.__class__.__name__,
+                    }
+                )
+                return Response({'error': 'You cannot delete your own account.'},
+                                status=status.HTTP_400_BAD_REQUEST)
+
+            if request.user.is_superuser:
+                pass  # Admin can delete any user (except themselves — already handled)
+
+            elif request.user.is_staff:
+                if user_to_delete.is_staff or user_to_delete.is_superuser:
+                    error_logger.error(
+                        f"Staff user {request.user.id} attempted to delete user {user_to_delete.id} \
+                        with elevated privileges.",
+                        extra={
+                            'user': request.user,
+                            'action': 'delete_attempt',
+                            'object_type': 'User',
+                            'object_id': user_to_delete.id,
+                            'view_name': self.__class__.__name__,
+                        }
+                    )
+                    return Response({'error': 'Staff users cannot delete other staff or admin users.'},
+                                    status=status.HTTP_403_FORBIDDEN)
+
+            else:
+                error_logger.error(
+                    f"Unauthorized deletion attempt by normal user {request.user.id} on user {user_to_delete.id}.",
+                    extra={
+                        'user': request.user,
+                        'action': 'delete_attempt',
+                        'object_type': 'User',
+                        'object_id': user_to_delete.id,
+                        'view_name': self.__class__.__name__,
+                    }
+                )
+                return Response({'error': 'Only staff or admin users can delete accounts.'},
+                                status=status.HTTP_403_FORBIDDEN)
+
+            response = super().destroy(request, *args, **kwargs)
+
+            info_logger.info(
+                f"User with id {kwargs['pk']} deleted by admin user {request.user.id}",
+                extra={
+                    'user': request.user,
+                    'action': 'delete',
+                    'object_type': 'User',
+                    'object_id': kwargs['pk'],
+                    'view_name': self.__class__.__name__,
+                }
+            )
+            return response
+
+        except Exception as e:
+            error_logger.error(
+                f"Error deleting user with id {kwargs['pk']}: {str(e)}",
+                extra={
+                    'user': request.user,
+                    'action': 'delete',
+                    'object_type': 'User',
+                    'object_id': kwargs['pk'],
+                    'view_name': self.__class__.__name__,
+                    'stack_trace': traceback.format_exc(),
+                }
+            )
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
 class UpdateUserProfileView(generics.UpdateAPIView):
     """Allows staff users to update normal user profiles & admin users to update all profiles."""
 
