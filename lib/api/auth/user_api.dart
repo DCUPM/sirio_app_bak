@@ -2,12 +2,12 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../constants/constants.dart' as cst;
-import '../../adapters//user_hive_adapter.dart';
+//import '../../adapters//user_hive_adapter.dart';
 import '../../api/hivebox/hive_box_api.dart';
 import '../../api/image/image_api.dart';
-import '../../api/tasks/normal_tasks_api.dart';
+/*import '../../api/tasks/normal_tasks_api.dart';
 import '../../api/tasks/punctual_tasks_api.dart';
-import '../tasks/events_api.dart';
+import '../tasks/events_api.dart';*/
 
 Future<void> userLogin(String email, String password) async {
   Map body =
@@ -40,7 +40,7 @@ Future<void> userLogin(String email, String password) async {
         value: refreshToken
     );
 
-    UserHive user = UserHive.fromJson(json);
+    /*UserHive user = UserHive.fromJson(json);
     UserHive userWI = await downloadAndSaveUserProfilePicture(
          json['user']['profile']['profile_picture'], user, accessToken);
 
@@ -54,13 +54,13 @@ Future<void> userLogin(String email, String password) async {
     UserHive userX = await getFromBox(boxName: cst.userBoxName, key: cst.primaryUserKey);
     if (kDebugMode) {
       print(userX.profile.nombre);
-    }
+    }*/
 
     // Deal with default images
     await downloadAndSaveImages(cst.uriDefaultImages, accessToken);
-    await fetchAndSaveNormalTasks();
+    /*await fetchAndSaveNormalTasks();
     await fetchAndSavePunctualTasks();
-    await fetchAndSaveEvents();
+    await fetchAndSaveEvents();*/
     
   } else {
     throw http.ClientException('Error ${res.statusCode}: ${res.body}');

@@ -1,0 +1,404 @@
+// lib/gestiontareas.dart
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'constants/constants.dart' as cst;
+import 'api/hivebox/hive_box_api.dart' as hb;
+import 'modificarevento.dart';
+import 'modificartareanormal.dart';
+import 'modificartareapuntual.dart';
+
+class GestionTareas extends StatefulWidget {
+  @override
+  _GestionTareasState createState() => _GestionTareasState();
+}
+
+class _GestionTareasState extends State<GestionTareas> {
+  List<dynamic> _normalTasks = [];
+  List<dynamic> _punctualTasks = [];
+  List<dynamic> _events = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchTasks();
+  }
+
+  Future<void> _fetchTasks() async {
+    try {
+      String token = await hb.getFromBox(
+          boxName: cst.tokenBoxName, key: cst.accessKey);
+      if (token.isEmpty) {
+        throw Exception('Error: Missing access token.');
+      }
+      final url = Uri.parse(cst.uriTasksList);
+      final response = await http.get(
+          url, headers: {cst.authHeader: '${cst.authTokenType} $token'});
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        setState(() {
+          _normalTasks = data['normal_tasks'];
+          _punctualTasks = data['punctual_tasks'];
+          _events = data['events'];
+          _isLoading = false;
+        });
+      } else {
+        throw Exception('Error: Failed to fetch tasks.');
+      }
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+      print(e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          'Gestión de Tareas',
+          style: TextStyle(
+            fontFamily: 'Poppins',
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        backgroundColor: const Color(0xff2d3f69),
+        iconTheme: IconThemeData(
+          color: Colors.white, // Flecha de retroceso en blanco
+        ),
+      ),
+      body: _isLoading
+          ? Center(child: CircularProgressIndicator())
+          : Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: ListView(
+          children: <Widget>[
+            _buildExpansionTile('Tareas asociadas a objetivos', _normalTasks),
+            _buildExpansionTile('Tareas puntuales', _punctualTasks),
+            _buildExpansionTile('Eventos', _events),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExpansionTile(String title, List<dynamic> tasks) {
+    return ExpansionTile(
+      title: Text(
+        title,
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'Poppins',
+          color: Color(0xff2d3f69),
+        ),
+      ),
+      children: tasks.map((task) {
+        return ListTile(
+          title: Text(
+            task['cabecera'],
+            style: TextStyle(
+              fontSize: 18,
+              fontFamily: 'Poppins',
+              color: Color(0xff2d3f69),
+            ),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              IconButton(
+                icon: Icon(Icons.edit, color: Color(0xff2d3f69)),
+                onPressed: () {
+                  if (title == 'Tareas asociadas a objetivos') {
+                    _navigateToModifyNormalTask(task);
+                  } else if (title == 'Tareas puntuales') {
+                    _navigateToModifyPunctualTask(task);
+                  } else if (title == 'Eventos') {
+                    _navigateToModifyEvent(task);
+                  }
+                },
+              ),
+              IconButton(
+                icon: Icon(Icons.delete, color: Color(0xff2d3f69)),
+                onPressed: () {
+                  _showDeleteConfirmation(context, task, title);
+                },
+              ),
+            ],
+          ),
+          onTap: () => _showTaskDetails(context, task, title),
+        );
+      }).toList(),
+    );
+  }
+
+  void _showTaskDetails(BuildContext context, Map<String, dynamic> task, String category) {
+    List<Widget> content = [];
+
+    content.add(Text(
+      'Descripción: ${task['cuerpo']}',
+      style: TextStyle(fontFamily: 'Poppins'),
+    ));
+    content.add(SizedBox(height: 10));
+
+    if (category == 'Tareas asociadas a objetivos') {
+      content.addAll([
+        Text(
+          'Objetivo: ${task['objective']}',
+          style: TextStyle(fontFamily: 'Poppins'),
+        ),
+        SizedBox(height: 10),
+        Text(
+          'Periodicidad: ${_getPeriodicidad(task['periodicidad'])}',
+          style: TextStyle(fontFamily: 'Poppins'),
+        ),
+        SizedBox(height: 10),
+        Text(
+          'Puntos: ${task['puntos']}',
+          style: TextStyle(fontFamily: 'Poppins'),
+        ),
+      ]);
+    } else if (category == 'Tareas puntuales') {
+      content.addAll([
+        Text(
+          'Ubicación: ${task['ubicacion']}',
+          style: TextStyle(fontFamily: 'Poppins'),
+        ),
+        SizedBox(height: 10),
+        Text(
+          'Fecha de inicio: ${task['fecha_inicio']}',
+          style: TextStyle(fontFamily: 'Poppins'),
+        ),
+        SizedBox(height: 10),
+        Text(
+          'Fecha de fin: ${task['fecha_fin']}',
+          style: TextStyle(fontFamily: 'Poppins'),
+        ),
+        SizedBox(height: 10),
+        Text(
+          'Puntos: ${task['puntos']}',
+          style: TextStyle(fontFamily: 'Poppins'),
+        ),
+        SizedBox(height: 10),
+        Text(
+          'Alumnos:',
+          style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.bold),
+        ),
+        SizedBox(height: 5),
+        ..._buildUsersList(task['users']),
+      ]);
+    } else if (category == 'Eventos') {
+      content.addAll([
+        Text(
+          'Ubicación: ${task['ubicacion']}',
+          style: TextStyle(fontFamily: 'Poppins'),
+        ),
+        SizedBox(height: 10),
+        Text(
+          'Límite de integrantes: ${task['limite_integrantes']}',
+          style: TextStyle(fontFamily: 'Poppins'),
+        ),
+        SizedBox(height: 10),
+        Text(
+          'Fecha de inicio: ${task['fecha_inicio']}',
+          style: TextStyle(fontFamily: 'Poppins'),
+        ),
+        SizedBox(height: 10),
+        Text(
+          'Fecha de fin: ${task['fecha_fin']}',
+          style: TextStyle(fontFamily: 'Poppins'),
+        ),
+        SizedBox(height: 10),
+        Text(
+          'Puntos: ${task['puntos']}',
+          style: TextStyle(fontFamily: 'Poppins'),
+        ),
+      ]);
+    }
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Center(
+            child: Text(
+              task['cabecera'],
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                color: Color(0xff2d3f69),
+              ),
+            ),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: content,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text(
+                'Cerrar',
+                style: TextStyle(fontFamily: 'Poppins'),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  List<Widget> _buildUsersList(Map<String, dynamic> users) {
+    if (users.isEmpty) {
+      return [
+        Text(
+          'No hay alumnos asignados.',
+          style: TextStyle(fontFamily: 'Poppins'),
+        ),
+      ];
+    }
+
+    return users.keys.map((userId) {
+      return Text(
+        '- ID: $userId',
+        style: TextStyle(fontFamily: 'Poppins'),
+      );
+    }).toList();
+  }
+
+  String _getPeriodicidad(int periodicidad) {
+    switch (periodicidad) {
+      case 0:
+        return 'Diaria';
+      case 1:
+        return 'Semanal';
+      case 2:
+        return 'Mensual';
+      case 3:
+        return 'Anual';
+      default:
+        return 'Desconocida';
+    }
+  }
+
+  void _showDeleteConfirmation(BuildContext context, Map<String, dynamic> task, String category) {
+    String taskType;
+    String deleteUri;
+
+    if (category == 'Tareas asociadas a objetivos') {
+      taskType = 'tarea asociada a un objetivo';
+      deleteUri = '${cst.uriDeleteNormalTask}${task['id']}/';
+    } else if (category == 'Tareas puntuales') {
+      taskType = 'tarea puntual';
+      deleteUri = '${cst.uriDeletePuntualTask}${task['id']}/';
+    } else {
+      taskType = 'evento';
+      deleteUri = '${cst.uriDeleteEvent}${task['id']}/';
+    }
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'Confirmación de eliminación',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Poppins',
+              color: Color(0xff2d3f69),
+            ),
+          ),
+          content: Text(
+            '¿Estás seguro de que quieres eliminar la $taskType "${task['cabecera']}"?',
+          ),
+          actions: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TextButton(
+                  onPressed: () async {
+                    await _deleteTask(deleteUri);
+                    Navigator.of(context).pop();
+                  },
+                  child: Text('Eliminar'),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                  child: Text('Cancelar'),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _deleteTask(String uri) async {
+    try {
+      String token = await hb.getFromBox(
+          boxName: cst.tokenBoxName, key: cst.accessKey);
+      if (token.isEmpty) {
+        throw Exception('Error: Missing access token.');
+      }
+      final response = await http.delete(
+          Uri.parse(uri), headers: {cst.authHeader: '${cst.authTokenType} $token'});
+      if (response.statusCode == 204) {
+        _fetchTasks();
+      } else {
+        throw Exception('Error: Failed to delete task.');
+      }
+    } catch (e) {
+      print(e);
+    }
+  }
+
+  Future<void> _navigateToModifyNormalTask(Map<String, dynamic> task) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ModificarTareaNormal(task: task),
+      ),
+    );
+
+    if (result == true) {
+      _fetchTasks();
+    }
+  }
+
+  Future<void> _navigateToModifyPunctualTask(Map<String, dynamic> task) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ModificarTareaPuntual(task: task),
+      ),
+    );
+
+    if (result == true) {
+      _fetchTasks();
+    }
+  }
+
+  Future<void> _navigateToModifyEvent(Map<String, dynamic> task) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ModificarTareaEvento(task: task),
+      ),
+    );
+
+    if (result == true) {
+      _fetchTasks();
+    }
+  }
+}

@@ -1,5 +1,5 @@
 // General
-const uriBase = 'http://192.168.1.121:8000/';
+const uriBase = 'http://192.168.1.130:8000/';
 const authHeader = 'Authorization';
 const authTokenType = 'Bearer';
 
@@ -23,8 +23,72 @@ const uriDefaultImages = '${uriBase}users/default-profile-images/';
 
 // Tasks box and uris
 const tasksBoxName = 'TASKSBOX';
-const uriTasksList = '${uriBase}users/tasks/list-tasks/';
+const uriTasksList = '${uriBase}users/tasks/list-tasks-events/';
+
+// Objectives box and uris
+const obectiveBoxName = 'OBJECTIVESBOX';
+const uriObjectivesList = '${uriBase}users/objectives/';
+
+// ObjectiveTask box and uris
+const objectiveTaskBoxName = 'OBJECTIVTASKESBOX';
+const uriObjectivesTasksList = '${uriBase}users/objectives-tasks/';
 
 // Events box and uris
 const eventsBoxName = 'EVENTSBOX';
 const uriEventsList = '${uriBase}users/events/list-events/';
+
+// CreationTask box and uris
+const creationTaskBoxName = 'CREATIONTASKBOX';
+const uriCreationTask = '${uriBase}users/tasks/normal/create/';
+
+//CreationPuntualTask box and uris
+const creationPuntualTaskBoxName = 'CREATIONPUNTUALTASKBOX';
+const uriCreationPuntualTask = '${uriBase}users/tasks/punctual/create/';
+
+//CreationEvent box and uris
+const creationEventBoxName = 'CREATIONEVENTBOX';
+const uriCreationEvent = '${uriBase}users/tasks/event/create/';
+
+//ListUsers box and uris
+const listUsersBoxName = 'LISTUSERSBOX';
+const uriListUsers = '${uriBase}users/list-all/?tipo=0';
+
+//ListProfile box and uris
+const listProfileBoxName = 'LISTUSERSIDBOX';
+const uriListProfile = 'users/list-profiles/?user_id=';
+
+//AssignTaskToUser box and uris
+const assignTaskToUserBoxName = 'ASSIGNTASKTOUSERBOX';
+const uriAssignTaskToUser = '${uriBase}users/tasks/assign-user/';
+
+// AddTaskToObjective box and uris
+const addTaskToObjectiveBoxName = 'ADDTASKTOOBJECTIVEBOX';
+const uriAddTaskToObjective = '${uriBase}users/objectives/add-task-to-objective/';
+
+//ModifyPunctualTask box and uris
+const modifyPuntualTaskBoxName = 'MODIFYPUNTUALTASKBOX';
+const uriModifyPunctualTask = '${uriBase}users/tasks/punctual/update/';
+
+//DeleteNormalTask box and uris
+const deleteNormalTaskBoxName = 'DELETENORMALTASKBOX';
+const uriDeleteNormalTask = '${uriBase}users/tasks/normal/delete/';
+
+//DeletePuntualTask box and uris
+const deletePuntualTaskBoxName = 'DELETEPUNTUALTASKBOX';
+const uriDeletePuntualTask = '${uriBase}users/tasks/punctual/delete/';
+
+//DeleteEvent box and uris
+const deleteEventBoxName = 'DELETEEVENTBOX';
+const uriDeleteEvent = '${uriBase}users/tasks/event/delete/';
+
+//FullUser box and uris
+const fullUserBoxName = 'FULLUSERBOX';
+const uriFullUser = '${uriBase}users/full/full-user/';
+
+//RegisterUser box and uris
+const registerUserBoxName = 'REGISTERUSERBOX';
+const uriRegisterUser = '${uriBase}users/auth/wrap-register/';
+
+//UpdateUser box and uris
+const updateUserBoxName = 'UPDATEUSERBOX';
+const uriUpdateUser = '${uriBase}users/auth/wrap-update/';

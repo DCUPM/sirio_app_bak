@@ -1,0 +1,283 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'constants/constants.dart' as cst;
+import 'api/hivebox/hive_box_api.dart' as hb;
+import 'modificarusuario.dart';
+
+class GestionUsuarios extends StatefulWidget {
+  @override
+  _GestionUsuariosState createState() => _GestionUsuariosState();
+}
+
+class _GestionUsuariosState extends State<GestionUsuarios> {
+  bool _isLoading = true;
+  List<Map<String, dynamic>> _profesores = [];
+  List<Map<String, dynamic>> _alumnos = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchUsuarios();
+  }
+
+  Future<void> _fetchUsuarios() async {
+    try {
+      final response = await http.get(
+        Uri.parse(cst.uriUserAndProfile),
+        headers: {cst.authHeader: '${cst.authTokenType} ${await _getToken()}'},
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        setState(() {
+          _profesores = data
+              .where((user) => user['profile']['tipo'] == 1)
+              .map((user) => {
+            'nombre': user['profile']['nombre'],
+            'apellidos': user['profile']['apellidos'],
+            'dni': user['profile']['dni_nie_pasaporte'],
+            'fecha_nacimiento': user['profile']['fecha_nacimiento'],
+            'email': user['email'],
+            'hogar': user['profile']['hogar'],
+            'tipo': user['profile']['tipo'],
+            'id': user['pk'],
+          })
+              .toList();
+          _alumnos = data
+              .where((user) => user['profile']['tipo'] == 0)
+              .map((user) => {
+            'nombre': user['profile']['nombre'],
+            'apellidos': user['profile']['apellidos'],
+            'dni': user['profile']['dni_nie_pasaporte'],
+            'fecha_nacimiento': user['profile']['fecha_nacimiento'],
+            'email': user['email'],
+            'hogar': user['profile']['hogar'],
+            'tipo': user['profile']['tipo'],
+            'id': user['pk'],
+          })
+              .toList();
+          _isLoading = false;
+        });
+      } else {
+        throw Exception('Error al obtener los usuarios');
+      }
+    } catch (e) {
+      print(e);
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<String> _getToken() async {
+    String token = await hb.getFromBox(
+        boxName: cst.tokenBoxName, key: cst.accessKey);
+    if (token.isEmpty) {
+      throw Exception('Error: Missing access token.');
+    }
+    return token;
+  }
+
+  void _showUserDetails(BuildContext context, Map<String, dynamic> user) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Center(
+            child: Text(
+              'Datos:',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                color: Color(0xff2d3f69),
+              ),
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Nombre: ${user['nombre']}',
+                style: TextStyle(fontFamily: 'Poppins'),
+              ),
+              SizedBox(height: 10),
+              Text(
+                'Apellidos: ${user['apellidos']}',
+                style: TextStyle(fontFamily: 'Poppins'),
+              ),
+              SizedBox(height: 10),
+              Text(
+                'DNI/NIE: ${user['dni']}',
+                style: TextStyle(fontFamily: 'Poppins'),
+              ),
+              SizedBox(height: 10),
+              Text(
+                'Fecha de nacimiento: ${user['fecha_nacimiento']}',
+                style: TextStyle(fontFamily: 'Poppins'),
+              ),
+              SizedBox(height: 10),
+              Text(
+                'Email: ${user['email']}',
+                style: TextStyle(fontFamily: 'Poppins'),
+              ),
+              SizedBox(height: 10),
+              Text(
+                'Hogar: ${user['hogar']}',
+                style: TextStyle(fontFamily: 'Poppins'),
+              ),
+              SizedBox(height: 10),
+              Text(
+                'Tipo: ${user['tipo'] == 0 ? 'Alumno' : 'Profesor'}',
+                style: TextStyle(fontFamily: 'Poppins'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text(
+                'Cerrar',
+                style: TextStyle(fontFamily: 'Poppins'),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildExpansionTile(String title, List<Map<String, dynamic>> items) {
+    return ExpansionTile(
+      title: Text(
+        title,
+        style: TextStyle(
+          fontSize: 18,
+          fontFamily: 'Poppins',
+          fontWeight: FontWeight.bold,
+          color: const Color(0xff2d3f69),
+        ),
+      ),
+      children: items
+          .map((item) => ListTile(
+        title: Text(
+          '${item['nombre']} ${item['apellidos']}',
+          style: TextStyle(
+            fontSize: 18,
+            fontFamily: 'Poppins',
+            color: Color(0xff2d3f69),
+          ),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: Icon(Icons.edit, color: Color(0xff2d3f69)),
+              onPressed: () {
+                _navigateToEditUser(item);
+              },
+            ),
+            IconButton(
+              icon: Icon(Icons.delete, color: Color(0xff2d3f69)),
+              onPressed: () {
+                _showDeleteConfirmation(context, item);
+              },
+            ),
+          ],
+        ),
+        onTap: () => _showUserDetails(context, item),
+      ))
+          .toList(),
+    );
+  }
+
+  Future<void> _navigateToEditUser(Map<String, dynamic> user) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ModificarUsuario(user: user),
+      ),
+    );
+
+    if (result == true) {
+      setState(() {
+        _fetchUsuarios(); // Método para recargar la lista
+      });
+    }
+  }
+
+  void _showDeleteConfirmation(BuildContext context, Map<String, dynamic> user) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'Confirmación de eliminación',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Poppins',
+              color: Color(0xff2d3f69),
+            ),
+          ),
+          content: Text(
+            '¿Estás seguro de que quieres eliminar a ${user['nombre']} ${user['apellidos']}?',
+          ),
+          actions: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    print('Usuario eliminado: ${user['nombre']}');
+                  },
+                  child: Text('Eliminar'),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                  child: Text('Cancelar'),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          'Gestión de Usuarios',
+          style: TextStyle(
+            fontFamily: 'Poppins',
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        backgroundColor: const Color(0xff2d3f69),
+        iconTheme: IconThemeData(
+          color: Colors.white,
+        ),
+      ),
+      body: _isLoading
+          ? Center(child: CircularProgressIndicator())
+          : Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: ListView(
+          children: <Widget>[
+            _buildExpansionTile('Profesores', _profesores),
+            _buildExpansionTile('Alumnos', _alumnos),
+          ],
+        ),
+      ),
+    );
+  }
+}
