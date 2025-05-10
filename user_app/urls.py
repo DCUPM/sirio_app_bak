@@ -7,6 +7,7 @@ from user_app.views.proposal_management_views import *
 from user_app.views.media_management_views import *
 from user_app.views.full_management_views import *
 
+from dj_rest_auth.urls import *
 urlpatterns = [
     path('list-profiles/', ListUsersProfileView.as_view(), name='profile_list'),
     path('list-all/', ListUsersAndProfileView.as_view(), name='user_and_profile_list'),

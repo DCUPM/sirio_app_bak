@@ -4,6 +4,9 @@ import traceback
 from rest_framework import generics
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.response import Response
 from rest_framework_simplejwt.authentication import JWTAuthentication
@@ -173,6 +176,35 @@ class WrapUpdateUserView(generics.GenericAPIView):
                 return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
             user.is_staff = (tipo == 1)
+
+            if "first_name" in data:
+                user.first_name = data["first_name"]
+            if "last_name" in data:
+                user.last_name = data["last_name"]
+
+            # Email validation
+            new_email = data.get("email")
+            if new_email:
+                try:
+                    validate_email(new_email)
+                    user.email = new_email
+                except DjangoValidationError as e:
+                    return Response({'error': f'Invalid email: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
+
+            # Password validation
+            new_password = data.get("password1")
+            rep_new_password = data.get("password2")
+            if new_password:
+                if not rep_new_password:
+                    return Response({'error': 'Password confirmation is required'}, status=status.HTTP_400_BAD_REQUEST)
+                if new_password != rep_new_password:
+                    return Response({'error': 'Passwords do not match'}, status=status.HTTP_400_BAD_REQUEST)
+                try:
+                    validate_password(new_password, user=user)
+                    user.set_password(new_password)
+                except DjangoValidationError as e:
+                    return Response({'error': e.messages}, status=status.HTTP_400_BAD_REQUEST)
+
             user.save()
 
             api_factory = APIRequestFactory()
