@@ -157,9 +157,9 @@ class _CrearUsuarioState extends State<CrearUsuario> {
       final errorData = jsonDecode(responseBody);
       if (errorData is Map && errorData.containsKey('error')) {
         final errors = errorData['error'];
-        if (errors is Map) {
-          List<String> errorMessages = [];
+        List<String> errorMessages = [];
 
+        if (errors is Map) {
           if (errors.containsKey('email') && errors['email'] is List) {
             for (var emailError in errors['email']) {
               if (emailError == 'Enter a valid email address.') {
@@ -179,57 +179,65 @@ class _CrearUsuarioState extends State<CrearUsuario> {
               }
             }
           }
-
-          if (errorMessages.isNotEmpty) {
-            showDialog(
-              context: context,
-              builder: (BuildContext context) {
-                return AlertDialog(
-                  title: Center(
+        } else if (errors == 'NIF/DNI is required.') {
+          errorMessages.add('Por favor, introduce un DNI/NIE');
+        } else if (errors == 'Invalid NIF/DNI format.') {
+          errorMessages.add('DNI inválido.\nPor favor, introduzca un DNI válido');
+        } else if (errors == 'NIF/DNI contains invalid characters.') {
+          errorMessages.add('El DNI contiene caracteres inválidos.\nPor favor, introduzca un DNI válido');
+        } else if (errors == 'Invalid NIF/DNI control letter.') {
+          errorMessages.add('El DNI contiene una letra de control inválida.\nPor favor, introduzca un DNI válido');
+        }
+        if (errorMessages.isNotEmpty) {
+          showDialog(
+            context: context,
+            builder: (BuildContext context) {
+              return AlertDialog(
+                title: Center(
+                  child: Text(
+                    'Error',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xff2d3f69),
+                    ),
+                  ),
+                ),
+                content: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: errorMessages.map((message) {
+                      return Text(
+                        message,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w300,
+                          color: Colors.black,
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                    },
                     child: Text(
-                      'Error',
+                      'Aceptar',
                       style: TextStyle(
                         fontFamily: 'Poppins',
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
                         color: Color(0xff2d3f69),
                       ),
                     ),
                   ),
-                  content: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: errorMessages.map((message) {
-                        return Text(
-                          message,
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w300,
-                            color: Colors.black,
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                      },
-                      child: Text(
-                        'Aceptar',
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          color: Color(0xff2d3f69),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            );
-          }
+                ],
+              );
+            },
+          );
         }
       }
     } catch (e) {

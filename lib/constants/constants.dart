@@ -92,3 +92,7 @@ const uriRegisterUser = '${uriBase}users/auth/wrap-register/';
 //UpdateUser box and uris
 const updateUserBoxName = 'UPDATEUSERBOX';
 const uriUpdateUser = '${uriBase}users/auth/wrap-update/';
+
+//DeleteUser box and uris
+const deleteUserBoxName = 'DELETEUSERBOX';
+const uriDeleteUser = '${uriBase}users/delete-user/';

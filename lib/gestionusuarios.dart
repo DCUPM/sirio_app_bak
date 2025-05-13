@@ -230,9 +230,9 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 TextButton(
-                  onPressed: () {
+                  onPressed: () async {
                     Navigator.of(context).pop();
-                    print('Usuario eliminado: ${user['nombre']}');
+                    await _eliminarUsuario(user['id']);
                   },
                   child: Text('Eliminar'),
                 ),
@@ -243,6 +243,85 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
                   child: Text('Cancelar'),
                 ),
               ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _eliminarUsuario(int userId) async {
+    final uri = '${cst.uriDeleteUser}$userId/';
+    try {
+      final response = await http.delete(
+        Uri.parse(uri),
+        headers: {
+          cst.authHeader: '${cst.authTokenType} ${await _getToken()}',
+        },
+      );
+
+      if (response.statusCode == 204) {
+        setState(() {
+          _fetchUsuarios(); // Recarga la lista de usuarios
+        });
+
+        // Muestra el pop-up de éxito
+        showDialog(
+          context: context,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              title: Text(
+                'Usuario eliminado',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Poppins',
+                  color: Color(0xff2d3f69),
+                ),
+              ),
+              content: Text('El usuario se ha eliminado correctamente.'),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop(); // Cierra el pop-up
+                  },
+                  child: Text('Aceptar'),
+                ),
+              ],
+            );
+          },
+        );
+      } else {
+        // Muestra el pop-up de error
+        _mostrarError('Error al eliminar usuario: ${response.body}');
+      }
+    } catch (e) {
+      // Muestra el pop-up de error
+      _mostrarError('Error de red: $e');
+    }
+  }
+
+  void _mostrarError(String mensaje) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'Error',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Poppins',
+              color: Colors.red,
+            ),
+          ),
+          content: Text(mensaje),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop(); // Cierra el pop-up
+              },
+              child: Text('Aceptar'),
             ),
           ],
         );

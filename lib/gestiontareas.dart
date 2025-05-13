@@ -32,7 +32,7 @@ class _GestionTareasState extends State<GestionTareas> {
       if (token.isEmpty) {
         throw Exception('Error: Missing access token.');
       }
-      final url = Uri.parse(cst.uriTasksList);
+      final url = Uri.parse('${cst.uriTasksList}?show_profile=true');
       final response = await http.get(
           url, headers: {cst.authHeader: '${cst.authTokenType} $token'});
       if (response.statusCode == 200) {
@@ -217,6 +217,13 @@ class _GestionTareasState extends State<GestionTareas> {
           'Puntos: ${task['puntos']}',
           style: TextStyle(fontFamily: 'Poppins'),
         ),
+        SizedBox(height: 10),
+        Text(
+          'Alumnos:',
+          style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.bold),
+        ),
+        SizedBox(height: 5),
+        ..._buildUsersList(task['users']),
       ]);
     }
 
@@ -265,9 +272,11 @@ class _GestionTareasState extends State<GestionTareas> {
       ];
     }
 
-    return users.keys.map((userId) {
+    return users.values.map((user) {
+      final profile = user['profile'];
+      final nombreCompleto = '${profile['nombre']} ${profile['apellidos']}';
       return Text(
-        '- ID: $userId',
+        '- $nombreCompleto',
         style: TextStyle(fontFamily: 'Poppins'),
       );
     }).toList();

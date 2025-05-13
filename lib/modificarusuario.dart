@@ -102,7 +102,55 @@ class _ModificarUsuarioState extends State<ModificarUsuario> {
           print('Usuario actualizado correctamente');
           Navigator.of(context).pop(true);
         } else {
-          print('Error al actualizar usuario: ${response.body}');
+          final responseBody = jsonDecode(response.body);
+
+          if (responseBody['error'] == 'NIF/DNI is required.') {
+            _mostrarError(
+              'Por favor, introduce un DNI/NIE',
+              TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+              TextAlign.center,
+            );
+          } else if (responseBody['error'] == 'Invalid NIF/DNI format.') {
+            _mostrarError(
+              'DNI inválido.\nPor favor, introduzca un DNI válido',
+              TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+              TextAlign.center,
+            );
+          } else if (responseBody['error'] == 'NIF/DNI contains invalid characters.') {
+            _mostrarError(
+              'El DNI contiene caracteres inválidos.\nPor favor, introduzca un DNI válido',
+              TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+              TextAlign.center,
+            );
+          } else if (responseBody['error'] == 'Invalid NIF/DNI control letter.') {
+            _mostrarError(
+              'El DNI contiene una letra de control inválida.\nPor favor, introduzca un DNI válido',
+              TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+              TextAlign.center,
+            );
+          } else {
+            _mostrarError('Error al actualizar usuario: ${response.body}');
+          }
         }
       } catch (e) {
         print('Error de red: $e');
@@ -114,7 +162,7 @@ class _ModificarUsuarioState extends State<ModificarUsuario> {
     return TextFormField(
       controller: controller,
       style: TextStyle(
-        color: Colors.black, // Cambia el color del texto por defecto
+        color: Colors.black,
         fontFamily: 'Poppins',
         fontSize: 16,
         fontWeight: FontWeight.w300,
@@ -137,11 +185,44 @@ class _ModificarUsuarioState extends State<ModificarUsuario> {
     );
   }
 
+  void _mostrarError(String mensaje, [TextStyle? estilo, TextAlign? alineacion]) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'Error',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Poppins',
+              color: Color(0xff2d3f69),
+            ),
+          ),
+          content: Text(
+            mensaje,
+            textAlign: alineacion ?? TextAlign.start,
+            style: estilo,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text('Aceptar'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _buildDateField(String label, TextEditingController controller, bool isRequired) {
     return TextFormField(
       controller: controller,
       style: TextStyle(
-        color: Colors.black, // Cambia el color del texto por defecto
+        color: Colors.black,
         fontFamily: 'Poppins',
         fontSize: 16,
         fontWeight: FontWeight.w300,
@@ -184,7 +265,7 @@ class _ModificarUsuarioState extends State<ModificarUsuario> {
           child: Text(
             item == 0 ? 'Alumno' : 'Profesor',
             style: TextStyle(
-              color: Colors.black, // Cambia el color del texto por defecto
+              color: Colors.black,
               fontFamily: 'Poppins',
               fontSize: 16,
               fontWeight: FontWeight.w300,
@@ -242,62 +323,62 @@ class _ModificarUsuarioState extends State<ModificarUsuario> {
                 },
               ),
               SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (BuildContext context) {
-                  return AlertDialog(
-                    title: Text(
-                        'Confirmación',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xff2d3f69),
-                    ),
-                    ),
-                    content: Text(
-                        '¿Está seguro de que quiere modificar el usuario?',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w300,
-                        color: Colors.black,
-                      ),
-                    ),
-                    actions: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          TextButton(
-                            onPressed: () {
-                              Navigator.of(context).pop(); // Cierra el popup
-                              _guardarCambios(); // Llama a la función para guardar los cambios
-                            },
-                            child: Text('Aceptar'),
+              ElevatedButton(
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (BuildContext context) {
+                      return AlertDialog(
+                        title: Text(
+                          'Confirmación',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xff2d3f69),
                           ),
-                          TextButton(
-                            onPressed: () {
-                              Navigator.of(context).pop(true); // Cierra el popup
-                            },
-                            child: Text('Cancelar'),
+                        ),
+                        content: Text(
+                          '¿Está seguro de que quiere modificar el usuario?',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w300,
+                            color: Colors.black,
+                          ),
+                        ),
+                        actions: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.of(context).pop();
+                                  _guardarCambios();
+                                },
+                                child: Text('Aceptar'),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.of(context).pop(true);
+                                },
+                                child: Text('Cancelar'),
+                              ),
+                            ],
                           ),
                         ],
-                      ),
-                    ],
+                      );
+                    },
                   );
                 },
-              );
-            },
-            child: Text('Modificar Usuario'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xff2d3f69),
-              foregroundColor: Colors.white,
-            ),
-          ),
+                child: Text('Modificar Usuario'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xff2d3f69),
+                  foregroundColor: Colors.white,
+                ),
+              ),
             ],
           ),
         ),
