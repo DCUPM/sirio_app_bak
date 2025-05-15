@@ -1,0 +1,19 @@
+digraph user_registration_flow {
+    rankdir=LR;
+    node [shape=rectangle, style=filled, fillcolor=lightblue];
+
+    Start [label="Start"]
+    CheckCredentials [label="Check credentials"]
+    CreateUser [label="Create user account"]
+    CreateProfile [label="Create user profile"]
+    AssignOverseer [label="Assign overseer"]
+    End [label="End"]
+
+    Start -> CheckCredentials
+    CheckCredentials -> CreateUser [label="Valid"]
+    CreateUser -> CreateProfile
+    CreateProfile -> AssignOverseer
+    AssignOverseer -> End
+
+    CheckCredentials -> End [label="Invalid"]
+}
