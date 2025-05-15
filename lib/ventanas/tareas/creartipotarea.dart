@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:prueba_adobe/creartareas.dart'; // Importa la ventana CrearTareas
-import 'crearevento.dart';
-import 'creartareapuntual.dart';
+import 'tareanormal/creartareas.dart'; // Importa la ventana CrearTareas
+import 'eventos/crearevento.dart';
+import 'tareapuntual/creartareapuntual.dart';
 
 
 class CrearTipoTarea extends StatelessWidget {
@@ -17,6 +17,7 @@ class CrearTipoTarea extends StatelessWidget {
             color: Colors.white,
           ),
         ),
+        centerTitle: true,
         backgroundColor: const Color(0xff2d3f69),
         iconTheme: IconThemeData(
           color: Colors.white, // Flecha de retroceso en blanco

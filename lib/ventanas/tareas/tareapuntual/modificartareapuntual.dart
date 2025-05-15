@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'constants/constants.dart' as cst;
-import 'api/hivebox/hive_box_api.dart' as hb;
+import '../../../constants/constants.dart' as cst;
+import '../../../api/hivebox/hive_box_api.dart' as hb;
 
 class ModificarTareaPuntual extends StatefulWidget {
   final Map<String, dynamic> task;
@@ -134,6 +134,7 @@ class _ModificarTareaPuntualState extends State<ModificarTareaPuntual> {
             color: Colors.white,
           ),
         ),
+        centerTitle: true,
         backgroundColor: const Color(0xff2d3f69),
         iconTheme: IconThemeData(
           color: Colors.white, // Flecha de retroceso en blanco

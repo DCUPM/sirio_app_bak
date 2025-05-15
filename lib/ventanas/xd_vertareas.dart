@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
 
-import 'adapters/normal_tasks_hive_adapter.dart';
-import 'api/hivebox/hive_box_api.dart';
-import 'constants/constants.dart' as cst;
+import '../adapters/normal_tasks_hive_adapter.dart';
+import '../api/hivebox/hive_box_api.dart';
+import '../constants/constants.dart' as cst;
 
 class XdVertareas extends StatefulWidget {
   @override

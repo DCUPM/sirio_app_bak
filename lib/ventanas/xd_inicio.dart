@@ -1,15 +1,14 @@
-// lib/xd_inicio.dart
 import 'package:flutter/material.dart';
 import 'package:adobe_xd/pinned.dart';
-import 'package:prueba_adobe/tareas.dart';
-import 'package:prueba_adobe/crearusuario.dart';
-import './xd_login.dart';
+import 'package:prueba_adobe/ventanas/tareas.dart';
+import 'package:prueba_adobe/ventanas/usuarios/crearusuario.dart';
+import 'package:prueba_adobe/ventanas/tareas/gestiontareas.dart';
+import 'xd_login.dart';
 import 'package:adobe_xd/page_link.dart';
-import './xd_perfil.dart';
+import 'usuarios/perfil.dart';
 import 'xd_vertareas.dart';
-import 'creartipotarea.dart'; // Importa la nueva ventana CrearTipoTarea
-import 'gestiontareas.dart'; // Importa la ventana GestionTareas
-import 'gestionusuarios.dart';
+import 'tareas/creartipotarea.dart'; // Importa la nueva ventana CrearTipoTarea
+import 'usuarios/gestionusuarios.dart';
 
 class XDInicio extends StatelessWidget {
   XDInicio({
@@ -45,17 +44,19 @@ class XDInicio extends StatelessWidget {
                 Align(
                   alignment: Alignment(0.0, 0.034),
                   child: SizedBox(
-                    width: 46.0,
-                    height: 21.0,
-                    child: Text(
-                      'Volver',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 15,
-                        color: const Color(0xffededed),
-                        fontWeight: FontWeight.w300,
+                    width: double.infinity,
+                    height: double.infinity,
+                    child: Center(
+                      child: Text(
+                        'Volver',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 15,
+                          color: const Color(0xffededed),
+                          fontWeight: FontWeight.w300,
+                        ),
+                        softWrap: false,
                       ),
-                      softWrap: false,
                     ),
                   ),
                 ),
@@ -64,7 +65,7 @@ class XDInicio extends StatelessWidget {
           ),
           Pinned.fromPins(
             Pin(start: 38.0, end: 38.0),
-            Pin(size: 50.0, middle: 0.3855), // Ajusta la posición hacia arriba
+            Pin(size: 50.0, middle: 0.3855),
             child: Stack(
               children: <Widget>[
                 PageLink(
@@ -85,17 +86,19 @@ class XDInicio extends StatelessWidget {
                 Align(
                   alignment: Alignment(0.0, 0.034),
                   child: SizedBox(
-                    width: 108.0,
-                    height: 21.0,
-                    child: Text(
-                      'Añadir usuario',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 15,
-                        color: const Color(0xffededed),
-                        fontWeight: FontWeight.w300,
+                    width: double.infinity,
+                    height: double.infinity,
+                    child: Center(
+                      child: Text(
+                        'Añadir usuario',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 15,
+                          color: const Color(0xffededed),
+                          fontWeight: FontWeight.w300,
+                        ),
+                        softWrap: false,
                       ),
-                      softWrap: false,
                     ),
                   ),
                 ),
@@ -104,7 +107,7 @@ class XDInicio extends StatelessWidget {
           ),
           Pinned.fromPins(
             Pin(start: 38.0, end: 38.0),
-            Pin(size: 50.0, middle: 0.456), // Ajusta la posición debajo de "Añadir usuario"
+            Pin(size: 50.0, middle: 0.456),
             child: Stack(
               children: <Widget>[
                 PageLink(
@@ -113,7 +116,7 @@ class XDInicio extends StatelessWidget {
                       transition: LinkTransition.Fade,
                       ease: Curves.easeOut,
                       duration: 0.3,
-                      pageBuilder: () => GestionUsuarios(), // Navega a gestionusuarios.dart
+                      pageBuilder: () => GestionUsuarios(),
                     ),
                   ],
                   child: Container(
@@ -126,17 +129,19 @@ class XDInicio extends StatelessWidget {
                 Align(
                   alignment: Alignment(0.0, 0.034),
                   child: SizedBox(
-                    width: 150.0,
-                    height: 21.0,
-                    child: Text(
-                      'Gestión de Usuarios',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 15,
-                        color: const Color(0xffededed),
-                        fontWeight: FontWeight.w300,
+                    width: double.infinity,
+                    height: double.infinity,
+                    child: Center(
+                      child: Text(
+                        'Gestión de Usuarios',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 15,
+                          color: const Color(0xffededed),
+                          fontWeight: FontWeight.w300,
+                        ),
+                        softWrap: false,
                       ),
-                      softWrap: false,
                     ),
                   ),
                 ),
@@ -145,7 +150,7 @@ class XDInicio extends StatelessWidget {
           ),
           Pinned.fromPins(
             Pin(start: 38.0, end: 38.0),
-            Pin(size: 50.0, middle: 0.301), // Ajusta la posición hacia arriba
+            Pin(size: 50.0, middle: 0.301),
             child: Stack(
               children: <Widget>[
                 PageLink(
@@ -167,17 +172,19 @@ class XDInicio extends StatelessWidget {
                 Align(
                   alignment: Alignment(0.004, 0.034),
                   child: SizedBox(
-                    width: 65.0,
-                    height: 21.0,
-                    child: Text(
-                      'Ver perfil',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 15,
-                        color: const Color(0xffededed),
-                        fontWeight: FontWeight.w300,
+                    width: double.infinity,
+                    height: double.infinity,
+                    child: Center(
+                      child: Text(
+                        'Ver perfil',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 15,
+                          color: const Color(0xffededed),
+                          fontWeight: FontWeight.w300,
+                        ),
+                        softWrap: false,
                       ),
-                      softWrap: false,
                     ),
                   ),
                 ),
@@ -186,7 +193,7 @@ class XDInicio extends StatelessWidget {
           ),
           Pinned.fromPins(
             Pin(start: 38.0, end: 38.0),
-            Pin(size: 50.0, middle: 0.528), // Ajusta la posición hacia arriba
+            Pin(size: 50.0, middle: 0.528),
             child: Stack(
               children: <Widget>[
                 PageLink(
@@ -208,17 +215,19 @@ class XDInicio extends StatelessWidget {
                 Align(
                   alignment: Alignment(0.0, 0.034),
                   child: SizedBox(
-                    width: 65.0,
-                    height: 21.0,
-                    child: Text(
-                      'Tareas',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 15,
-                        color: const Color(0xffededed),
-                        fontWeight: FontWeight.w300,
+                    width: double.infinity,
+                    height: double.infinity,
+                    child: Center(
+                      child: Text(
+                        'Tareas',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 15,
+                          color: const Color(0xffededed),
+                          fontWeight: FontWeight.w300,
+                        ),
+                        softWrap: false,
                       ),
-                      softWrap: false,
                     ),
                   ),
                 ),
@@ -227,7 +236,7 @@ class XDInicio extends StatelessWidget {
           ),
           Pinned.fromPins(
             Pin(start: 38.0, end: 38.0),
-            Pin(size: 50.0, middle: 0.601), // Ajusta la posición hacia arriba
+            Pin(size: 50.0, middle: 0.601),
             child: Stack(
               children: <Widget>[
                 PageLink(
@@ -236,7 +245,7 @@ class XDInicio extends StatelessWidget {
                       transition: LinkTransition.Fade,
                       ease: Curves.easeOut,
                       duration: 0.3,
-                      pageBuilder: () => CrearTipoTarea(), // Navega a CrearTareas
+                      pageBuilder: () => CrearTipoTarea(),
                     ),
                   ],
                   child: Container(
@@ -249,17 +258,19 @@ class XDInicio extends StatelessWidget {
                 Align(
                   alignment: Alignment(0.0, 0.034),
                   child: SizedBox(
-                    width: 100.0,
-                    height: 21.0,
-                    child: Text(
-                      'Crear Tarea',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 15,
-                        color: const Color(0xffededed),
-                        fontWeight: FontWeight.w300,
+                    width: double.infinity,
+                    height: double.infinity,
+                    child: Center(
+                      child: Text(
+                        'Crear Tarea',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 15,
+                          color: const Color(0xffededed),
+                          fontWeight: FontWeight.w300,
+                        ),
+                        softWrap: false,
                       ),
-                      softWrap: false,
                     ),
                   ),
                 ),
@@ -268,7 +279,7 @@ class XDInicio extends StatelessWidget {
           ),
           Pinned.fromPins(
             Pin(start: 38.0, end: 38.0),
-            Pin(size: 50.0, middle: 0.701), // Ajusta la posición hacia arriba
+            Pin(size: 50.0, middle: 0.701),
             child: Stack(
               children: <Widget>[
                 PageLink(
@@ -277,7 +288,7 @@ class XDInicio extends StatelessWidget {
                       transition: LinkTransition.Fade,
                       ease: Curves.easeOut,
                       duration: 0.3,
-                      pageBuilder: () => GestionTareas(), // Navega a GestionTareas
+                      pageBuilder: () => GestionTareas(),
                     ),
                   ],
                   child: Container(
@@ -290,17 +301,19 @@ class XDInicio extends StatelessWidget {
                 Align(
                   alignment: Alignment(0.0, 0.034),
                   child: SizedBox(
-                    width: 150.0,
-                    height: 21.0,
-                    child: Text(
-                      'Gestión de Tareas',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 15,
-                        color: const Color(0xffededed),
-                        fontWeight: FontWeight.w300,
+                    width: double.infinity,
+                    height: double.infinity,
+                    child: Center(
+                      child: Text(
+                        'Gestión de Tareas',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 15,
+                          color: const Color(0xffededed),
+                          fontWeight: FontWeight.w300,
+                        ),
+                        softWrap: false,
                       ),
-                      softWrap: false,
                     ),
                   ),
                 ),

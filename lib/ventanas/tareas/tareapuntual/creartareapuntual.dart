@@ -1,59 +1,70 @@
+// lib/creartareapuntual.dart
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'constants/constants.dart' as cst;
-import 'api/hivebox/hive_box_api.dart' as hb;
-import 'package:intl/intl.dart'; // Importa intl para formatear la fecha
+import '../../../constants/constants.dart' as cst;
+import '../../../api/hivebox/hive_box_api.dart' as hb;
+import 'package:intl/intl.dart';
 
-class CrearTareas extends StatefulWidget {
+class CrearTareaPuntual extends StatefulWidget {
   @override
-  _CrearTareasState createState() => _CrearTareasState();
+  _CrearTareaPuntualState createState() => _CrearTareaPuntualState();
 }
 
-class _CrearTareasState extends State<CrearTareas> {
+class _CrearTareaPuntualState extends State<CrearTareaPuntual> {
   final _formKey = GlobalKey<FormState>();
-  String _periodicidad = "Diaria";
-  String _objetivo = "Sin objetivo asociado";
-  String _puntos = "1"; // Variable para almacenar el valor seleccionado del desplegable
   final TextEditingController _tituloController = TextEditingController();
   final TextEditingController _descripcionController = TextEditingController();
-  List<Map<String, dynamic>> _objetivos = [{"id": null, "name": "Sin objetivo asociado"}];
+  final TextEditingController _ubicacionController = TextEditingController();
+  final TextEditingController _fechaInicioController = TextEditingController();
+  final TextEditingController _fechaFinController = TextEditingController();
+  String _alumnoAsignado = "Sin alumno asignado";
+  String _puntos = "1";
+  List<Map<String, dynamic>> _alumnos = [{"id": null, "name": "Sin alumno asignado"}];
 
   @override
   void initState() {
     super.initState();
-    _fetchObjectives();
+    _fetchAlumnos();
   }
 
   @override
   void dispose() {
     _tituloController.dispose();
     _descripcionController.dispose();
+    _ubicacionController.dispose();
+    _fechaInicioController.dispose();
+    _fechaFinController.dispose();
     super.dispose();
   }
 
-  Future<void> _fetchObjectives() async {
+  Future<void> _fetchAlumnos() async {
     String token = await hb.getFromBox(
         boxName: cst.tokenBoxName, key: cst.accessKey);
     if (token.isEmpty) {
       throw Exception('Error: Missing access token.');
     }
-    final url = Uri.parse(cst.uriObjectivesList);
+    final url = Uri.parse(cst.uriListUsers);
     final response = await http.get(
-        url, headers: {cst.authHeader: '${cst.authTokenType} $token'});
+      url,
+      headers: {cst.authHeader: '${cst.authTokenType} $token'},
+    );
     if (response.statusCode == 200) {
       final dynamic data = jsonDecode(response.body);
       if (data is List) {
         setState(() {
-          _objetivos = [{"id": null, "name": "Sin objetivo asociado"}] +
-              data.map((objective) => {"id": objective['id'].toString(), "name": '${objective['id']} - ${objective['name']}'}).toList();
+          _alumnos = [{"id": null, "name": "Sin alumno asignado"}] +
+              data.map((alumno) => {
+                "id": alumno['pk'].toString(),
+                "name": '(${alumno['pk']}) ${alumno['profile']['nombre'] ?? ''} ${alumno['profile']['apellidos'] ?? ''}'
+              }).toList();
         });
       } else {
         throw Exception('Error: Unexpected response format.');
       }
     } else {
       throw Exception(
-          'Error: Failed to fetch objectives. Status code: ${response.statusCode}');
+          'Error: Failed to fetch alumnos. Status code: ${response.statusCode}');
     }
   }
 
@@ -68,7 +79,7 @@ class _CrearTareasState extends State<CrearTareas> {
       throw Exception('Error: Missing access token.');
     }
 
-    final url = Uri.parse(cst.uriCreationTask);
+    final url = Uri.parse(cst.uriCreationPuntualTask);
     final response = await http.post(
       url,
       headers: {
@@ -78,28 +89,26 @@ class _CrearTareasState extends State<CrearTareas> {
       body: jsonEncode({
         "cabecera": _tituloController.text,
         "cuerpo": _descripcionController.text,
-        "fecha": DateFormat('yyyy-MM-dd').format(DateTime.now()), // Incluye la fecha actual en el formato YYYY-MM-DD
-        "periodicidad": ["Diaria", "Semanal", "Mensual", "Anual"].indexOf(_periodicidad),
+        "ubicacion": _ubicacionController.text,
+        "fecha_inicio": _fechaInicioController.text,
+        "fecha_fin": _fechaFinController.text,
+        "puntos": int.parse(_puntos),
         "estado": 1,
-        "puntos": int.parse(_puntos), // Incluye el valor de "Puntos" en la solicitud
       }),
     );
 
     if (response.statusCode == 201) {
       final taskData = jsonDecode(response.body);
-      if (_objetivo != "Sin objetivo asociado") {
-        final selectedObjective = _objetivos.firstWhere((obj) => obj['name'] == _objetivo);
-        await _associateTaskWithObjective(int.parse(selectedObjective['id']), taskData['id']);
+      if (_alumnoAsignado != "Sin alumno asignado") {
+        final selectedAlumno = _alumnos.firstWhere((alumno) => alumno['name'] == _alumnoAsignado);
+        await _assignTaskToUser(int.parse(selectedAlumno['id']), taskData['id']);
       }
-
-      // Mostrar el popup de éxito
       showDialog(
         context: context,
         builder: (BuildContext context) {
           return AlertDialog(
             title: Text(
               'Éxito',
-              textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 20,
@@ -108,7 +117,7 @@ class _CrearTareasState extends State<CrearTareas> {
               ),
             ),
             content: Text(
-              'La tarea asociada a un objetivo se ha creado correctamente.',
+              'La tarea puntual se ha creado correctamente.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Poppins',
@@ -140,14 +149,14 @@ class _CrearTareasState extends State<CrearTareas> {
     }
   }
 
-  Future<void> _associateTaskWithObjective(int objectiveId, int taskId) async {
+  Future<void> _assignTaskToUser(int userId, int taskId) async {
     String token = await hb.getFromBox(
         boxName: cst.tokenBoxName, key: cst.accessKey);
     if (token.isEmpty) {
       throw Exception('Error: Missing access token.');
     }
 
-    final url = Uri.parse(cst.uriAddTaskToObjective);
+    final url = Uri.parse(cst.uriAssignTaskToUser);
     final response = await http.post(
       url,
       headers: {
@@ -155,13 +164,28 @@ class _CrearTareasState extends State<CrearTareas> {
         'Content-Type': 'application/json',
       },
       body: jsonEncode({
-        "objective_id": objectiveId,
+        "user_id": userId,
         "task_id": taskId,
+        "assignment_date": DateFormat('yyyy-MM-dd').format(DateTime.now()),
       }),
     );
 
     if (response.statusCode != 200) {
-      throw Exception('Error: Failed to associate task with objective. Status code: ${response.statusCode}');
+      throw Exception('Error: Failed to assign task to user. Status code: ${response.statusCode}');
+    }
+  }
+
+  Future<void> _selectDate(BuildContext context, TextEditingController controller) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2101),
+    );
+    if (picked != null) {
+      setState(() {
+        controller.text = DateFormat('yyyy-MM-dd').format(picked);
+      });
     }
   }
 
@@ -170,14 +194,14 @@ class _CrearTareasState extends State<CrearTareas> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Crear Tarea Asociada a un Objetivo',
+          'Crear Tarea Puntual',
           style: TextStyle(
             fontFamily: 'Poppins',
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.bold,
             color: Colors.white,
-            fontSize: 16, // Ajusta el tamaño del texto
           ),
         ),
+        centerTitle: true,
         backgroundColor: const Color(0xff2d3f69),
         iconTheme: IconThemeData(
           color: Colors.white, // Flecha de retroceso en blanco
@@ -192,14 +216,12 @@ class _CrearTareasState extends State<CrearTareas> {
               children: [
                 _buildTextField("Título  *", _tituloController, true),
                 _buildTextField("Descripción  *", _descripcionController, true),
-                _buildDropdownField("Periodicidad  *", _periodicidad, ["Diaria", "Semanal", "Mensual", "Anual"], true, (newValue) {
+                _buildTextField("Ubicación  *", _ubicacionController, true),
+                _buildDateField("Fecha de inicio  *", _fechaInicioController, true),
+                _buildDateField("Fecha de fin  *", _fechaFinController, true),
+                _buildDropdownField("Alumno asignado  *", _alumnoAsignado, _alumnos.map((alumno) => alumno['name'] as String).toList(), true, (newValue) {
                   setState(() {
-                    _periodicidad = newValue!;
-                  });
-                }),
-                _buildDropdownField("Objetivo asociado  *", _objetivo, _objetivos.map((obj) => obj['name'] as String).toList(), true, (newValue) {
-                  setState(() {
-                    _objetivo = newValue!;
+                    _alumnoAsignado = newValue!;
                   });
                 }),
                 _buildDropdownField("Puntos  *", _puntos, ["1", "5", "10", "25", "50"], true, (newValue) {
@@ -223,7 +245,7 @@ class _CrearTareasState extends State<CrearTareas> {
                     minimumSize: Size(double.infinity, 50),
                   ),
                   child: Text(
-                    'Crear tarea',
+                    'Crear tarea puntual',
                     style: TextStyle(
                       fontFamily: 'PoppinsLight',
                       color: Colors.white,
@@ -241,7 +263,6 @@ class _CrearTareasState extends State<CrearTareas> {
   Widget _buildTextField(String label, TextEditingController controller, bool isRequired) {
     return TextFormField(
       controller: controller,
-      keyboardType: TextInputType.text, // Permite texto con acentos
       decoration: InputDecoration(
         labelText: label,
         labelStyle: TextStyle(fontFamily: 'PoppinsLight'),
@@ -249,6 +270,24 @@ class _CrearTareasState extends State<CrearTareas> {
       validator: (value) {
         if (isRequired && (value == null || value.isEmpty)) {
           return 'Por favor, ingrese ${label.toLowerCase()}';
+        }
+        return null;
+      },
+    );
+  }
+
+  Widget _buildDateField(String label, TextEditingController controller, bool isRequired) {
+    return TextFormField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: TextStyle(fontFamily: 'PoppinsLight'),
+      ),
+      readOnly: true,
+      onTap: () => _selectDate(context, controller),
+      validator: (value) {
+        if (isRequired && (value == null || value.isEmpty)) {
+          return 'Por favor, seleccione ${label.toLowerCase()}';
         }
         return null;
       },

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'constants/constants.dart' as cst;
-import 'api/hivebox/hive_box_api.dart' as hb;
+import '../constants/constants.dart' as cst;
+import '../api/hivebox/hive_box_api.dart' as hb;
 import 'package:http/http.dart' as http;
 
 class TareasScreen extends StatefulWidget {

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import './api/auth/user_api.dart' as login_api;
+import '../api/auth/user_api.dart' as login_api;
 
 class LoginScreen extends StatefulWidget {
   @override

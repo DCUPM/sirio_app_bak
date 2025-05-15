@@ -12,7 +12,7 @@ import 'adapters/user_task_info_adapter.dart';
 import 'api/hivebox/hive_box_api.dart';*/
 import 'xd_login.dart';
 import 'xd_inicio.dart';
-import 'xd_perfil.dart';
+import 'usuarios/perfil.dart';
 //import 'xd_vertareas.dart';
 import 'tareas.dart';
 

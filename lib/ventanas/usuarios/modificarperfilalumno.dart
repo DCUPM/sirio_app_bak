@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'constants/constants.dart' as cst;
+import '../../constants/constants.dart' as cst;
 import 'package:intl/intl.dart';
-import 'api/hivebox/hive_box_api.dart' as hb;
+import '../../api/hivebox/hive_box_api.dart' as hb;
 
-class ModificarUsuario extends StatefulWidget {
+class ModificarAlumno extends StatefulWidget {
   final Map<String, dynamic> user;
 
-  ModificarUsuario({required this.user});
+  ModificarAlumno({required this.user});
 
   @override
-  _ModificarUsuarioState createState() => _ModificarUsuarioState();
+  _ModificarAlumnoState createState() => _ModificarAlumnoState();
 }
 
-class _ModificarUsuarioState extends State<ModificarUsuario> {
+class _ModificarAlumnoState extends State<ModificarAlumno> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nombreController;
   late TextEditingController _apellidosController;
@@ -282,13 +282,14 @@ class _ModificarUsuarioState extends State<ModificarUsuario> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Modificar Usuario',
+          'Modificar Alumno',
           style: TextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.bold,
             color: Colors.white,
           ),
         ),
+        centerTitle: true,
         backgroundColor: const Color(0xff2d3f69),
         iconTheme: IconThemeData(
           color: Colors.white,

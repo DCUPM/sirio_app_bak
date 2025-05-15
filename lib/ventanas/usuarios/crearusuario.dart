@@ -4,8 +4,8 @@ import 'package:intl/intl.dart';
 import 'dart:convert';
 import 'dart:math';
 import 'package:http/http.dart' as http;
-import 'constants/constants.dart' as cst;
-import 'api/hivebox/hive_box_api.dart' as hb;
+import '../../constants/constants.dart' as cst;
+import '../../api/hivebox/hive_box_api.dart' as hb;
 
 class CrearUsuario extends StatefulWidget {
   @override
@@ -273,6 +273,7 @@ class _CrearUsuarioState extends State<CrearUsuario> {
             color: Colors.white,
           ),
         ),
+        centerTitle: true,
         backgroundColor: const Color(0xff2d3f69),
         iconTheme: IconThemeData(
         color: Colors.white,

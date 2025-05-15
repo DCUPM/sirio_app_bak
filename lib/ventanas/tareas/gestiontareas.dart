@@ -2,11 +2,11 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'constants/constants.dart' as cst;
-import 'api/hivebox/hive_box_api.dart' as hb;
-import 'modificarevento.dart';
-import 'modificartareanormal.dart';
-import 'modificartareapuntual.dart';
+import '../../constants/constants.dart' as cst;
+import '../../api/hivebox/hive_box_api.dart' as hb;
+import 'eventos/modificarevento.dart';
+import 'tareanormal/modificartareanormal.dart';
+import 'tareapuntual/modificartareapuntual.dart';
 
 class GestionTareas extends StatefulWidget {
   @override
@@ -66,6 +66,7 @@ class _GestionTareasState extends State<GestionTareas> {
             color: Colors.white,
           ),
         ),
+        centerTitle: true,
         backgroundColor: const Color(0xff2d3f69),
         iconTheme: IconThemeData(
           color: Colors.white, // Flecha de retroceso en blanco
