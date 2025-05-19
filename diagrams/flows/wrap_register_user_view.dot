@@ -1,0 +1,40 @@
+digraph WrapRegisterUserFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightgray, fontname="Helvetica"];
+
+    Start [label="POST /wrap-register-user"];
+    Authenticated [label="Check JWT & IsAuthenticated"];
+    ValidateInputs [label="Validate username, email, tipo"];
+    CheckTipo [label="Check tipo permissions (staff/admin)"];
+    CheckExisting [label="username_email_exists"];
+    ValidateNIF [label="validate_nif_dni"];
+    CallRegisterView [label="Call RegisterView"];
+    CatchAttributeError [label="Fallback: Get user by username/email"];
+    SetIsStaff [label="Set user.is_staff based on tipo"];
+    CallUpdateProfile [label="Call UpdateUserProfileView"];
+    LogSuccess [label="Log success"];
+    ReturnCreated [label="Return 201 with user info"];
+    HandleError [label="Return 400 with error"];
+
+    Start -> Authenticated;
+    Authenticated -> ValidateInputs;
+    ValidateInputs -> CheckTipo;
+    CheckTipo -> CheckExisting;
+    CheckExisting -> ValidateNIF;
+    ValidateNIF -> CallRegisterView;
+    CallRegisterView -> SetIsStaff;
+    CallRegisterView -> CatchAttributeError [label="on AttributeError"];
+    CatchAttributeError -> SetIsStaff;
+    SetIsStaff -> CallUpdateProfile;
+    CallUpdateProfile -> LogSuccess;
+    LogSuccess -> ReturnCreated;
+
+    ValidateInputs -> HandleError [label="if invalid"];
+    CheckTipo -> HandleError [label="if forbidden"];
+    CheckExisting -> HandleError [label="on exception"];
+    ValidateNIF -> HandleError [label="on ValueError"];
+    CallRegisterView -> HandleError [label="if register failed"];
+    CatchAttributeError -> HandleError [label="if user not found"];
+    CallUpdateProfile -> HandleError [label="if update failed"];
+    Start -> HandleError [label="on exception"];
+}

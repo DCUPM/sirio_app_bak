@@ -1,30 +1,57 @@
-# How to use:
-# With terminal location in same folder as this file write and execute the following commands
-# to create or clean the generated images (png, svg):
-# - make
-# - make clean
-
 # diagrams/Makefile
 
-# Recursively find .dot files from the current directory
-DOT_FILES := $(shell find . -name '*.dot')
+# How to use:
+# - make                         → generate all .png and .svg from all .dot files
+# - make file=path/to/file.dot   → generate outputs for a specific .dot file
+# - make clean                   → delete all generated .png and .svg files
 
-# Output formats
+DOT_FILES := $(shell find . -name '*.dot')
 FORMATS := png svg
 
-# Rule: Convert each .dot into .png and .svg
-all: $(foreach f,$(DOT_FILES),$(foreach ext,$(FORMATS),$(f:%.dot=%.${ext})))
+# Default target
+.PHONY: all
+all:
+ifeq ($(file),)
+	$(MAKE) generate_all
+else
+	$(MAKE) single file=$(file)
+endif
 
-# Pattern rule for generating each image
-%.png: %.dot
-	@echo "Generating $@"
-	dot -Tpng $< -o $@
+.PHONY: generate_all
+generate_all:
+	@for f in $(DOT_FILES); do \
+		for ext in $(FORMATS); do \
+			out=$${f%.dot}.$$ext; \
+			if [ ! -f $$out ]; then \
+				echo "Generating $$out"; \
+				dot -T$$ext $$f -o $$out; \
+			else \
+				echo "$$out already exists, skipping."; \
+			fi; \
+		done; \
+	done
 
-%.svg: %.dot
-	@echo "Generating $@"
-	dot -Tsvg $< -o $@
+.PHONY: single
+single:
+	@if [ -z "$(file)" ]; then \
+		echo "❌ Error: Please provide a .dot file like: make file=flows/example.dot"; \
+		exit 1; \
+	elif [ ! -f "$(file)" ]; then \
+		echo "❌ Error: File '$(file)' not found."; \
+		exit 1; \
+	else \
+		for ext in $(FORMATS); do \
+			out=$(file:.dot=).$$ext; \
+			if [ ! -f $$out ]; then \
+				echo "Generating $$out"; \
+				dot -T$$ext "$(file)" -o $$out; \
+			else \
+				echo "$$out already exists, skipping."; \
+			fi; \
+		done; \
+	fi
 
-# Remove all generated .png and .svg files
+.PHONY: clean
 clean:
-	@echo "Cleaning generated images..."
+	@echo "🧹 Cleaning generated images..."
 	find . -type f \( -name '*.png' -o -name '*.svg' \) -delete
