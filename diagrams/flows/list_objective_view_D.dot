@@ -1,0 +1,46 @@
+digraph ListObjectiveViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightgreen, fontname="Helvetica"];
+
+    START [label="GET Request Received"]
+    AUTH [label="Authenticate User"]
+    INIT_USER [label="Get request.user"]
+    CHECK_STAFF [label="Check if user.is_staff"]
+    FETCH_OBJ_BY_ASSIGNMENT [label="If not staff: get objectives by TaskAssignment"]
+    FETCH_ALL_OBJ [label="If staff: get all objectives"]
+    FILTER_BY_USER_ID [label="If user_id param: filter objectives by user's assignments"]
+    FILTER_BY_OBJ_ID [label="If objective_id param: filter objectives by id"]
+    FETCH_ALL_TASKS [label="Get all Tasks for objectives"]
+    FETCH_ASSIGNMENTS [label="Get all TaskAssignments"]
+    CHECK_PROFILE_FLAG [label="Check show_profile flag"]
+    LOAD_PROFILES [label="Load UserProfiles if flag true"]
+    BUILD_MAPPING [label="Build profile_mapping dict"]
+    BUILD_RESP_LIST [label="Assemble response_data list"]
+    LOOP_OBJECTIVES [label="For each objective..."]
+    GATHER_TASK_IDS [label="Gather Task IDs"]
+    GATHER_USER_IDS [label="Get users from assignments"]
+    APPEND_TO_RESP [label="Append formatted dict to response_data"]
+    LOG_SUCCESS [label="Log success"]
+    RETURN_RESP [label="Return 200 OK with data"]
+    CATCH_ERROR [label="Exception handler"]
+    LOG_ERROR [label="Log error"]
+    RETURN_ERR [label="Return 400 with error"]
+
+    START -> AUTH -> INIT_USER -> CHECK_STAFF
+    CHECK_STAFF -> FETCH_OBJ_BY_ASSIGNMENT [label="if not staff"]
+    CHECK_STAFF -> FETCH_ALL_OBJ [label="if staff"]
+    FETCH_OBJ_BY_ASSIGNMENT -> FILTER_BY_USER_ID
+    FETCH_ALL_OBJ -> FILTER_BY_USER_ID
+    FILTER_BY_USER_ID -> FILTER_BY_OBJ_ID
+    FILTER_BY_OBJ_ID -> FETCH_ALL_TASKS
+    FETCH_ALL_TASKS -> FETCH_ASSIGNMENTS
+    FETCH_ASSIGNMENTS -> CHECK_PROFILE_FLAG
+    CHECK_PROFILE_FLAG -> LOAD_PROFILES [label="if true"]
+    LOAD_PROFILES -> BUILD_MAPPING
+    CHECK_PROFILE_FLAG -> BUILD_RESP_LIST [label="if false"]
+    BUILD_MAPPING -> BUILD_RESP_LIST
+    BUILD_RESP_LIST -> LOOP_OBJECTIVES
+    LOOP_OBJECTIVES -> GATHER_TASK_IDS -> GATHER_USER_IDS -> APPEND_TO_RESP -> LOG_SUCCESS -> RETURN_RESP
+    START -> CATCH_ERROR [style=dotted]
+    CATCH_ERROR -> LOG_ERROR -> RETURN_ERR
+}

@@ -1,6 +1,6 @@
-digraph user_registration_flow {
+digraph WrapRegisterUserViewHLFlow {
     rankdir=LR;
-    node [shape=rectangle, style=filled, fillcolor=lightblue];
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
     Start [label="Start"]
     CheckCredentials [label="Check credentials"]

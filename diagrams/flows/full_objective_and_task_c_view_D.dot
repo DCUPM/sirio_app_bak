@@ -1,0 +1,45 @@
+digraph FullObjectiveAndTaskCViewDetFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start"];
+	AUTH [label="Authenticate User"];
+	CHECK [label="Check request.user.is_staff"];
+	LOOP_OBJS [label="Loop over objectives[]"];
+	UPDATE_OBJ [label="PUT to UpdateObjectiveView"];
+	CREATE_OBJ [label="POST to CreateObjectiveView"];
+	RESP_OBJ [label="Check Response Status"];
+	LOOP_TASKS [label="Loop over tasks[] of objective"];
+	UPDATE_TASK [label="PUT to Update*TaskView"];
+	CREATE_TASK [label="POST to Create*TaskView"];
+	RESP_TASK [label="Check Response Status"];
+	LOOP_STANDALONE [label="Loop over standalone tasks[]"];
+	RESP_STANDALONE [label="Check Response"];
+	DONE [label="Build Final Response & Return"];
+
+	START -> AUTH;
+	AUTH -> CHECK;
+	CHECK -> LOOP_OBJS [label="if staff"];
+	CHECK -> DONE [label="403 Response if not"];
+
+	LOOP_OBJS -> UPDATE_OBJ [label="if objective_id"];
+	LOOP_OBJS -> CREATE_OBJ [label="else"];
+	UPDATE_OBJ -> RESP_OBJ;
+	CREATE_OBJ -> RESP_OBJ;
+	RESP_OBJ -> LOOP_TASKS;
+
+	LOOP_TASKS -> UPDATE_TASK [label="if task_id"];
+	LOOP_TASKS -> CREATE_TASK [label="else"];
+	UPDATE_TASK -> RESP_TASK;
+	CREATE_TASK -> RESP_TASK;
+	RESP_TASK -> LOOP_TASKS [label="next task"];
+	LOOP_TASKS -> LOOP_OBJS [label="next objective"];
+
+	LOOP_OBJS -> LOOP_STANDALONE;
+	LOOP_STANDALONE -> UPDATE_TASK [label="if task_id"];
+	LOOP_STANDALONE -> CREATE_TASK [label="else"];
+	UPDATE_TASK -> RESP_STANDALONE;
+	CREATE_TASK -> RESP_STANDALONE;
+	RESP_STANDALONE -> LOOP_STANDALONE [label="next standalone"];
+	LOOP_STANDALONE -> DONE;
+}

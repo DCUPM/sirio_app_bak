@@ -1,0 +1,23 @@
+digraph ListObjectiveViewHLFlow {
+    rankdir=LR;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="JWT Auth + IsAuthenticated"]
+    LOAD_PARAMS [label="Load query params: user_id, objective_id, show_profile"]
+    CHECK_STAFF [label="Check if user is staff"]
+    FETCH_OBJECTIVES [label="Fetch relevant Objectives"]
+    PRELOAD_TASKS [label="Preload Tasks & TaskAssignments"]
+    PROFILE_LOGIC [label="Optionally preload UserProfiles"]
+    FORMAT_RESPONSE [label="Format Objectives + Users"]
+    RETURN_RESPONSE [label="Return Response"]
+
+    START -> AUTH
+    AUTH -> LOAD_PARAMS
+    LOAD_PARAMS -> CHECK_STAFF
+    CHECK_STAFF -> FETCH_OBJECTIVES
+    FETCH_OBJECTIVES -> PRELOAD_TASKS
+    PRELOAD_TASKS -> PROFILE_LOGIC
+    PROFILE_LOGIC -> FORMAT_RESPONSE
+    FORMAT_RESPONSE -> RETURN_RESPONSE
+}

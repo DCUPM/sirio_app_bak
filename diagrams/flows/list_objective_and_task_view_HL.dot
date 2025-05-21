@@ -1,0 +1,27 @@
+digraph ListObjectiveAndTaskViewHLFlow {
+    rankdir=LR;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="JWT Auth + IsAuthenticated"]
+    LOAD_PARAMS [label="Load query params: user_id, objective_id"]
+    CHECK_STAFF [label="Check if user is staff"]
+    FETCH_OBJECTIVES [label="Fetch relevant Objectives"]
+    FETCH_TASKS [label="Fetch Tasks per Objective"]
+    FETCH_ASSIGNMENTS [label="Fetch TaskAssignments"]
+    BUILD_ASSIGNMENTS_MAP [label="Map users to tasks"]
+    SERIALIZE_TASKS [label="Serialize Tasks + Add Assignment Info"]
+    FORMAT_RESPONSE [label="Format Objective + Task + Assignment"]
+    RETURN_RESPONSE [label="Return Response"]
+
+    START -> AUTH
+    AUTH -> LOAD_PARAMS
+    LOAD_PARAMS -> CHECK_STAFF
+    CHECK_STAFF -> FETCH_OBJECTIVES
+    FETCH_OBJECTIVES -> FETCH_TASKS
+    FETCH_TASKS -> FETCH_ASSIGNMENTS
+    FETCH_ASSIGNMENTS -> BUILD_ASSIGNMENTS_MAP
+    BUILD_ASSIGNMENTS_MAP -> SERIALIZE_TASKS
+    SERIALIZE_TASKS -> FORMAT_RESPONSE
+    FORMAT_RESPONSE -> RETURN_RESPONSE
+}

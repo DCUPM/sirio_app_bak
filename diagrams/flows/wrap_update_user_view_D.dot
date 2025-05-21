@@ -1,0 +1,41 @@
+digraph WrapUpdateUserViewDetFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    Start [label="POST /wrap-user/"];
+    JWTAuth [label="JWTAuthentication"];
+    PermissionCheck [label="IsAuthenticated +\nIs staff/superuser\nbased on tipo"];
+    InputValidation [label="Validate username,\nemail, tipo"];
+    ValidateDNI [label="validate_nif_dni(value)"];
+    CheckUserExistence [label="username_email_exists()"];
+    RegisterFactory [label="Prepare RequestFactory for RegisterView"];
+    CallRegisterView [label="register_view(register_request)"];
+    HandleSessionError [label="Handle AttributeError:\nNo session (headless)"];
+    GetUserFromDB [label="Fetch User by username/email"];
+    UpdateIsStaff [label="Set user.is_staff = tipo==1"];
+    SaveUser [label="user.save()"];
+    BuildUpdateProfileRequest [label="Prepare update_request"];
+    AuthUpdateRequest [label="force_authenticate(update_request)"];
+    CallUpdateProfile [label="update_profile_view(update_request)"];
+    CheckUpdateResponse [label="Check update_response.status_code"];
+    LogSuccess [label="info_logger: user created"];
+    ReturnSuccess [label="Return Response with user_id, email, profile"];
+    CatchException [label="except Exception: log + return 400"];
+
+    Start -> JWTAuth -> PermissionCheck -> InputValidation -> ValidateDNI;
+    ValidateDNI -> CheckUserExistence -> RegisterFactory -> CallRegisterView;
+    CallRegisterView -> HandleSessionError -> GetUserFromDB;
+    CallRegisterView -> GetUserFromDB;
+    GetUserFromDB -> UpdateIsStaff -> SaveUser;
+    SaveUser -> BuildUpdateProfileRequest -> AuthUpdateRequest -> CallUpdateProfile;
+    CallUpdateProfile -> CheckUpdateResponse;
+    CheckUpdateResponse -> LogSuccess -> ReturnSuccess;
+
+    PermissionCheck -> CatchException [style=dashed];
+    InputValidation -> CatchException [style=dashed];
+    ValidateDNI -> CatchException [style=dashed];
+    CheckUserExistence -> CatchException [style=dashed];
+    CallRegisterView -> CatchException [style=dashed];
+    GetUserFromDB -> CatchException [style=dashed];
+    CallUpdateProfile -> CatchException [style=dashed];
+}

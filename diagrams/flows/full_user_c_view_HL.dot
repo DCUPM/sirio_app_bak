@@ -1,0 +1,13 @@
+digraph FullUserCViewHLFlow {
+    rankdir=LR;
+    node [shape=rectangle, style=filled, fillcolor=lightblue];
+
+    Start -> "Is requesting user authenticated and staff or admin?";
+    "Is requesting user authenticated and staff or admin?" -> "Parse input JSON";
+    "Is requesting user authenticated and staff or admin?" -> "Return 403 Forbidden" [label="No"];
+
+    "Parse input JSON" -> "Iterate over user entries";
+    "Iterate over user entries" -> "Call WrapRegisterUserView or WrapUpdateUserView for each user";
+    "Call WrapRegisterUserView or WrapUpdateUserView for each user" -> "Optionally assign objectives and overseers";
+    "Optionally assign objectives and overseers" -> "Return response with all created/updated users";
+}

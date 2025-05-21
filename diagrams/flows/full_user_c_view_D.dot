@@ -1,0 +1,25 @@
+digraph FullUserCViewDetFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    Start -> "Is user authenticated and (is_staff or is_superuser)?";
+    "Is user authenticated and (is_staff or is_superuser)?" -> "Return 403 Forbidden" [label="No"];
+    "Is user authenticated and (is_staff or is_superuser)?" -> "Extract list of users from request" [label="Yes"];
+
+    "Extract list of users from request" -> "For each user in the list:";
+    "For each user in the list:" -> "Extract username/email/tipo";
+    "Extract username/email/tipo" -> "Determine if user exists";
+
+    "Determine if user exists" -> "If exists, call WrapUpdateUserView" [label="Yes"];
+    "Determine if user exists" -> "If new, call WrapRegisterUserView" [label="No"];
+
+    "If exists, call WrapUpdateUserView" -> "Update profile and store user_id";
+    "If new, call WrapRegisterUserView" -> "Create user and store user_id";
+
+    "Create user and store user_id" -> "Optionally assign overseer(s)";
+    "Update profile and store user_id" -> "Optionally assign overseer(s)";
+    "Optionally assign overseer(s)" -> "Optionally assign objective(s)";
+
+    "Optionally assign objective(s)" -> "Finish loop and compile response";
+    "Finish loop and compile response" -> "Return list of all created/updated users";
+}

@@ -1,0 +1,20 @@
+digraph FullObjectiveAndTaskCViewHLFlow{
+    rankdir=LR;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+	START [label="Start (API Request)"]
+	AUTH [label="JWT Auth + IsAuthenticated"]
+	CHECK_STAFF [label="Check if user is staff"]
+	PARSE_INPUT [label="Parse objectives & tasks"]
+	PROCESS_OBJS [label="Create/Update Objectives"]
+	PROCESS_TASKS [label="Create/Update Tasks (linked or standalone)"]
+	RETURN_RESPONSE [label="Return Response"]
+
+	START -> AUTH
+	AUTH -> CHECK_STAFF
+	CHECK_STAFF -> PARSE_INPUT [label="if staff"]
+	CHECK_STAFF -> RETURN_RESPONSE [label="if not staff (403)"]
+	PARSE_INPUT -> PROCESS_OBJS
+	PROCESS_OBJS -> PROCESS_TASKS
+	PROCESS_TASKS -> RETURN_RESPONSE
+}

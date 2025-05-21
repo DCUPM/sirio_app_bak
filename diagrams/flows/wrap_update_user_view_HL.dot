@@ -1,0 +1,30 @@
+digraph WrapUpdateUserViewHLFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    Start [label="Start Request"];
+    Auth [label="Check JWT Authentication\n& IsAuthenticated"];
+    PermCheck [label="Check Permissions:\n- Is staff/admin?\n- Tipo constraints"];
+    ValidateInput [label="Validate Inputs:\nusername, email, tipo, etc."];
+    ValidateNIF [label="Validate NIF/DNI"];
+    UsernameEmailCheck [label="Check Username/Email existence"];
+    CallRegisterView [label="Call RegisterView"];
+    HandleRegisterResponse [label="Check Response\n& Get User ID"];
+    UpdateUserFlags [label="Update is_staff flag"];
+    CallUpdateProfileView [label="Call UpdateUserProfileView"];
+    ReturnResponse [label="Return User + Profile data"];
+    ErrorHandler [label="Catch & Log Error,\nReturn 400"];
+
+    Start -> Auth -> PermCheck -> ValidateInput -> ValidateNIF;
+    ValidateNIF -> UsernameEmailCheck -> CallRegisterView -> HandleRegisterResponse;
+    HandleRegisterResponse -> UpdateUserFlags -> CallUpdateProfileView -> ReturnResponse;
+    ErrorHandler [style=dashed];
+    Auth -> ErrorHandler [style=dashed];
+    PermCheck -> ErrorHandler [style=dashed];
+    ValidateInput -> ErrorHandler [style=dashed];
+    ValidateNIF -> ErrorHandler [style=dashed];
+    UsernameEmailCheck -> ErrorHandler [style=dashed];
+    CallRegisterView -> ErrorHandler [style=dashed];
+    HandleRegisterResponse -> ErrorHandler [style=dashed];
+    CallUpdateProfileView -> ErrorHandler [style=dashed];
+}

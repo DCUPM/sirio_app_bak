@@ -1,0 +1,18 @@
+digraph WrapRegisterUserViewHLFlow {
+    rankdir=LR;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    Start -> "Is requesting user authenticated?";
+    "Is requesting user authenticated?" -> "Is user a staff or admin?" [label="Yes"];
+    "Is requesting user authenticated?" -> "Return 401 Unauthorized" [label="No"];
+
+    "Is user a staff or admin?" -> "Extract 'tipo' from request";
+    "Extract 'tipo' from request" -> "If tipo=1 (staff), is requesting user admin?";
+    "If tipo=1 (staff), is requesting user admin?" -> "Proceed to registration" [label="Yes"];
+    "If tipo=1 (staff), is requesting user admin?" -> "Return 403 Forbidden" [label="No"];
+
+    "Extract 'tipo' from request" -> "Proceed to registration" [label="If tipo=0 (normal)"];
+
+    "Proceed to registration" -> "Call RegisterView internally";
+    "Call RegisterView internally" -> "Return user_id, username, email, profile";
+}
