@@ -1,6 +1,6 @@
 digraph FullObjectiveAndTaskCViewDetFlow {
     rankdir=TB;
-    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
     START [label="Start"];
 	AUTH [label="Authenticate User"];

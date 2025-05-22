@@ -1,5 +1,5 @@
 digraph WrapRegisterUserViewHLFlow {
-    rankdir=LR;
+    rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
     Start -> "Is requesting user authenticated?";

@@ -1,6 +1,6 @@
 digraph ListObjectiveAndTaskViewDetailedFlow {
     rankdir=TB;
-    node [shape=box, style=filled, color=lightgreen, fontname="Helvetica"];
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
     START [label="GET Request Received"]
     AUTH [label="Authenticate User"]

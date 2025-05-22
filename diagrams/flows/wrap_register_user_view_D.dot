@@ -1,6 +1,6 @@
 digraph WrapRegisterUserViewDetFlow {
     rankdir=TB;
-    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
     Start [label="POST /wrap-register-user"];
     Authenticated [label="Check JWT & IsAuthenticated"];

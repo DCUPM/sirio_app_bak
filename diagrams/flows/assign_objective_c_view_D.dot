@@ -1,0 +1,30 @@
+digraph AssignObjectiveDetailed {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="JWT Auth + IsAuthenticated"]
+    CHECK_STAFF [label="Is request.user.is_staff?"]
+    EXTRACT_IDS [label="Extract user_id & objective_id"]
+    VALIDATE_IDS [label="Validate both are integers"]
+    GET_USER [label="Get UserProfile by user_id"]
+    CHECK_USER_TYPE [label="Check user.is_staff == False"]
+    GET_OBJECTIVE [label="Get Objective by objective_id"]
+    CHECK_TASKS [label="Check tasks exist for objective"]
+    LOOP_TASKS [label="Loop: Create or get TaskAssignment"]
+    COUNT_CREATED [label="Track created count"]
+    RETURN_RESPONSE [label="Return 201 with created count"]
+
+    START -> AUTH
+    AUTH -> CHECK_STAFF
+    CHECK_STAFF -> EXTRACT_IDS [label="True"]
+    CHECK_STAFF -> RETURN_RESPONSE [label="False → 403 Forbidden", style=dashed]
+    EXTRACT_IDS -> VALIDATE_IDS
+    VALIDATE_IDS -> GET_USER
+    GET_USER -> CHECK_USER_TYPE
+    CHECK_USER_TYPE -> GET_OBJECTIVE
+    GET_OBJECTIVE -> CHECK_TASKS
+    CHECK_TASKS -> LOOP_TASKS
+    LOOP_TASKS -> COUNT_CREATED
+    COUNT_CREATED -> RETURN_RESPONSE
+}

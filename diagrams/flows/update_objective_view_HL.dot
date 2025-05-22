@@ -1,0 +1,15 @@
+digraph UpdateObjectiveHLFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (API Request)"];
+    AUTH [label="JWT Auth + IsAuthenticated"];
+    CHECK_STAFF [label="Check if user is staff"];
+    UPDATE_OBJECTIVE [label="Update Objective via serializer"];
+    RETURN_RESPONSE [label="Return Response"];
+
+    START -> AUTH;
+    AUTH -> CHECK_STAFF;
+    CHECK_STAFF -> UPDATE_OBJECTIVE;
+    UPDATE_OBJECTIVE -> RETURN_RESPONSE;
+}

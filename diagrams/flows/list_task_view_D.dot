@@ -1,0 +1,53 @@
+digraph ListTasksViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="JWT Auth + IsAuthenticated"]
+    LOAD_TASKS [label="Load active Tasks (exclude INACTIVO)"]
+    CHECK_IF_STAFF [label="Check if request.user.is_staff"]
+    FILTER_TASKS_BY_USER [label="If not staff, filter by assignments.user = request.user"]
+    LOAD_QUERY_PARAMS [label="Load query params: user_id, show_profile"]
+    FILTER_TASKS_BY_USER_ID [label="If user_id provided, filter by assignments.user.id"]
+    FETCH_TASK_ASSIGNMENTS [label="Fetch TaskAssignments for filtered Tasks"]
+    INIT_MAPPING [label="Initialize assignment mapping per task"]
+    EXTRACT_ASSIGNMENT_FIELDS [label="Extract fields: assignment_date, deliver_date, etc."]
+    MAP_ASSIGNMENTS [label="Build nested dict by task_id and user_id"]
+    CHECK_SHOW_PROFILE [label="If show_profile is true"]
+    FETCH_USER_PROFILES [label="Fetch UserProfiles for all involved users"]
+    SERIALIZE_PROFILES [label="Serialize profiles with UserProfileSerializer"]
+    MAP_PROFILES [label="Create user_id → profile map"]
+    FETCH_NORMAL_TASKS [label="Filter queryset for NormalTask"]
+    FETCH_PUNCTUAL_TASKS [label="Filter queryset for PunctualTask"]
+    FETCH_EVENTS [label="Filter queryset for Event"]
+    SERIALIZE_TASKS [label="Serialize all task types"]
+    INJECT_ASSIGNMENT_INFO [label="Inject user assignment & profile into each task"]
+    BUILD_RESPONSE_DATA [label="Build response structure with 3 categories"]
+    LOG_SUCCESS [label="Log success message"]
+    RETURN_RESPONSE [label="Return Response (200 OK)"]
+
+    START -> AUTH
+    AUTH -> LOAD_TASKS
+    LOAD_TASKS -> CHECK_IF_STAFF
+    CHECK_IF_STAFF -> FILTER_TASKS_BY_USER
+    FILTER_TASKS_BY_USER -> LOAD_QUERY_PARAMS
+    LOAD_QUERY_PARAMS -> FILTER_TASKS_BY_USER_ID
+    FILTER_TASKS_BY_USER_ID -> FETCH_TASK_ASSIGNMENTS
+    FETCH_TASK_ASSIGNMENTS -> INIT_MAPPING
+    INIT_MAPPING -> EXTRACT_ASSIGNMENT_FIELDS
+    EXTRACT_ASSIGNMENT_FIELDS -> MAP_ASSIGNMENTS
+    MAP_ASSIGNMENTS -> CHECK_SHOW_PROFILE
+    CHECK_SHOW_PROFILE -> FETCH_USER_PROFILES
+    FETCH_USER_PROFILES -> SERIALIZE_PROFILES
+    SERIALIZE_PROFILES -> MAP_PROFILES
+    MAP_PROFILES -> FETCH_NORMAL_TASKS
+    CHECK_SHOW_PROFILE -> FETCH_NORMAL_TASKS
+
+    FETCH_NORMAL_TASKS -> FETCH_PUNCTUAL_TASKS
+    FETCH_PUNCTUAL_TASKS -> FETCH_EVENTS
+    FETCH_EVENTS -> SERIALIZE_TASKS
+    SERIALIZE_TASKS -> INJECT_ASSIGNMENT_INFO
+    INJECT_ASSIGNMENT_INFO -> BUILD_RESPONSE_DATA
+    BUILD_RESPONSE_DATA -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_RESPONSE
+}

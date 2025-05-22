@@ -1,5 +1,5 @@
 digraph ListObjectiveViewHLFlow {
-    rankdir=LR;
+    rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
     START [label="Start (API Request)"]

@@ -1,6 +1,6 @@
 digraph FullUserCViewDetFlow {
     rankdir=TB;
-    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
     Start -> "Is user authenticated and (is_staff or is_superuser)?";
     "Is user authenticated and (is_staff or is_superuser)?" -> "Return 403 Forbidden" [label="No"];

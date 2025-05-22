@@ -1,0 +1,31 @@
+digraph ListTasksViewHLFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="JWT Auth + IsAuthenticated"]
+    GET_QUERYSET [label="Load all active Tasks"]
+    FILTER_BY_STAFF [label="Filter by request.user or all if staff"]
+    LOAD_QUERY_PARAMS [label="Load query param: user_id, show_profile"]
+    FILTER_BY_USER_ID [label="If user_id provided, filter by assignments.user.id"]
+    FETCH_ASSIGNMENTS [label="Fetch TaskAssignments for filtered tasks"]
+    OPTIONAL_PROFILE [label="Optionally preload UserProfiles"]
+    MAP_ASSIGNMENTS [label="Build assignment mapping per task"]
+    FETCH_SUBCLASSES [label="Fetch NormalTask, PunctualTask, Event"]
+    SERIALIZE_TASKS [label="Serialize and inject assignment data"]
+    FORMAT_RESPONSE [label="Build final response payload"]
+    RETURN_RESPONSE [label="Return Response"]
+
+    START -> AUTH
+    AUTH -> GET_QUERYSET
+    GET_QUERYSET -> FILTER_BY_STAFF
+    FILTER_BY_STAFF -> LOAD_QUERY_PARAMS
+    LOAD_QUERY_PARAMS -> FILTER_BY_USER_ID
+    FILTER_BY_USER_ID -> FETCH_ASSIGNMENTS
+    FETCH_ASSIGNMENTS -> OPTIONAL_PROFILE
+    OPTIONAL_PROFILE -> MAP_ASSIGNMENTS
+    MAP_ASSIGNMENTS -> FETCH_SUBCLASSES
+    FETCH_SUBCLASSES -> SERIALIZE_TASKS
+    SERIALIZE_TASKS -> FORMAT_RESPONSE
+    FORMAT_RESPONSE -> RETURN_RESPONSE
+}

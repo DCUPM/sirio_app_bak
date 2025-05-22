@@ -1,0 +1,24 @@
+digraph AssignObjectiveHighLevel {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="JWT Auth + IsAuthenticated"]
+    CHECK_STAFF [label="Check if request.user.is_staff"]
+    PARSE_DATA [label="Parse request.data"]
+    VALIDATE_INPUT [label="Validate user_id & objective_id"]
+    CHECK_USER_TYPE [label="Check user is normal (not staff)"]
+    CHECK_OBJECTIVE [label="Check objective and tasks exist"]
+    ASSIGN_TASKS [label="Assign each task to user"]
+    RETURN_CREATED [label="Return 201 Created"]
+
+    START -> AUTH
+    AUTH -> CHECK_STAFF
+    CHECK_STAFF -> PARSE_DATA [label="Yes"]
+    CHECK_STAFF -> RETURN_CREATED [label="No → 403 Forbidden", style=dashed]
+    PARSE_DATA -> VALIDATE_INPUT
+    VALIDATE_INPUT -> CHECK_USER_TYPE
+    CHECK_USER_TYPE -> CHECK_OBJECTIVE
+    CHECK_OBJECTIVE -> ASSIGN_TASKS
+    ASSIGN_TASKS -> RETURN_CREATED
+}

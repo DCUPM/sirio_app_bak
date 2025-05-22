@@ -1,0 +1,31 @@
+digraph CreateObjectiveDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (POST Request)"];
+    AUTH [label="JWT Auth\nIsAuthenticated permission"];
+    VALIDATE_STAFF [label="Check request.user.is_staff"];
+    LOG_DENIED [label="Log error: Permission denied"];
+    RETURN_403 [label="Return 403 Forbidden"];
+
+    SERIALIZE [label="Call super().create()"];
+    LOG_SUCCESS [label="Log info: Objective created"];
+    RETURN_201 [label="Return 201 Created"];
+
+    HANDLE_EXCEPTION [label="Catch Exception"];
+    LOG_ERROR [label="Log error with stack trace"];
+    RETURN_400 [label="Return 400 Bad Request"];
+
+    START -> AUTH;
+    AUTH -> VALIDATE_STAFF;
+    VALIDATE_STAFF -> LOG_DENIED [label="If not staff"];
+    LOG_DENIED -> RETURN_403;
+
+    VALIDATE_STAFF -> SERIALIZE [label="If staff"];
+    SERIALIZE -> LOG_SUCCESS;
+    LOG_SUCCESS -> RETURN_201;
+
+    SERIALIZE -> HANDLE_EXCEPTION [style=dashed, label="Exception"];
+    HANDLE_EXCEPTION -> LOG_ERROR;
+    LOG_ERROR -> RETURN_400;
+}

@@ -1,6 +1,6 @@
 digraph WrapUpdateUserViewDetFlow {
     rankdir=TB;
-    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
     Start [label="POST /wrap-user/"];
     JWTAuth [label="JWTAuthentication"];

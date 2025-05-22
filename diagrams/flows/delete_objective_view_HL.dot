@@ -1,0 +1,15 @@
+digraph DeleteObjectiveHLFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (API Request)"];
+    AUTH [label="JWT Auth + IsAuthenticated"];
+    CHECK_STAFF [label="Check if user is staff"];
+    DELETE_OBJECTIVE [label="Delete Objective"];
+    RETURN_RESPONSE [label="Return Response"];
+
+    START -> AUTH;
+    AUTH -> CHECK_STAFF;
+    CHECK_STAFF -> DELETE_OBJECTIVE;
+    DELETE_OBJECTIVE -> RETURN_RESPONSE;
+}
