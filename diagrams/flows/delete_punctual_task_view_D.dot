@@ -1,0 +1,29 @@
+digraph DeletePunctualTaskViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start: DestroyAPIView"]
+    AUTH [label="JWTAuthentication + IsAuthenticated"]
+    CHECK_STAFF [label="Check: request.user.is_staff"]
+    LOG_UNAUTHORIZED [label="Log unauthorized deletion attempt"]
+    RETURN_FORBIDDEN [label="Return 403 Forbidden"]
+    SUPER_DESTROY [label="super().destroy() (deletes PunctualTask)"]
+    LOG_SUCCESS [label="Log successful deletion"]
+    RETURN_SUCCESS [label="Return 204 No Content"]
+    HANDLE_EXCEPTION [label="Catch Exception"]
+    LOG_ERROR [label="Log deletion error"]
+    RETURN_ERROR [label="Return 400 Bad Request"]
+
+    START -> AUTH
+    AUTH -> CHECK_STAFF
+    CHECK_STAFF -> LOG_UNAUTHORIZED [label="if False"]
+    LOG_UNAUTHORIZED -> RETURN_FORBIDDEN
+
+    CHECK_STAFF -> SUPER_DESTROY [label="if True"]
+    SUPER_DESTROY -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_SUCCESS
+
+    SUPER_DESTROY -> HANDLE_EXCEPTION [style=dotted, label="Exception?"]
+    HANDLE_EXCEPTION -> LOG_ERROR
+    LOG_ERROR -> RETURN_ERROR
+}

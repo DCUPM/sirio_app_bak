@@ -1,0 +1,15 @@
+digraph DeleteEventViewHLFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (DELETE Request)"]
+    AUTH [label="JWT Auth + IsAuthenticated"]
+    CHECK_STAFF [label="Check if user is staff"]
+    DELETE_EVENT [label="Delete Event"]
+    RETURN_RESPONSE [label="Return Response or Error"]
+
+    START -> AUTH
+    AUTH -> CHECK_STAFF
+    CHECK_STAFF -> DELETE_EVENT
+    DELETE_EVENT -> RETURN_RESPONSE
+}

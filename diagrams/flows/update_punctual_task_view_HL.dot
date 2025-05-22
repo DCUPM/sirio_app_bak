@@ -1,0 +1,19 @@
+digraph UpdatePunctualTaskViewHLFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="JWT Auth + IsAuthenticated"]
+    CHECK_STAFF [label="Check if user is staff"]
+    HANDLE_PERMISSION [label="Reject if not staff"]
+    UPDATE_TASK [label="Update PunctualTask"]
+    LOG_SUCCESS [label="Log Success"]
+    RETURN_RESPONSE [label="Return Response"]
+
+    START -> AUTH
+    AUTH -> CHECK_STAFF
+    CHECK_STAFF -> HANDLE_PERMISSION
+    HANDLE_PERMISSION -> UPDATE_TASK [label="If staff"]
+    UPDATE_TASK -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_RESPONSE
+}

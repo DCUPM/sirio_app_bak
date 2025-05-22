@@ -1,0 +1,29 @@
+digraph UpdateEventViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="JWT Auth + IsAuthenticated"]
+    CHECK_STAFF [label="Check request.user.is_staff"]
+    LOG_UNAUTHORIZED [label="Log Unauthorized Attempt"]
+    RETURN_FORBIDDEN [label="403 Forbidden Response"]
+    TRY_UPDATE [label="Try super().update(...)"]
+    LOG_SUCCESS [label="Log Successful Update"]
+    RETURN_SUCCESS [label="Return Success Response"]
+    CATCH_EXCEPTION [label="Catch Exception"]
+    LOG_ERROR [label="Log Error"]
+    RETURN_ERROR [label="Return Error Response"]
+
+    START -> AUTH
+    AUTH -> CHECK_STAFF
+    CHECK_STAFF -> LOG_UNAUTHORIZED [label="If not staff"]
+    LOG_UNAUTHORIZED -> RETURN_FORBIDDEN
+
+    CHECK_STAFF -> TRY_UPDATE [label="If staff"]
+    TRY_UPDATE -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_SUCCESS
+
+    TRY_UPDATE -> CATCH_EXCEPTION [label="If exception"]
+    CATCH_EXCEPTION -> LOG_ERROR
+    LOG_ERROR -> RETURN_ERROR
+}

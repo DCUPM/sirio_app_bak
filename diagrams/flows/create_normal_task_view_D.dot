@@ -1,0 +1,32 @@
+digraph CreateNormalTaskViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (POST /normal-task/)"]
+    AUTH [label="JWT Auth + IsAuthenticated"]
+    CHECK_STAFF [label="Check: request.user.is_staff"]
+    LOG_UNAUTHORIZED [label="Log unauthorized attempt"]
+    RETURN_FORBIDDEN [label="Return 403: Only staff can create tasks"]
+
+    CALL_SUPER_CREATE [label="Call super().create()"]
+    EXTRACT_ID [label="Extract 'id' from response.data"]
+    LOG_SUCCESS [label="Log success: task created with ID"]
+    RETURN_CREATED [label="Return 201 Created with task data"]
+
+    HANDLE_EXCEPTION [label="Exception occurred"]
+    LOG_ERROR [label="Log error with traceback"]
+    RETURN_BAD_REQUEST [label="Return 400 with error message"]
+
+    START -> AUTH
+    AUTH -> CHECK_STAFF
+    CHECK_STAFF -> LOG_UNAUTHORIZED [label="False"]
+    LOG_UNAUTHORIZED -> RETURN_FORBIDDEN
+    CHECK_STAFF -> CALL_SUPER_CREATE [label="True"]
+    CALL_SUPER_CREATE -> EXTRACT_ID
+    EXTRACT_ID -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_CREATED
+
+    CALL_SUPER_CREATE -> HANDLE_EXCEPTION [style=dotted, label="if error"]
+    HANDLE_EXCEPTION -> LOG_ERROR
+    LOG_ERROR -> RETURN_BAD_REQUEST
+}
