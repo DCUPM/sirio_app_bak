@@ -1,0 +1,26 @@
+digraph DeleteUserViewHighLevel {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    GET_USER [label="Retrieve user to delete"]
+    CHECK_SELF_DELETE [label="Check if user tries to delete self"]
+    CHECK_PERMISSIONS [label="Permission check: role-based"]
+    PERFORM_DELETE [label="Call destroy() method"]
+    LOG_SUCCESS [label="Log deletion"]
+    RETURN_200 [label="Return 200 OK"]
+    HANDLE_ERROR [label="Catch-all exception handling"]
+
+    START -> AUTH
+    AUTH -> GET_USER
+    GET_USER -> CHECK_SELF_DELETE
+    CHECK_SELF_DELETE -> RETURN_200 [label="attempted self-delete"]
+    CHECK_SELF_DELETE -> CHECK_PERMISSIONS
+    CHECK_PERMISSIONS -> RETURN_200 [label="forbidden"]
+    CHECK_PERMISSIONS -> PERFORM_DELETE
+    PERFORM_DELETE -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_200
+    GET_USER -> HANDLE_ERROR
+    PERFORM_DELETE -> HANDLE_ERROR
+}

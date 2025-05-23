@@ -1,0 +1,37 @@
+digraph UpdateUserProfileViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+
+    GET_USER_ID [label="Extract user_id from URL kwargs"]
+    FETCH_PROFILE [label="Get UserProfile using user_id"]
+
+    CHECK_ADMIN [label="Check if request.user is admin"]
+    CHECK_STAFF [label="Check if request.user is staff"]
+    CHECK_PROFILE_ROLE [label="Check if profile is for normal user"]
+
+    RETURN_403_FORBIDDEN [label="Return 403\nInsufficient permissions"]
+
+    PERFORM_UPDATE [label="Call perform_update(serializer)"]
+    RETURN_200 [label="Return 200 OK"]
+    HANDLE_ERROR [label="Catch-all: log & return error"]
+
+    START -> AUTH
+    AUTH -> GET_USER_ID
+    GET_USER_ID -> FETCH_PROFILE
+
+    FETCH_PROFILE -> CHECK_ADMIN
+    CHECK_ADMIN -> PERFORM_UPDATE [label="admin = yes"]
+    CHECK_ADMIN -> CHECK_STAFF [label="admin = no"]
+    CHECK_STAFF -> CHECK_PROFILE_ROLE
+    CHECK_PROFILE_ROLE -> PERFORM_UPDATE [label="normal profile"]
+    CHECK_PROFILE_ROLE -> RETURN_403_FORBIDDEN [label="not normal"]
+
+    CHECK_STAFF -> RETURN_403_FORBIDDEN [label="not staff"]
+    PERFORM_UPDATE -> RETURN_200
+
+    FETCH_PROFILE -> HANDLE_ERROR
+    PERFORM_UPDATE -> HANDLE_ERROR
+}

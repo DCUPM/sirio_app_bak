@@ -1,0 +1,44 @@
+digraph DeleteUserViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+
+    GET_USER [label="Retrieve user from queryset using pk"]
+    IS_SELF_DELETE [label="Check if user_to_delete == request.user"]
+    RETURN_400_SELF_DELETE [label="Return 400\nCannot delete self"]
+
+    IS_SUPERUSER [label="Is request.user superuser?"]
+    IS_STAFF [label="Is request.user staff?"]
+    DELETE_PRIVILEGED [label="Trying to delete staff or admin?"]
+    RETURN_403_STAFF_DELETE [label="Return 403\nStaff cannot delete staff or admin"]
+
+    RETURN_403_NORMAL_USER [label="Return 403\nNormal users cannot delete"]
+
+    DELETE_USER [label="Perform deletion via super().destroy"]
+    LOG_SUCCESS [label="Log successful deletion"]
+    RETURN_200 [label="Return 200 OK"]
+
+    HANDLE_ERROR [label="Catch-all: log & return error"]
+
+    START -> AUTH
+    AUTH -> GET_USER
+    GET_USER -> IS_SELF_DELETE
+    IS_SELF_DELETE -> RETURN_400_SELF_DELETE [label="yes"]
+    IS_SELF_DELETE -> IS_SUPERUSER [label="no"]
+
+    IS_SUPERUSER -> DELETE_USER [label="yes"]
+    IS_SUPERUSER -> IS_STAFF [label="no"]
+    IS_STAFF -> DELETE_PRIVILEGED
+    DELETE_PRIVILEGED -> RETURN_403_STAFF_DELETE [label="yes"]
+    DELETE_PRIVILEGED -> DELETE_USER [label="no"]
+
+    IS_STAFF -> RETURN_403_NORMAL_USER [label="no"]
+
+    DELETE_USER -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_200
+
+    GET_USER -> HANDLE_ERROR
+    DELETE_USER -> HANDLE_ERROR
+}

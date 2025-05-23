@@ -1,0 +1,24 @@
+digraph UpdateUserProfileViewHighLevel {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    GET_USER_ID [label="Extract user_id from URL"]
+    FETCH_PROFILE [label="Retrieve UserProfile"]
+    CHECK_PERMISSION [label="Permission check:\n- Staff can modify normal users\n- Admin can modify all"]
+    RETURN_403_FORBIDDEN [label="Return 403\nForbidden profile update"]
+    PERFORM_UPDATE [label="Update the UserProfile"]
+    RETURN_200 [label="Return 200 OK"]
+    HANDLE_ERROR [label="Handle unexpected error"]
+
+    START -> AUTH
+    AUTH -> GET_USER_ID
+    GET_USER_ID -> FETCH_PROFILE
+    FETCH_PROFILE -> CHECK_PERMISSION
+    CHECK_PERMISSION -> RETURN_403_FORBIDDEN [label="not allowed"]
+    CHECK_PERMISSION -> PERFORM_UPDATE [label="allowed"]
+    PERFORM_UPDATE -> RETURN_200
+    PERFORM_UPDATE -> HANDLE_ERROR
+    FETCH_PROFILE -> HANDLE_ERROR
+}
