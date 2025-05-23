@@ -1,0 +1,49 @@
+digraph AssignTaskViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="POST /assign-task/"]
+    AUTH [label="JWTAuthentication + IsAuthenticated"]
+    GET_PARAMS [label="request.data: task_id, user_id, assignment_date"]
+    VALIDATE_PARAMS [label="Check missing task_id or user_id → 400"]
+    GET_TASK [label="Task.objects.get(pk=task_id)"]
+    GET_USER [label="User.objects.get(id=user_id)"]
+    GET_OBJECTIVE [label="task.objective if present"]
+    CHECK_EVENT [label="if isinstance(task, Event)"]
+    CHECK_CAPACITY [label="Event capacity not full?"]
+    CHECK_SELF_JOIN [label="User is requester?"]
+    EXISTS_ASSIGNMENT [label="Check TaskAssignment exists"]
+    CREATE_ASSIGNMENT [label="Create TaskAssignment"]
+    CHECK_STAFF [label="if not Event: user.is_staff?"]
+    RETURN_SUCCESS [label="Return 200 OK"]
+    RETURN_DUPLICATE [label="Return 400: Already assigned"]
+    RETURN_EVENT_FULL [label="Return 400: Event full"]
+    RETURN_NO_STAFF [label="Return 403: Only staff can assign"]
+    RETURN_NOT_FOUND [label="Return 404: Task/User not found"]
+    RETURN_UNEXPECTED [label="Return 400: Unexpected error"]
+
+    START -> AUTH
+    AUTH -> GET_PARAMS
+    GET_PARAMS -> VALIDATE_PARAMS
+    VALIDATE_PARAMS -> GET_TASK [label="if valid"]
+    GET_TASK -> GET_USER
+    GET_USER -> GET_OBJECTIVE
+    GET_OBJECTIVE -> CHECK_EVENT
+
+    CHECK_EVENT -> CHECK_CAPACITY [label="if Event"]
+    CHECK_CAPACITY -> CHECK_SELF_JOIN [label="if not full"]
+    CHECK_CAPACITY -> RETURN_EVENT_FULL [label="if full"]
+    CHECK_SELF_JOIN -> EXISTS_ASSIGNMENT [label="if self"]
+    EXISTS_ASSIGNMENT -> CREATE_ASSIGNMENT [label="if not exists"]
+    EXISTS_ASSIGNMENT -> RETURN_DUPLICATE [label="if exists"]
+    CREATE_ASSIGNMENT -> RETURN_SUCCESS
+
+    CHECK_EVENT -> CHECK_STAFF [label="if not Event"]
+    CHECK_STAFF -> EXISTS_ASSIGNMENT [label="if staff"]
+    CHECK_STAFF -> RETURN_NO_STAFF [label="if not staff"]
+
+    VALIDATE_PARAMS -> RETURN_UNEXPECTED [label="if missing params"]
+    GET_TASK -> RETURN_NOT_FOUND [label="Task.DoesNotExist"]
+    GET_USER -> RETURN_NOT_FOUND [label="User.DoesNotExist"]
+    CREATE_ASSIGNMENT -> RETURN_UNEXPECTED [label="on error"]
+}

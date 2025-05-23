@@ -1,0 +1,36 @@
+digraph CompleteTaskViewHLFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="JWT Auth + IsAuthenticated"]
+    EXTRACT_PARAMS [label="Extract task_id + user_id"]
+    CHECK_STAFF [label="Check if user is staff"]
+    FETCH_TASK [label="Fetch Task"]
+    FETCH_USER [label="Fetch User"]
+    FETCH_ASSIGNMENT [label="Fetch TaskAssignment"]
+    VALIDATE_DELIVERY [label="Validate: task was delivered"]
+    HANDLE_DECISION [label="Reject or Complete Task"]
+    RETURN_SUCCESS [label="Return Response"]
+
+    RETURN_ERROR_400 [label="Return 400 Bad Request"]
+    RETURN_ERROR_403 [label="Return 403 Forbidden"]
+
+    START -> AUTH
+    AUTH -> EXTRACT_PARAMS
+    EXTRACT_PARAMS -> CHECK_STAFF
+    CHECK_STAFF -> FETCH_TASK
+    FETCH_TASK -> FETCH_USER
+    FETCH_USER -> FETCH_ASSIGNMENT
+    FETCH_ASSIGNMENT -> VALIDATE_DELIVERY
+    VALIDATE_DELIVERY -> HANDLE_DECISION
+    HANDLE_DECISION -> RETURN_SUCCESS
+
+    AUTH -> RETURN_ERROR_403 [label="auth failed"]
+    EXTRACT_PARAMS -> RETURN_ERROR_400 [label="missing params"]
+    CHECK_STAFF -> RETURN_ERROR_403 [label="not staff"]
+    FETCH_TASK -> RETURN_ERROR_400 [label="task not found"]
+    FETCH_USER -> RETURN_ERROR_400 [label="user not found"]
+    FETCH_ASSIGNMENT -> RETURN_ERROR_400 [label="assignment not found"]
+    VALIDATE_DELIVERY -> RETURN_ERROR_400 [label="task not delivered"]
+}

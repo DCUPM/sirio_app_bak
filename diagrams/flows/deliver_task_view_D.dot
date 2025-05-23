@@ -1,0 +1,47 @@
+digraph DeliverTaskViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+
+    GET_TASK_ID [label="Extract task_id from request"]
+    RETURN_400_MISSING_TASK_ID [label="Return 400\nMissing task_id in request"]
+
+    FETCH_TASK [label="Fetch Task by ID"]
+    RETURN_400_TASK_NOT_FOUND [label="Return 400\nInvalid task_id: Task not found"]
+
+    FETCH_ASSIGNMENT [label="Query TaskAssignment by task + user"]
+    RETURN_400_ASSIGNMENT_NOT_FOUND [label="Return 400\nTask not assigned to you"]
+
+    CHECK_DELIVERED [label="Check if already delivered"]
+    RETURN_400_ALREADY_DELIVERED [label="Return 400\nTask already delivered"]
+
+    CHECK_REJECTED [label="Check if previously rejected"]
+    DELIVER_AND_RESET [label="Update: deliver_date + clear rejection_reason + completion_date"]
+    DELIVER_SIMPLE [label="Update: set deliver_date"]
+
+    LOG_SUCCESS [label="Log success delivery"]
+    RETURN_200 [label="Return 200\nTask marked as delivered"]
+
+    START -> AUTH
+    AUTH -> GET_TASK_ID
+    GET_TASK_ID -> RETURN_400_MISSING_TASK_ID [label="missing"]
+    GET_TASK_ID -> FETCH_TASK [label="present"]
+
+    FETCH_TASK -> RETURN_400_TASK_NOT_FOUND [label="not found"]
+    FETCH_TASK -> FETCH_ASSIGNMENT [label="found"]
+
+    FETCH_ASSIGNMENT -> RETURN_400_ASSIGNMENT_NOT_FOUND [label="not found"]
+    FETCH_ASSIGNMENT -> CHECK_DELIVERED [label="found"]
+
+    CHECK_DELIVERED -> RETURN_400_ALREADY_DELIVERED [label="already delivered"]
+    CHECK_DELIVERED -> CHECK_REJECTED [label="not yet delivered"]
+
+    CHECK_REJECTED -> DELIVER_AND_RESET [label="was rejected"]
+    CHECK_REJECTED -> DELIVER_SIMPLE [label="not rejected"]
+
+    DELIVER_AND_RESET -> LOG_SUCCESS
+    DELIVER_SIMPLE -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_200
+}

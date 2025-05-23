@@ -1,0 +1,30 @@
+digraph DeliverTaskViewHLFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="JWT Auth + IsAuthenticated"]
+    EXTRACT_PARAMS [label="Extract task_id"]
+    FETCH_TASK [label="Fetch Task"]
+    FETCH_ASSIGNMENT [label="Fetch TaskAssignment for user"]
+    VALIDATE_STATE [label="Validate: not already delivered"]
+    HANDLE_DELIVERY [label="Mark Task as Delivered"]
+    RETURN_SUCCESS [label="Return Response"]
+
+    RETURN_ERROR_400 [label="Return 400 Bad Request"]
+    RETURN_ERROR_403 [label="Return 403 Forbidden"]
+
+    START -> AUTH
+    AUTH -> EXTRACT_PARAMS
+    EXTRACT_PARAMS -> FETCH_TASK
+    FETCH_TASK -> FETCH_ASSIGNMENT
+    FETCH_ASSIGNMENT -> VALIDATE_STATE
+    VALIDATE_STATE -> HANDLE_DELIVERY
+    HANDLE_DELIVERY -> RETURN_SUCCESS
+
+    AUTH -> RETURN_ERROR_403 [label="auth failed"]
+    EXTRACT_PARAMS -> RETURN_ERROR_400 [label="missing task_id"]
+    FETCH_TASK -> RETURN_ERROR_400 [label="task not found"]
+    FETCH_ASSIGNMENT -> RETURN_ERROR_400 [label="assignment not found"]
+    VALIDATE_STATE -> RETURN_ERROR_400 [label="already delivered"]
+}

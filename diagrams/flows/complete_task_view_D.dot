@@ -1,0 +1,65 @@
+digraph CompleteTaskViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+
+    GET_TASK_ID [label="Extract task_id from request"]
+    RETURN_400_MISSING_TASK_ID [label="Return 400\nMissing task_id in request"]
+
+    FETCH_TASK [label="Fetch Task by ID"]
+    RETURN_400_TASK_NOT_FOUND [label="Return 400\nInvalid task_id: Task not found"]
+
+    CHECK_STAFF [label="Check if user is staff"]
+    RETURN_403_NOT_STAFF [label="Return 403\nOnly staff can complete/reject tasks"]
+
+    GET_USER_ID [label="Extract user_id from request"]
+    RETURN_400_MISSING_USER_ID [label="Return 400\nMissing user_id in request"]
+
+    FETCH_USER [label="Fetch User by ID"]
+    RETURN_400_USER_NOT_FOUND [label="Return 400\nInvalid user_id: User not found"]
+
+    FETCH_ASSIGNMENT [label="Query TaskAssignment"]
+    RETURN_400_ASSIGNMENT_NOT_FOUND [label="Return 400\nTask not assigned to this user"]
+
+    CHECK_DELIVER_DATE [label="Check if deliver_date is set"]
+    RETURN_400_MISSING_DELIVER_DATE [label="Return 400\nTask has not been delivered yet"]
+
+    CHECK_REJECTION [label="Check if rejection_reason is present"]
+    REJECT_TASK [label="Update: rejection_reason + completion_date, clear deliver_date"]
+    COMPLETE_TASK [label="Update: set completion_date"]
+
+    LOG_ACTION [label="Log completion or rejection"]
+    RETURN_200 [label="Return 200\nTask completion/rejection successful"]
+
+    START -> AUTH
+    AUTH -> GET_TASK_ID
+    GET_TASK_ID -> RETURN_400_MISSING_TASK_ID [label="missing"]
+    GET_TASK_ID -> FETCH_TASK [label="present"]
+
+    FETCH_TASK -> RETURN_400_TASK_NOT_FOUND [label="not found"]
+    FETCH_TASK -> CHECK_STAFF [label="found"]
+
+    CHECK_STAFF -> RETURN_403_NOT_STAFF [label="not staff"]
+    CHECK_STAFF -> GET_USER_ID [label="staff OK"]
+
+    GET_USER_ID -> RETURN_400_MISSING_USER_ID [label="missing"]
+    GET_USER_ID -> FETCH_USER [label="present"]
+
+    FETCH_USER -> RETURN_400_USER_NOT_FOUND [label="not found"]
+    FETCH_USER -> FETCH_ASSIGNMENT [label="found"]
+
+    FETCH_ASSIGNMENT -> RETURN_400_ASSIGNMENT_NOT_FOUND [label="not found"]
+    FETCH_ASSIGNMENT -> CHECK_DELIVER_DATE [label="found"]
+
+    CHECK_DELIVER_DATE -> RETURN_400_MISSING_DELIVER_DATE [label="not set"]
+    CHECK_DELIVER_DATE -> CHECK_REJECTION [label="set"]
+
+    CHECK_REJECTION -> REJECT_TASK [label="has rejection_reason"]
+    CHECK_REJECTION -> COMPLETE_TASK [label="no rejection_reason"]
+
+    REJECT_TASK -> LOG_ACTION
+    COMPLETE_TASK -> LOG_ACTION
+    LOG_ACTION -> RETURN_200
+}

@@ -1,0 +1,27 @@
+digraph AssignTaskViewHLFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (POST Request)"]
+    AUTH [label="JWT Auth + IsAuthenticated"]
+    EXTRACT_PARAMS [label="Extract task_id, user_id, assignment_date"]
+    LOAD_OBJECTS [label="Load Task, User, Objective"]
+    CHECK_EVENT_MODE [label="Is task an Event?"]
+    CHECK_EVENT_RULES [label="Event: Capacity + Self-join checks"]
+    CHECK_STAFF [label="Non-event: Is requester staff?"]
+    ASSIGN [label="Create TaskAssignment"]
+    DUPLICATE_CHECK [label="Check for duplicate assignment"]
+    RETURN_RESPONSE [label="Return Response"]
+
+    START -> AUTH
+    AUTH -> EXTRACT_PARAMS
+    EXTRACT_PARAMS -> LOAD_OBJECTS
+    LOAD_OBJECTS -> CHECK_EVENT_MODE
+    CHECK_EVENT_MODE -> CHECK_EVENT_RULES [label="if Event"]
+    CHECK_EVENT_MODE -> CHECK_STAFF [label="if Task"]
+    CHECK_EVENT_RULES -> DUPLICATE_CHECK
+    CHECK_STAFF -> DUPLICATE_CHECK
+    DUPLICATE_CHECK -> ASSIGN [label="if not assigned"]
+    DUPLICATE_CHECK -> RETURN_RESPONSE [label="if already assigned"]
+    ASSIGN -> RETURN_RESPONSE
+}

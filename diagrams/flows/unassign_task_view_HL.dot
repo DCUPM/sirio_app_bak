@@ -1,0 +1,25 @@
+digraph UnassignTaskViewHLFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (POST Request)"]
+    AUTH [label="JWT Auth + IsAuthenticated"]
+    EXTRACT_PARAMS [label="Extract task_id, user_id"]
+    LOAD_OBJECTS [label="Load Task and User"]
+    CHECK_EVENT_MODE [label="Is task an Event?"]
+    SELF_UNASSIGN [label="If Event: user == requester"]
+    CHECK_STAFF [label="Non-event: Is requester staff?"]
+    DELETE_ASSIGNMENT [label="Delete TaskAssignment"]
+    RETURN_RESPONSE [label="Return Response"]
+
+    START -> AUTH
+    AUTH -> EXTRACT_PARAMS
+    EXTRACT_PARAMS -> LOAD_OBJECTS
+    LOAD_OBJECTS -> CHECK_EVENT_MODE
+    CHECK_EVENT_MODE -> SELF_UNASSIGN [label="if Event"]
+    CHECK_EVENT_MODE -> CHECK_STAFF [label="if Task"]
+    SELF_UNASSIGN -> DELETE_ASSIGNMENT
+    CHECK_STAFF -> DELETE_ASSIGNMENT [label="if staff"]
+    CHECK_STAFF -> RETURN_RESPONSE [label="if not staff (403)"]
+    DELETE_ASSIGNMENT -> RETURN_RESPONSE
+}
