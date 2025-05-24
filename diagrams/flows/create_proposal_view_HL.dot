@@ -1,0 +1,20 @@
+digraph CreateProposalViewHighLevel {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (POST Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    RETURN_403_AUTH_FAILED [label="Return 403\nAuthentication failed"]
+
+    VALIDATE_INPUT [label="Validate Input + Serialize"]
+    CREATE_PROPOSAL [label="Save Proposal to DB"]
+    RETURN_201 [label="Return 201 Created"]
+    HANDLE_ERROR [label="Return 400\non Exception"]
+
+    START -> AUTH
+    AUTH -> RETURN_403_AUTH_FAILED [label="failed"]
+    AUTH -> VALIDATE_INPUT [label="ok"]
+    VALIDATE_INPUT -> CREATE_PROPOSAL
+    CREATE_PROPOSAL -> RETURN_201
+    RETURN_201 -> HANDLE_ERROR [style=dashed, label="if exception"]
+}

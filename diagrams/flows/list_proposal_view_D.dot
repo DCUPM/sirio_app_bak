@@ -1,0 +1,29 @@
+digraph ListProposalViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (GET Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    RETURN_403_AUTH_FAILED [label="Return 403\nAuthentication failed"]
+
+    CHECK_STAFF [label="Check if user.is_staff"]
+    FETCH_ALL_PROPOSALS [label="Fetch all Proposals"]
+    FETCH_USER_PROPOSALS [label="Fetch Proposals where creation_user=user"]
+
+    SERIALIZE [label="Serialize Proposals"]
+    RETURN_200 [label="Return 200 OK"]
+    HANDLE_ERROR [label="Return 400\non Exception"]
+
+    START -> AUTH
+    AUTH -> RETURN_403_AUTH_FAILED [label="failed"]
+    AUTH -> CHECK_STAFF [label="ok"]
+
+    CHECK_STAFF -> FETCH_ALL_PROPOSALS [label="staff"]
+    CHECK_STAFF -> FETCH_USER_PROPOSALS [label="normal"]
+
+    FETCH_ALL_PROPOSALS -> SERIALIZE
+    FETCH_USER_PROPOSALS -> SERIALIZE
+
+    SERIALIZE -> RETURN_200
+    RETURN_200 -> HANDLE_ERROR [style=dashed, label="if exception"]
+}

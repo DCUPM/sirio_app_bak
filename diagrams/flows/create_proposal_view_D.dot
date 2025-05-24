@@ -1,0 +1,26 @@
+digraph CreateProposalViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (POST Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    RETURN_403_AUTH_FAILED [label="Return 403\nAuthentication failed"]
+
+    SERIALIZER_INIT [label="Initialize ProposalSerializer with data"]
+    VALIDATE_SERIALIZER [label="Validate Serializer.is_valid()"]
+    RETURN_400_INVALID_DATA [label="Return 400\nValidation Failed"]
+
+    SAVE_PROPOSAL [label="Save Proposal"]
+    RETURN_201 [label="Return 201 Created"]
+
+    HANDLE_EXCEPTION [label="Return 400\non Exception"]
+
+    START -> AUTH
+    AUTH -> RETURN_403_AUTH_FAILED [label="failed"]
+    AUTH -> SERIALIZER_INIT [label="ok"]
+    SERIALIZER_INIT -> VALIDATE_SERIALIZER
+    VALIDATE_SERIALIZER -> RETURN_400_INVALID_DATA [label="invalid"]
+    VALIDATE_SERIALIZER -> SAVE_PROPOSAL [label="valid"]
+    SAVE_PROPOSAL -> RETURN_201
+    RETURN_201 -> HANDLE_EXCEPTION [style=dashed, label="if exception"]
+}

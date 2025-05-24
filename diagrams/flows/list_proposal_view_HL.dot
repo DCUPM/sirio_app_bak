@@ -1,0 +1,19 @@
+digraph ListProposalViewHighLevel {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (GET Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    RETURN_403_AUTH_FAILED [label="Return 403\nAuthentication failed"]
+    DETERMINE_SCOPE [label="Check if user is staff"]
+    FETCH_PROPOSALS [label="Fetch Proposals"]
+    SERIALIZE_RETURN [label="Serialize + Return 200"]
+    HANDLE_ERROR [label="Return 400\non Exception"]
+
+    START -> AUTH
+    AUTH -> RETURN_403_AUTH_FAILED [label="failed"]
+    AUTH -> DETERMINE_SCOPE [label="ok"]
+    DETERMINE_SCOPE -> FETCH_PROPOSALS
+    FETCH_PROPOSALS -> SERIALIZE_RETURN
+    SERIALIZE_RETURN -> HANDLE_ERROR [style=dashed, label="if exception"]
+}
