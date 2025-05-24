@@ -163,12 +163,12 @@ class _CrearUsuarioState extends State<CrearUsuario> {
           if (errors.containsKey('email') && errors['email'] is List) {
             for (var emailError in errors['email']) {
               if (emailError == 'Enter a valid email address.') {
-                errorMessages.add('- Introduce una dirección de correo válida');
+                errorMessages.add('Introduce una dirección de correo válida');
               }
             }
           }
 
-          if (errors.containsKey('password1') && errors['password1'] is List) {
+          if (errors.containsKey('password1') && errors['password1'] is List ) {
             for (var passwordError in errors['password1']) {
               if (passwordError == 'This password is too short. It must contain at least 8 characters.') {
                 errorMessages.add('- La contraseña es muy corta, debe contener al menos 8 caracteres');
@@ -176,6 +176,15 @@ class _CrearUsuarioState extends State<CrearUsuario> {
                 errorMessages.add('- La contraseña es muy común');
               } else if (passwordError == 'This password is entirely numeric.') {
                 errorMessages.add('- La contraseña solamente contiene caracteres numéricos');
+              }
+            }
+          }
+          if (errors.containsKey('non_field_errors') && errors['non_field_errors'] is List ) {
+            for (var passwordError in errors['non_field_errors']) {
+              if (passwordError == 'The password is too similar to the email address.') {
+                errorMessages.add('La contraseña es muy similar a la dirección de correo electrónico');
+              } else if (passwordError == 'The two password fields didn\'t match.') {
+                errorMessages.add('Las contraseñas no coinciden');
               }
             }
           }
