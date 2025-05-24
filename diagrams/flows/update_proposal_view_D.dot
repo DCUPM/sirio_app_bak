@@ -1,0 +1,45 @@
+digraph UpdateProposalViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    RETURN_401 [label="Return 401\nAuthentication failed"]
+
+    CHECK_STAFF [label="Check if user is staff"]
+    RETURN_403 [label="Return 403\nOnly staff can update proposals"]
+
+    GET_OBJECT [label="Get proposal instance"]
+    SERIALIZE_UPDATE [label="Serialize and validate update data"]
+    RETURN_400_VALIDATION [label="Return 400\nValidation failed"]
+
+    SAVE_UPDATE [label="Save updated proposal"]
+    LOG_SUCCESS [label="Log successful update"]
+    RETURN_200 [label="Return 200\nProposal updated successfully"]
+
+    LOG_FAILURE [label="Log exception during update"]
+    RETURN_400_UPDATE_FAILED [label="Return 400\nFailed to update proposal"]
+
+    START -> AUTH
+    AUTH -> RETURN_401 [label="failed"]
+    AUTH -> CHECK_STAFF [label="success"]
+
+    CHECK_STAFF -> RETURN_403 [label="not staff"]
+    CHECK_STAFF -> GET_OBJECT [label="staff OK"]
+
+    GET_OBJECT -> SERIALIZE_UPDATE
+    SERIALIZE_UPDATE -> RETURN_400_VALIDATION [label="invalid"]
+    SERIALIZE_UPDATE -> SAVE_UPDATE [label="valid"]
+
+    SAVE_UPDATE -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_200
+
+    GET_OBJECT -> LOG_FAILURE [label="exception"]
+    LOG_FAILURE -> RETURN_400_UPDATE_FAILED
+
+    SERIALIZE_UPDATE -> LOG_FAILURE [label="exception"]
+    LOG_FAILURE -> RETURN_400_UPDATE_FAILED
+
+    SAVE_UPDATE -> LOG_FAILURE [label="exception"]
+    LOG_FAILURE -> RETURN_400_UPDATE_FAILED
+}

@@ -1,0 +1,39 @@
+digraph DeleteProposalViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    RETURN_401 [label="Return 401\nAuthentication failed"]
+
+    CHECK_STAFF [label="Check if user is staff"]
+    RETURN_403 [label="Return 403\nOnly staff can delete proposals"]
+
+    FETCH_PROPOSAL [label="Proposal.objects.get(id=pk)"]
+    RETURN_404 [label="Return 404\nProposal not found"]
+
+    DELETE [label="Delete the proposal"]
+    LOG_SUCCESS [label="Log successful deletion"]
+    RETURN_200 [label="Return 200\nProposal deleted"]
+
+    LOG_DOES_NOT_EXIST [label="Log DoesNotExist error"]
+    LOG_EXCEPTION [label="Log generic exception"]
+    RETURN_400_DELETE_FAILED [label="Return 400\nFailed to delete proposal"]
+
+    START -> AUTH
+    AUTH -> RETURN_401 [label="failed"]
+    AUTH -> CHECK_STAFF [label="success"]
+
+    CHECK_STAFF -> RETURN_403 [label="not staff"]
+    CHECK_STAFF -> FETCH_PROPOSAL [label="staff OK"]
+
+    FETCH_PROPOSAL -> DELETE [label="found"]
+    FETCH_PROPOSAL -> LOG_DOES_NOT_EXIST [label="DoesNotExist"]
+    LOG_DOES_NOT_EXIST -> RETURN_404
+
+    DELETE -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_200
+
+    DELETE -> LOG_EXCEPTION [label="exception"]
+    LOG_EXCEPTION -> RETURN_400_DELETE_FAILED
+}

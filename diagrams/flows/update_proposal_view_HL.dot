@@ -1,0 +1,26 @@
+digraph UpdateProposalViewHighLevelFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    RETURN_401 [label="Return 401\nAuthentication failed"]
+
+    CHECK_STAFF [label="Check if user is staff"]
+    RETURN_403 [label="Return 403\nOnly staff can update proposals"]
+
+    UPDATE_PROPOSAL [label="Get object, validate & update Proposal"]
+    RETURN_200 [label="Return 200\nProposal updated"]
+
+    RETURN_400_UPDATE_FAILED [label="Return 400\nFailed to update proposal"]
+
+    START -> AUTH
+    AUTH -> RETURN_401 [label="failed"]
+    AUTH -> CHECK_STAFF [label="success"]
+
+    CHECK_STAFF -> RETURN_403 [label="not staff"]
+    CHECK_STAFF -> UPDATE_PROPOSAL [label="staff OK"]
+
+    UPDATE_PROPOSAL -> RETURN_200 [label="success"]
+    UPDATE_PROPOSAL -> RETURN_400_UPDATE_FAILED [label="exception"]
+}
