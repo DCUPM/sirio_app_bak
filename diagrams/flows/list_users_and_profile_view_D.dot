@@ -1,0 +1,42 @@
+digraph ListUsersAndProfileViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (API Request: GET /users/<id>/)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    RETURN_401 [label="Return 401\nUnauthorized"]
+
+    CALL_RETRIEVE [label="Call retrieve(self, request, *args, **kwargs)"]
+
+    CALL_GET_QUERYSET [label="Call get_queryset()"]
+    BUILD_QUERYSET [label="Return queryset:\nUserProfile.objects.select_related('user', 'overseer')\n.order_by('user__username')"]
+
+    EXTRACT_PK [label="Extract 'pk' from self.kwargs"]
+    CHECK_PK_PRESENT [label="Check if pk is provided"]
+    RETURN_400_MISSING_PK [label="Return 400\nMissing 'pk' in URL"]
+
+    FILTER_QUERYSET [label="Filter queryset using pk"]
+    CHECK_IF_FOUND [label="Check if object exists"]
+    RETURN_404_OBJECT_NOT_FOUND [label="Return 404\nUserProfile not found"]
+
+    SERIALIZE [label="Serialize with UserProfileListSerializer(instance)"]
+    RETURN_200 [label="Return 200 OK\nwith serialized profile"]
+
+    START -> AUTH
+    AUTH -> RETURN_401 [label="Unauthenticated"]
+    AUTH -> CALL_RETRIEVE [label="Authenticated"]
+
+    CALL_RETRIEVE -> CALL_GET_QUERYSET
+    CALL_GET_QUERYSET -> BUILD_QUERYSET
+    BUILD_QUERYSET -> EXTRACT_PK
+
+    EXTRACT_PK -> CHECK_PK_PRESENT
+    CHECK_PK_PRESENT -> RETURN_400_MISSING_PK [label="missing"]
+    CHECK_PK_PRESENT -> FILTER_QUERYSET [label="present"]
+
+    FILTER_QUERYSET -> CHECK_IF_FOUND
+    CHECK_IF_FOUND -> RETURN_404_OBJECT_NOT_FOUND [label="not found"]
+    CHECK_IF_FOUND -> SERIALIZE [label="found"]
+
+    SERIALIZE -> RETURN_200
+}

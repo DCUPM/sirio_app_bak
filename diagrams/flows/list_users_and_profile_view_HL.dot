@@ -1,0 +1,33 @@
+digraph ListUsersAndProfileViewHighLevel {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (API Request: GET /users/<id>/)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    RETURN_401 [label="Return 401\nUnauthorized"]
+
+    CALL_RETRIEVE [label="Call retrieve(request, *args, **kwargs)"]
+    CALL_GET_QUERYSET [label="Call get_queryset()"]
+    BUILD_QUERYSET [label="select_related('user', 'overseer')\norder_by('user__username')"]
+    RETURN_QUERYSET [label="Return queryset"]
+
+    FILTER_BY_PK [label="Filter queryset by pk from URL"]
+    RETURN_404_USER_NOT_FOUND [label="Return 404\nUserProfile not found"]
+
+    SERIALIZE_OBJECT [label="Serialize using UserProfileListSerializer"]
+    RETURN_200 [label="Return 200\nSerialized profile data"]
+
+    START -> AUTH
+    AUTH -> RETURN_401 [label="Unauthenticated"]
+    AUTH -> CALL_RETRIEVE [label="Authenticated"]
+
+    CALL_RETRIEVE -> CALL_GET_QUERYSET
+    CALL_GET_QUERYSET -> BUILD_QUERYSET
+    BUILD_QUERYSET -> RETURN_QUERYSET
+    RETURN_QUERYSET -> FILTER_BY_PK
+
+    FILTER_BY_PK -> RETURN_404_USER_NOT_FOUND [label="not found"]
+    FILTER_BY_PK -> SERIALIZE_OBJECT [label="found"]
+
+    SERIALIZE_OBJECT -> RETURN_200
+}

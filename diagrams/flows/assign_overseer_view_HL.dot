@@ -1,0 +1,46 @@
+digraph AssignOverseerViewHighLevelFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (POST /assign-overseer)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+
+    CHECK_PERMISSION [label="Check if user is staff or superuser"]
+    RETURN_403 [label="Return 403\nPermission denied"]
+
+    VALIDATE_IDS [label="Validate normal_user_id and staff_user_id"]
+    RETURN_400_MISSING_IDS [label="Return 400\nMissing required parameters"]
+
+    CHECK_SAME_ID [label="Check if normal_user_id == staff_user_id"]
+    RETURN_400_SAME_ID [label="Return 400\nUser cannot oversee themselves"]
+
+    FETCH_USERS [label="Fetch normal_user and staff_user"]
+    RETURN_404_USERS [label="Return 404\nOne or both users not found"]
+
+    VALIDATE_USER_ROLES [label="Validate user roles"]
+    RETURN_400_INVALID_ROLES [label="Return 400\nInvalid user roles"]
+
+    CREATE_OVERSEER [label="Create or get Overseer relationship"]
+    RETURN_201 [label="Return 201\nOverseer assigned successfully"]
+    RETURN_400_EXISTS [label="Return 400\nOverseer relationship already exists"]
+
+    START -> AUTH
+    AUTH -> CHECK_PERMISSION
+    CHECK_PERMISSION -> RETURN_403 [label="Not authorized"]
+    CHECK_PERMISSION -> VALIDATE_IDS [label="Authorized"]
+
+    VALIDATE_IDS -> RETURN_400_MISSING_IDS [label="Missing IDs"]
+    VALIDATE_IDS -> CHECK_SAME_ID [label="IDs present"]
+
+    CHECK_SAME_ID -> RETURN_400_SAME_ID [label="Same IDs"]
+    CHECK_SAME_ID -> FETCH_USERS [label="Different IDs"]
+
+    FETCH_USERS -> RETURN_404_USERS [label="User(s) not found"]
+    FETCH_USERS -> VALIDATE_USER_ROLES [label="Users found"]
+
+    VALIDATE_USER_ROLES -> RETURN_400_INVALID_ROLES [label="Invalid roles"]
+    VALIDATE_USER_ROLES -> CREATE_OVERSEER [label="Valid roles"]
+
+    CREATE_OVERSEER -> RETURN_201 [label="Created"]
+    CREATE_OVERSEER -> RETURN_400_EXISTS [label="Already exists"]
+}

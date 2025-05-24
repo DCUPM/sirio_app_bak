@@ -1,0 +1,44 @@
+digraph UnassignOverseerViewHighLevelFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (DELETE /unassign-overseer)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+
+    CHECK_PERMISSION [label="Check if user is staff or superuser"]
+    RETURN_403 [label="Return 403\nPermission denied"]
+
+    VALIDATE_IDS [label="Validate normal_user_id and staff_user_id"]
+    RETURN_400_MISSING_IDS [label="Return 400\nMissing required parameters"]
+
+    CHECK_SAME_ID [label="Check if normal_user_id == staff_user_id"]
+    RETURN_400_SAME_ID [label="Return 400\nUser cannot oversee themselves"]
+
+    FETCH_USERS [label="Fetch normal_user and staff_user"]
+    RETURN_404_USERS [label="Return 404\nOne or both users not found"]
+
+    FETCH_OVERSEER [label="Fetch Overseer relationship"]
+    RETURN_404_OVERSEER [label="Return 404\nOverseer relationship does not exist"]
+
+    DELETE_OVERSEER [label="Delete Overseer relationship"]
+    RETURN_204 [label="Return 204\nOverseer unassigned successfully"]
+
+    START -> AUTH
+    AUTH -> CHECK_PERMISSION
+    CHECK_PERMISSION -> RETURN_403 [label="Not authorized"]
+    CHECK_PERMISSION -> VALIDATE_IDS [label="Authorized"]
+
+    VALIDATE_IDS -> RETURN_400_MISSING_IDS [label="Missing IDs"]
+    VALIDATE_IDS -> CHECK_SAME_ID [label="IDs present"]
+
+    CHECK_SAME_ID -> RETURN_400_SAME_ID [label="Same IDs"]
+    CHECK_SAME_ID -> FETCH_USERS [label="Different IDs"]
+
+    FETCH_USERS -> RETURN_404_USERS [label="User(s) not found"]
+    FETCH_USERS -> FETCH_OVERSEER [label="Users found"]
+
+    FETCH_OVERSEER -> RETURN_404_OVERSEER [label="Not found"]
+    FETCH_OVERSEER -> DELETE_OVERSEER [label="Found"]
+
+    DELETE_OVERSEER -> RETURN_204
+}
