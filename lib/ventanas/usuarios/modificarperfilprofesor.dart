@@ -4,6 +4,7 @@ import 'dart:convert';
 import '../../constants/constants.dart' as cst;
 import 'package:intl/intl.dart';
 import '../../api/hivebox/hive_box_api.dart' as hb;
+import 'perfil.dart';
 
 class ModificarProfesor extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -27,13 +28,13 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
   @override
   void initState() {
     super.initState();
-    _nombreController = TextEditingController(text: widget.user['nombre']);
-    _apellidosController = TextEditingController(text: widget.user['apellidos']);
-    _dniController = TextEditingController(text: widget.user['dni']);
-    _fechaNacimientoController = TextEditingController(text: widget.user['fecha_nacimiento']);
+    _nombreController = TextEditingController(text: widget.user['profile']['nombre']);
+    _apellidosController = TextEditingController(text: widget.user['profile']['apellidos']);
+    _dniController = TextEditingController(text: widget.user['profile']['dni_nie_pasaporte']);
+    _fechaNacimientoController = TextEditingController(text: widget.user['profile']['fecha_nacimiento']);
     _emailController = TextEditingController(text: widget.user['email']);
-    _hogarController = TextEditingController(text: widget.user['hogar'].toString());
-    _tipo = widget.user['tipo'];
+    _hogarController = TextEditingController(text: widget.user['profile']['hogar'].toString());
+    _tipo = widget.user['profile']['tipo'];
   }
 
   @override
@@ -63,9 +64,16 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
 
   Future<void> _guardarCambios() async {
     if (_formKey.currentState!.validate()) {
-      final userId = widget.user['id'];
+      final userId = widget.user['pk'];
       if (userId == null) {
         print('Error: El ID del usuario es nulo.');
+        return;
+      }
+
+      String token = await hb.getFromBox(
+          boxName: cst.tokenBoxName, key: cst.accessKey);
+      if (token.isEmpty) {
+        print('Error: Token de acceso faltante.');
         return;
       }
 
@@ -81,12 +89,6 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
           "tipo": _tipo,
         }
       });
-
-      String token = await hb.getFromBox(
-          boxName: cst.tokenBoxName, key: cst.accessKey);
-      if (token.isEmpty) {
-        throw Exception('Error: Missing access token.');
-      }
 
       try {
         final response = await http.patch(
@@ -155,36 +157,10 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
       } catch (e) {
         print('Error de red: $e');
       }
+    } else {
+      print('Formulario no válido.');
     }
   }
-
-  Widget _buildTextField(String label, TextEditingController controller, bool isRequired) {
-    return TextFormField(
-      controller: controller,
-      style: TextStyle(
-        color: Colors.black,
-        fontFamily: 'Poppins',
-        fontSize: 16,
-        fontWeight: FontWeight.w300,
-      ),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(
-          fontFamily: 'Poppins',
-          color: Color(0xff2d3f69),
-          fontSize: 22,
-          fontWeight: FontWeight.w400,
-        ),
-      ),
-      validator: (value) {
-        if (isRequired && (value == null || value.isEmpty)) {
-          return 'Por favor, ingrese ${label.toLowerCase()}';
-        }
-        return null;
-      },
-    );
-  }
-
   void _mostrarError(String mensaje, [TextStyle? estilo, TextAlign? alineacion]) {
     showDialog(
       context: context,
@@ -218,7 +194,7 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
     );
   }
 
-  Widget _buildDateField(String label, TextEditingController controller, bool isRequired) {
+  Widget _buildTextField(String label, TextEditingController controller, bool isRequired) {
     return TextFormField(
       controller: controller,
       style: TextStyle(
@@ -236,44 +212,12 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
           fontWeight: FontWeight.w400,
         ),
       ),
-      readOnly: true,
-      onTap: () => _selectDate(context, controller),
       validator: (value) {
         if (isRequired && (value == null || value.isEmpty)) {
-          return 'Por favor, seleccione ${label.toLowerCase()}';
+          return 'Por favor, ingrese ${label.toLowerCase()}';
         }
         return null;
       },
-    );
-  }
-
-  Widget _buildDropdownField(String label, int value, List<int> items, void Function(int?)? onChanged) {
-    return DropdownButtonFormField<int>(
-      value: value,
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(
-          fontFamily: 'Poppins',
-          color: Color(0xff2d3f69),
-          fontSize: 22,
-          fontWeight: FontWeight.w400,
-        ),
-      ),
-      onChanged: onChanged,
-      items: items.map((item) {
-        return DropdownMenuItem(
-          child: Text(
-            item == 0 ? 'Alumno' : 'Profesor',
-            style: TextStyle(
-              color: Colors.black,
-              fontFamily: 'Poppins',
-              fontSize: 16,
-              fontWeight: FontWeight.w300,
-            ),
-          ),
-          value: item,
-        );
-      }).toList(),
     );
   }
 
@@ -282,7 +226,7 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Modificar Profesor',
+          'Modificar Perfil',
           style: TextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.bold,
@@ -307,20 +251,59 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
               SizedBox(height: 10),
               _buildTextField("DNI/NIE", _dniController, true),
               SizedBox(height: 10),
-              _buildDateField("Fecha de nacimiento", _fechaNacimientoController, true),
+              _buildTextField("Fecha de nacimiento", _fechaNacimientoController, true),
               SizedBox(height: 10),
               _buildTextField("Email", _emailController, true),
               SizedBox(height: 10),
               _buildTextField("Hogar", _hogarController, true),
               SizedBox(height: 10),
-              _buildDropdownField(
-                "Tipo",
-                _tipo,
-                [0, 1],
-                    (value) {
+              DropdownButtonFormField<int>(
+                value: _tipo,
+                decoration: InputDecoration(
+                  labelText: "Tipo",
+                  labelStyle: TextStyle(
+                    fontFamily: 'Poppins',
+                    color: Color(0xff2d3f69),
+                    fontSize: 22,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: 0,
+                    child: Text(
+                      "Alumno",
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w300,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: 1,
+                    child: Text(
+                      "Profesor",
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w300,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                ],
+                onChanged: (value) {
                   setState(() {
                     _tipo = value!;
                   });
+                },
+                validator: (value) {
+                  if (value == null) {
+                    return 'Por favor, seleccione un tipo';
+                  }
+                  return null;
                 },
               ),
               SizedBox(height: 20),
@@ -329,15 +312,91 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
                   showDialog(
                     context: context,
                     builder: (BuildContext context) {
+                      final _currentPasswordController = TextEditingController();
+                      final _newPasswordController = TextEditingController();
+                      final _confirmPasswordController = TextEditingController();
+
                       return AlertDialog(
                         title: Text(
-                          'Confirmación',
-                          textAlign: TextAlign.center,
+                          'Modificar contraseña',
                           style: TextStyle(
                             fontFamily: 'Poppins',
-                            fontSize: 20,
                             fontWeight: FontWeight.bold,
+                            fontSize: 18,
                             color: Color(0xff2d3f69),
+                          ),
+                        ),
+                        content: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TextFormField(
+                              controller: _currentPasswordController,
+                              obscureText: true,
+                              decoration: InputDecoration(labelText: 'Contraseña actual'),
+                            ),
+                            TextFormField(
+                              controller: _newPasswordController,
+                              obscureText: true,
+                              decoration: InputDecoration(labelText: 'Nueva contraseña'),
+                            ),
+                            TextFormField(
+                              controller: _confirmPasswordController,
+                              obscureText: true,
+                              decoration: InputDecoration(labelText: 'Confirma contraseña'),
+                            ),
+                          ],
+                        ),
+                        actions: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              ElevatedButton(
+                                onPressed: () {
+                                  // Lógica para validar y guardar la nueva contraseña
+                                  print('Contraseña modificada');
+                                  Navigator.of(context).pop();
+                                },
+                                child: Text('Guardar'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xff2d3f69),
+                                  foregroundColor: Colors.white,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.of(context).pop();
+                                },
+                                child: Text('Cancelar'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                },
+                child: Text('Modificar Contraseña'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xff2d3f69),
+                  foregroundColor: Colors.white,
+                ),
+              ),
+              SizedBox(height: 10),
+              ElevatedButton(
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (BuildContext context) {
+                      return AlertDialog(
+                        title: Center(
+                          child: Text(
+                            'Confirmación',
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                              color: Color(0xff2d3f69),
+                            ),
                           ),
                         ),
                         content: Text(
@@ -354,16 +413,20 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              TextButton(
+                              ElevatedButton(
                                 onPressed: () {
                                   Navigator.of(context).pop();
                                   _guardarCambios();
                                 },
                                 child: Text('Aceptar'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xff2d3f69),
+                                  foregroundColor: Colors.white,
+                                ),
                               ),
                               TextButton(
                                 onPressed: () {
-                                  Navigator.of(context).pop(true);
+                                  Navigator.of(context).pop();
                                 },
                                 child: Text('Cancelar'),
                               ),

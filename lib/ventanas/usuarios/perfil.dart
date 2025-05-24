@@ -6,6 +6,7 @@ import '../../constants/constants.dart' as cst;
 import '../../api/hivebox/hive_box_api.dart' as hb;
 import 'package:intl/intl.dart';
 
+import '../xd_inicio.dart';
 import 'modificarperfilprofesor.dart';
 import 'modificarusuario.dart';
 
@@ -68,27 +69,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
         actions: [
           IconButton(
             icon: Icon(Icons.edit, color: Colors.white),
-            onPressed: () {
+            onPressed: () async {
+              bool? result;
               if (userData!['profile']['tipo'] == 0) {
                 // Redirigir a modificarperfilalumno.dart
                 Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (context) => ModificarAlumno(
-                      user: userData!['profile'],
+                      user: userData!,
                     ),
                   ),
                 );
               } else if (userData!['profile']['tipo'] == 1) {
                 // Redirigir a modificarperfilprofesor.dart
-                Navigator.push(
+                result = await Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (context) => ModificarProfesor(
-                      user: userData!['profile'],
+                      user: userData!,
                     ),
                   ),
                 );
+              }
+              if (result == true) {
+                // Refrescar los datos del usuario
+                fetchUserData();
               }
             },
           ),
