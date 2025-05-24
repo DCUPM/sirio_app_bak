@@ -333,7 +333,7 @@ class UpdateUserProfileView(generics.UpdateAPIView):
         target_user = target_profile.user  # Related User instance
 
         # Ensure only staff or admin users can update profiles
-        if not request_user.is_staff:
+        if not request_user.is_staff and user_id != request_user.id:
             error_logger.error(
                 f"Unauthorized attempt: Normal user {request_user.id} tried to modify a profile.",
                 extra={
@@ -347,7 +347,7 @@ class UpdateUserProfileView(generics.UpdateAPIView):
             raise PermissionDenied("Only staff or admin users can update profiles.")
 
         # Staff users can only update normal users' profiles
-        if request_user.is_staff and not request_user.is_superuser:
+        if request_user.is_staff and not request_user.is_superuser and user_id != str(request_user.id):
             if target_user.is_staff:
                 error_logger.error(
                     f"Unauthorized attempt: Staff user {request_user.id} tried to modify another staff profile.",
