@@ -632,3 +632,49 @@ class UnassignOverseerView(generics.GenericAPIView):
         )
         return Response({'detail': 'Overseer relationship successfully unassigned.'},
                         status=status.HTTP_204_NO_CONTENT)
+
+
+class AmIAdminView(generics.GenericAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user_id = getattr(request.user, 'id', None)
+
+        if not user_id:
+            error_logger.error(
+                f'Request user ID not included.',
+                extra={
+                    'user': request.user,
+                    'action': 'assign_overseer',
+                    'view_name': self.__class__.__name__,
+                    'object_type': 'User',
+                    'object_id': user_id
+                }
+            )
+            return Response({'detail': 'Request user ID not included.'},
+                            status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            user = User.objects.get(id=user_id)
+
+            if user.is_superuser:
+                return Response({'detail': 'You are a superuser.'},
+                                status=status.HTTP_200_OK)
+            else:
+                return Response({'detail': 'You are not a superuser.'},
+                                status=status.HTTP_403_FORBIDDEN)
+
+        except User.DoesNotExist as e:
+            error_logger.error(
+                f'User ID {str(user_id)} does not exist. Inner exception: {e}',
+                extra={
+                    'user': request.user,
+                    'action': 'assign_overseer',
+                    'view_name': self.__class__.__name__,
+                    'object_type': 'User',
+                    'object_id': user_id
+                }
+            )
+            return Response({'detail': 'User does not exist.'},
+                            status=status.HTTP_404_NOT_FOUND)
