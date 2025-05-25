@@ -360,6 +360,10 @@ class _ModificarUsuarioState extends State<ModificarUsuario> {
                                   _guardarCambios();
                                 },
                                 child: Text('Aceptar'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xff2d3f69),
+                                  foregroundColor: Colors.white,
+                                ),
                               ),
                               TextButton(
                                 onPressed: () {

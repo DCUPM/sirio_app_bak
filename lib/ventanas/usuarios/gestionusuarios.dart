@@ -235,6 +235,10 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
                     await _eliminarUsuario(user['id']);
                   },
                   child: Text('Eliminar'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xff2d3f69),
+                    foregroundColor: Colors.white,
+                  ),
                 ),
                 TextButton(
                   onPressed: () {
