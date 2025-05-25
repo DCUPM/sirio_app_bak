@@ -73,7 +73,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               bool? result;
               if (userData!['profile']['tipo'] == 0) {
                 // Redirigir a modificarperfilalumno.dart
-                Navigator.push(
+                result = await Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (context) => ModificarAlumno(

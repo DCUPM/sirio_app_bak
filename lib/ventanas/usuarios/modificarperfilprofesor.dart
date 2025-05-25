@@ -77,7 +77,7 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
         return;
       }
 
-      final uri = '${cst.uriBase}users/auth/wrap-update/$userId/';
+      final uri = '${cst.uriUpdateUser}$userId/';
       final body = jsonEncode({
         "email": _emailController.text,
         "profile": {
@@ -101,8 +101,43 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
         );
 
         if (response.statusCode == 200) {
-          print('Usuario actualizado correctamente');
-          Navigator.of(context).pop(true);
+          // Mostrar pop-up de éxito
+          showDialog(
+            context: context,
+            builder: (BuildContext context) {
+              return AlertDialog(
+                title: Text(
+                  'Éxito',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                    color: Color(0xff2d3f69),
+                  ),
+                ),
+                content: Text(
+                  'El usuario se ha modificado correctamente.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w300,
+                    color: Colors.black,
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).pop(true); // Cerrar el diálogo
+                    },
+                    child: Text('Aceptar'),
+                  ),
+                ],
+              );
+            },
+          );
         } else {
           final responseBody = jsonDecode(response.body);
 
@@ -142,6 +177,18 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
           } else if (responseBody['error'] == 'Invalid NIF/DNI control letter.') {
             _mostrarError(
               'El DNI contiene una letra de control inválida.\nPor favor, introduzca un DNI válido',
+              TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+              TextAlign.center,
+            );
+          }
+          else if (responseBody['error'] == 'Invalid email: [\'Enter a valid email address.\']') {
+            _mostrarError(
+              'Email invalido. \nPor favor, introduzca un email válido',
               TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 16,
