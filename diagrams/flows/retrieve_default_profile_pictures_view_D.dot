@@ -1,0 +1,20 @@
+digraph RetrieveDefaultProfilePicturesViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (GET /default-profile-pictures)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    RETURN_401 [label="Return 401\nUnauthorized"]
+
+    GET_USER [label="Get request.user"]
+    LIST_DIR [label="List contents of default_images folder"]
+    BUILD_IMAGE_URLS [label="Construct URLs using MEDIA_URL"]
+    RETURN_200_URLS [label="Return 200\nWith image URLs"]
+
+    START -> AUTH
+    AUTH -> RETURN_401 [label="auth failed"]
+    AUTH -> GET_USER [label="auth OK"]
+    GET_USER -> LIST_DIR
+    LIST_DIR -> BUILD_IMAGE_URLS
+    BUILD_IMAGE_URLS -> RETURN_200_URLS
+}

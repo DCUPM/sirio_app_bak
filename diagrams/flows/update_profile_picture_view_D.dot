@@ -1,0 +1,60 @@
+digraph UpdateProfilePictureViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (POST /profile-picture)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    RETURN_401 [label="Return 401\nUnauthorized"]
+
+    EXTRACT_FILE [label="Extract profile_picture from request"]
+    SANITIZE_FILENAME [label="Sanitize filename"]
+    LOG_FILE_DETAILS [label="Log file details"]
+
+    CHECK_CONTENT_TYPE [label="Check if file is an image"]
+    RETURN_400_INVALID_TYPE [label="Return 400\nOnly image files allowed"]
+
+    VALIDATE_EXTENSION [label="Validate extension"]
+    RETURN_400_INVALID_EXTENSION [label="Return 400\nInvalid file extension"]
+
+    VALIDATE_SIZE [label="Check if size > 1MB"]
+    RETURN_400_TOO_LARGE [label="Return 400\nImage exceeds 1MB"]
+
+    PARSE_CONTENT_TYPE [label="Extract type from content_type"]
+    GENERATE_FILENAME [label="Generate unique filename"]
+
+    CHECK_EXISTING_PIC [label="Check if profile picture exists"]
+    DELETE_EXISTING [label="Delete existing picture"]
+    HANDLE_DELETE_ERROR [label="Raise ValueError\nFailed to delete image"]
+
+    ASSIGN_PIC [label="Assign uploaded file to profile.picture"]
+    SAVE_PROFILE [label="Save profile"]
+    RETURN_200_SUCCESS [label="Return 200\nProfile picture updated"]
+
+    START -> AUTH
+    AUTH -> RETURN_401 [label="auth failed"]
+    AUTH -> EXTRACT_FILE [label="auth OK"]
+
+    EXTRACT_FILE -> SANITIZE_FILENAME
+    SANITIZE_FILENAME -> LOG_FILE_DETAILS
+    LOG_FILE_DETAILS -> CHECK_CONTENT_TYPE
+
+    CHECK_CONTENT_TYPE -> RETURN_400_INVALID_TYPE [label="not image"]
+    CHECK_CONTENT_TYPE -> VALIDATE_EXTENSION [label="image"]
+
+    VALIDATE_EXTENSION -> RETURN_400_INVALID_EXTENSION [label="invalid"]
+    VALIDATE_EXTENSION -> VALIDATE_SIZE [label="valid"]
+
+    VALIDATE_SIZE -> RETURN_400_TOO_LARGE [label="too large"]
+    VALIDATE_SIZE -> PARSE_CONTENT_TYPE [label="valid"]
+
+    PARSE_CONTENT_TYPE -> GENERATE_FILENAME
+    GENERATE_FILENAME -> CHECK_EXISTING_PIC
+
+    CHECK_EXISTING_PIC -> DELETE_EXISTING [label="exists"]
+    DELETE_EXISTING -> ASSIGN_PIC
+    DELETE_EXISTING -> HANDLE_DELETE_ERROR [label="fail"]
+
+    CHECK_EXISTING_PIC -> ASSIGN_PIC [label="not exists"]
+    ASSIGN_PIC -> SAVE_PROFILE
+    SAVE_PROFILE -> RETURN_200_SUCCESS
+}

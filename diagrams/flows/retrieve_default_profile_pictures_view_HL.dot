@@ -1,0 +1,15 @@
+digraph RetrieveDefaultProfilePicturesViewHighLevelFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (GET /default-profile-pictures)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    READ_FOLDER [label="Read default image folder"]
+    BUILD_URLS [label="Build full image URLs"]
+    RETURN_200 [label="Return 200\nList of URLs"]
+
+    START -> AUTH
+    AUTH -> READ_FOLDER
+    READ_FOLDER -> BUILD_URLS
+    BUILD_URLS -> RETURN_200
+}

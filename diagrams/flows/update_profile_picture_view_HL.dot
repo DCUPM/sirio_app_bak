@@ -1,0 +1,29 @@
+digraph UpdateProfilePictureViewHighLevelFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (POST /profile-picture)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    EXTRACT_FILE [label="Extract profile_picture from request"]
+    VALIDATE_CONTENT_TYPE [label="Check if content type is image"]
+    VALIDATE_EXTENSION [label="Validate file extension"]
+    VALIDATE_SIZE [label="Validate file size (≤ 1MB)"]
+    GENERATE_FILENAME [label="Generate unique filename"]
+    DELETE_EXISTING [label="Delete existing profile picture (if any)"]
+    UPDATE_PROFILE [label="Update UserProfile.profile_picture"]
+    RETURN_200 [label="Return 200\nSuccess"]
+    RETURN_400 [label="Return 400\nValidation Error"]
+
+    START -> AUTH
+    AUTH -> EXTRACT_FILE
+    EXTRACT_FILE -> VALIDATE_CONTENT_TYPE
+    VALIDATE_CONTENT_TYPE -> RETURN_400 [label="not image"]
+    VALIDATE_CONTENT_TYPE -> VALIDATE_EXTENSION [label="is image"]
+    VALIDATE_EXTENSION -> RETURN_400 [label="invalid extension"]
+    VALIDATE_EXTENSION -> VALIDATE_SIZE [label="valid extension"]
+    VALIDATE_SIZE -> RETURN_400 [label="too large"]
+    VALIDATE_SIZE -> GENERATE_FILENAME [label="OK"]
+    GENERATE_FILENAME -> DELETE_EXISTING
+    DELETE_EXISTING -> UPDATE_PROFILE
+    UPDATE_PROFILE -> RETURN_200
+}
