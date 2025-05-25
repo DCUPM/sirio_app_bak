@@ -1,0 +1,34 @@
+digraph DeleteUserProfileProposalDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTHENTICATE [label="Authenticate with JWT + IsAuthenticated"]
+    RETURN_401_UNAUTHORIZED [label="Return 401\nAuthentication Failed"]
+
+    CHECK_STAFF [label="Check if request.user.is_staff"]
+    RETURN_403_NOT_STAFF [label="Return 403\nOnly staff can delete"]
+
+    FETCH_UPP [label="Fetch UserProfileProposal by ID"]
+    RETURN_404_UPP_NOT_FOUND [label="Return 404\nUserProfileProposal not found"]
+
+    DELETE_OBJECT [label="Delete the UserProfileProposal"]
+    LOG_SUCCESS [label="Log deletion success"]
+    RETURN_200 [label="Return 200\nDeletion successful"]
+
+    CATCH_EXCEPTION [label="Return 400\nUnhandled error"]
+
+    START -> AUTHENTICATE
+    AUTHENTICATE -> RETURN_401_UNAUTHORIZED [label="failed"]
+    AUTHENTICATE -> CHECK_STAFF [label="success"]
+
+    CHECK_STAFF -> RETURN_403_NOT_STAFF [label="not staff"]
+    CHECK_STAFF -> FETCH_UPP [label="is staff"]
+
+    FETCH_UPP -> RETURN_404_UPP_NOT_FOUND [label="not found"]
+    FETCH_UPP -> DELETE_OBJECT [label="found"]
+
+    DELETE_OBJECT -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_200
+    RETURN_200 -> CATCH_EXCEPTION [style=invis]
+}

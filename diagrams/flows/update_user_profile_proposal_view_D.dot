@@ -1,0 +1,50 @@
+digraph UpdateUserProfileProposalDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTHENTICATE [label="Authenticate with JWT + IsAuthenticated"]
+    RETURN_401_UNAUTHORIZED [label="Return 401\nAuthentication Failed"]
+
+    EXTRACT_IDS [label="Extract pk1 (proposal_id) and pk2 (user_profile_proposal_id)"]
+
+    FETCH_PROPOSAL [label="Fetch Proposal by ID"]
+    RETURN_404_PROPOSAL_NOT_FOUND [label="Return 404\nProposal not found"]
+
+    FETCH_UPP [label="Fetch UserProfileProposal by ID and Proposal"]
+    RETURN_404_UPP_NOT_FOUND [label="Return 404\nUserProfileProposal not found"]
+
+    CHECK_PROPOSAL_STATUS [label="Check if proposal.status == 0"]
+    RETURN_403_ALREADY_VALIDATED [label="Return 403\nCannot update validated proposal"]
+
+    CHECK_PERMISSION [label="Check if user is staff OR owns the proposal"]
+    RETURN_403_FORBIDDEN [label="Return 403\nUser unauthorized"]
+
+    SERIALIZE_VALIDATE [label="Validate data (partial=True) and save"]
+    LOG_SUCCESS [label="Log update success"]
+    RETURN_200 [label="Return 200\nUpdate successful"]
+
+    CATCH_EXCEPTION [label="Return 400\nUnhandled error"]
+
+    START -> AUTHENTICATE
+    AUTHENTICATE -> RETURN_401_UNAUTHORIZED [label="failed"]
+    AUTHENTICATE -> EXTRACT_IDS [label="success"]
+
+    EXTRACT_IDS -> FETCH_PROPOSAL
+
+    FETCH_PROPOSAL -> RETURN_404_PROPOSAL_NOT_FOUND [label="not found"]
+    FETCH_PROPOSAL -> FETCH_UPP [label="found"]
+
+    FETCH_UPP -> RETURN_404_UPP_NOT_FOUND [label="not found"]
+    FETCH_UPP -> CHECK_PROPOSAL_STATUS [label="found"]
+
+    CHECK_PROPOSAL_STATUS -> RETURN_403_ALREADY_VALIDATED [label="validated"]
+    CHECK_PROPOSAL_STATUS -> CHECK_PERMISSION [label="unvalidated"]
+
+    CHECK_PERMISSION -> RETURN_403_FORBIDDEN [label="not owner/staff"]
+    CHECK_PERMISSION -> SERIALIZE_VALIDATE [label="authorized"]
+
+    SERIALIZE_VALIDATE -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_200
+    RETURN_200 -> CATCH_EXCEPTION [style=invis]
+}

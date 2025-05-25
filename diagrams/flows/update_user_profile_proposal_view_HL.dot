@@ -1,0 +1,44 @@
+digraph UpdateUserProfileProposalHighLevelFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (API Request)"]
+    AUTHENTICATE [label="Authenticate with JWT + IsAuthenticated"]
+    RETURN_401_UNAUTHORIZED [label="Return 401\nAuthentication Failed"]
+
+    VALIDATE_PROPOSAL [label="Fetch Proposal by ID"]
+    RETURN_404_PROPOSAL_NOT_FOUND [label="Return 404\nProposal not found"]
+
+    VALIDATE_UPP [label="Fetch UserProfileProposal by ID and Proposal"]
+    RETURN_404_UPP_NOT_FOUND [label="Return 404\nUserProfileProposal not found"]
+
+    CHECK_PROPOSAL_STATE [label="Check if Proposal is unvalidated"]
+    RETURN_403_ALREADY_VALIDATED [label="Return 403\nProposal is already validated"]
+
+    CHECK_PERMISSION [label="Check if user is staff or is owner"]
+    RETURN_403_FORBIDDEN [label="Return 403\nUser lacks permission"]
+
+    SERIALIZE_SAVE [label="Validate and save updated data"]
+    RETURN_200_SUCCESS [label="Return 200\nUpdate successful"]
+
+    HANDLE_EXCEPTION [label="Return 400\nUnhandled error"]
+
+    START -> AUTHENTICATE
+    AUTHENTICATE -> RETURN_401_UNAUTHORIZED [label="failed"]
+    AUTHENTICATE -> VALIDATE_PROPOSAL [label="success"]
+
+    VALIDATE_PROPOSAL -> RETURN_404_PROPOSAL_NOT_FOUND [label="not found"]
+    VALIDATE_PROPOSAL -> VALIDATE_UPP [label="found"]
+
+    VALIDATE_UPP -> RETURN_404_UPP_NOT_FOUND [label="not found"]
+    VALIDATE_UPP -> CHECK_PROPOSAL_STATE [label="found"]
+
+    CHECK_PROPOSAL_STATE -> RETURN_403_ALREADY_VALIDATED [label="validated"]
+    CHECK_PROPOSAL_STATE -> CHECK_PERMISSION [label="unvalidated"]
+
+    CHECK_PERMISSION -> RETURN_403_FORBIDDEN [label="forbidden"]
+    CHECK_PERMISSION -> SERIALIZE_SAVE [label="allowed"]
+
+    SERIALIZE_SAVE -> RETURN_200_SUCCESS
+    RETURN_200_SUCCESS -> HANDLE_EXCEPTION [style=invis] // implicit end
+}
