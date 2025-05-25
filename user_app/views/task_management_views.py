@@ -28,10 +28,20 @@ class ListTasksView(ListAPIView):
         try:
             queryset = self.filter_queryset(self.get_queryset())
             user_id = request.query_params.get('user_id', None)
+            objective_id = request.query_params.get('objective_id', None)
+            include_standalone = request.query_params.get('include_standalone', None)
             show_profile = request.query_params.get('show_profile', 'false').lower() == 'true'
 
             if user_id is not None:
                 queryset = queryset.filter(assignments__user__id=user_id)
+
+            if objective_id is not None:
+                if include_standalone:
+                    queryset = queryset.filter(
+                        Q(objective__id=objective_id) | Q(objective__isnull=True)
+                    )
+                else:
+                    queryset = queryset.filter(objective__id=objective_id)
 
             # Fetch all TaskAssignments for the tasks in the queryset
             task_assignments = TaskAssignment.objects.filter(task__in=queryset)
