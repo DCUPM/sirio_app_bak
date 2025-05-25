@@ -165,16 +165,17 @@ class WrapUpdateUserView(generics.GenericAPIView):
             except ObjectDoesNotExist:
                 return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
 
-            if tipo == 0 and not request.user.is_staff and user_id != str(request.user.id):
+            if tipo == 0 and not request.user.is_staff and str(user_id) != str(request.user.id):
                 return Response({'error': 'Only staff or admin can update normal users'}, status=status.HTTP_403_FORBIDDEN)
 
-            if tipo == 1 and not request.user.is_superuser and user_id != str(request.user.id):
+            if tipo == 1 and not request.user.is_superuser and str(user_id) != str(request.user.id):
                 return Response({'error': 'Only admin users can update staff users'}, status=status.HTTP_403_FORBIDDEN)
 
-            try:
-                validate_nif_dni(nif_dni_value)
-            except ValueError as e:
-                return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            if nif_dni_value:
+                try:
+                    validate_nif_dni(nif_dni_value)
+                except ValueError as e:
+                    return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
             user.is_staff = (tipo == 1)
 
