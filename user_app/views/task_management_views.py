@@ -29,8 +29,9 @@ class ListTasksView(ListAPIView):
             queryset = self.filter_queryset(self.get_queryset())
             user_id = request.query_params.get('user_id', None)
             objective_id = request.query_params.get('objective_id', None)
-            include_standalone = request.query_params.get('include_standalone', None)
+            include_standalone = request.query_params.get('include_standalone', 'false').lower() == 'true'
             show_profile = request.query_params.get('show_profile', 'false').lower() == 'true'
+            expand_objective = request.query_params.get('expand_objective', 'false').lower() == 'true'
 
             if user_id is not None:
                 queryset = queryset.filter(assignments__user__id=user_id)
@@ -43,9 +44,15 @@ class ListTasksView(ListAPIView):
                 else:
                     queryset = queryset.filter(objective__id=objective_id)
 
+            if expand_objective:
+                objective_ids = queryset.values_list('objective', flat=True).distinct()
+                objectives = Objective.objects.filter(id__in=objective_ids)
+                objective_map = {obj.id: {"id": obj.id, "nombre": obj.nombre} for obj in objectives}
+            else:
+                objective_map = {}
+
             # Fetch all TaskAssignments for the tasks in the queryset
             task_assignments = TaskAssignment.objects.filter(task__in=queryset)
-            task_assignments_mapping = {}
 
             if show_profile:
                 user_ids = set(a.user.id for a in task_assignments)
@@ -89,6 +96,10 @@ class ListTasksView(ListAPIView):
             for serializer in (normal_task_serializer, punctual_task_serializer, event_serializer):
                 for task in serializer.data:
                     task_id = task['id']
+                    if expand_objective and task.get('objective'):
+                        obj_id = task['objective']
+                        task['objective'] = objective_map.get(obj_id, None)
+
                     task['users'] = {}
                     if task_id in task_assignments_mapping:
                         for user_assignment in task_assignments_mapping[task_id]:
