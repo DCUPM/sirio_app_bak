@@ -6,6 +6,9 @@ __pycache__
 db.sqlite3
 media/images/user_images/*.*
 
+# Package files to ignore
+original_apt-packages.txt
+
 # Backup files #
 *.bak
 
