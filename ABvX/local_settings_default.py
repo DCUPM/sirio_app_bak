@@ -1,16 +1,17 @@
 # local_settings.py
+dev_ip = '???.???.???.???' # Select your IP
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
 ALLOWED_HOSTS = [
     'localhost',
-    'tu-ip(???.???.???.???)',
+    dev_ip,
 ]
 
 CORS_ALLOWED_ORIGINS = [
     'http://localhost',
-    'http://tu-ip(???.???.???.???)(Misma de arriba)',  # Corresponds with flutter's baseURL (Client)
+    'http://'+dev_ip,  # Corresponds with flutter's baseURL (Client)
 ]
 
 

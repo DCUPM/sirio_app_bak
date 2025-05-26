@@ -6,14 +6,6 @@ Sirio_app is a Django REST Framework–based backend application designed to man
 
 ---
 
-## 🚀 Getting Started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
----
-
 ## 📥 Installation
 
 ### 1. Clone the Repository
@@ -76,7 +68,16 @@ pip freeze > requirements.txt
 
 ### 5. Run Migrations and Start the Development Server
 
+Create your own version of the ***local_settings_default.py***
+in the same folder (***ABvX***) with the name ***local_settings.py***.
+
+Include inside the database connection and the IP of your choice
+(for development purposes you may use your machine IP).
+
+Make and do the migrations to the MySQL Server
+
 ```bash
+python manage.py makemigrations user_app
 python manage.py migrate
 ```
 
@@ -91,13 +92,13 @@ Follow the prompts to enter a **username**, **email**, and **password**.
 Finally, start the development server:
 
 ```bash
-python manage.py runserver
+python manage.py runserver <your-ip>:8000
 ```
 
 You can now access the API at:
 
 ```
-http://localhost:8000/api/
+http://<your-ip>:8000/
 ```
 
 ---
@@ -130,20 +131,12 @@ Set up environment-specific settings in `.env` or inside `settings.py`, such as:
 
 ---
 
-## 📡 CI/CD Integration
-
-- [ ] [Enable GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Enable SAST security scanning](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Use Auto Deploy with Kubernetes or AWS](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-
----
-
 ## ✅ Usage
 
 All API endpoints are exposed under:
 
 ```
-http://localhost:8000/api/
+http://<your-ip>:8000/
 ```
 
 Use a tool like Postman or `curl` to interact with authenticated endpoints.
@@ -194,7 +187,7 @@ See commit history for contributors. Contributions welcome!
 
 ## 📜 License
 
-[Specify your license here]
+MIT Licence
 
 ---
 
@@ -202,8 +195,3 @@ See commit history for contributors. Contributions welcome!
 
 Currently in active development. Contributions welcome!
 
----
-
-## 📝 Editing this README
-
-When you're ready to make this README your own, just edit this file and customize it. Thank you to [makeareadme.com](https://www.makeareadme.com/) for the original template inspiration.
