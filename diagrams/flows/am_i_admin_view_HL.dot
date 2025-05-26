@@ -1,0 +1,28 @@
+digraph AmIAdminViewHighLevelFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (GET Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    AUTH_FAIL [label="Return 401\nAuthentication failed"]
+
+    GET_USER_ID [label="Extract user ID"]
+    VALIDATE_USER_ID [label="Check if user ID exists"]
+    FETCH_USER [label="Fetch user by ID"]
+    CHECK_SUPERUSER [label="Check if user is superuser"]
+    RETURN_200 [label="Return 200\nSuperuser"]
+    RETURN_403 [label="Return 403\nNot superuser"]
+    RETURN_404_NO_ID [label="Return 404\nMissing user ID"]
+    RETURN_404_NOT_FOUND [label="Return 404\nUser does not exist"]
+
+    START -> AUTH
+    AUTH -> AUTH_FAIL [label="invalid"]
+    AUTH -> GET_USER_ID [label="valid"]
+    GET_USER_ID -> VALIDATE_USER_ID
+    VALIDATE_USER_ID -> RETURN_404_NO_ID [label="missing"]
+    VALIDATE_USER_ID -> FETCH_USER [label="present"]
+    FETCH_USER -> RETURN_404_NOT_FOUND [label="not found"]
+    FETCH_USER -> CHECK_SUPERUSER [label="found"]
+    CHECK_SUPERUSER -> RETURN_200 [label="is superuser"]
+    CHECK_SUPERUSER -> RETURN_403 [label="not superuser"]
+}

@@ -1,0 +1,30 @@
+digraph AmIAdminViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="Start (GET Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    AUTH_FAIL [label="Return 401\nAuthentication failed"]
+
+    GET_USER_ID [label="Get user.id from request.user"]
+    CHECK_USER_ID_PRESENT [label="Is user_id present?"]
+    RETURN_404_NO_ID [label="Return 404\nUser ID not included"]
+
+    FETCH_USER [label="Try User.objects.get(id=user_id)"]
+    RETURN_404_NOT_FOUND [label="Return 404\nUser does not exist"]
+
+    IS_SUPERUSER [label="Check user.is_superuser"]
+    RETURN_200 [label="Return 200\nYou are a superuser"]
+    RETURN_403 [label="Return 403\nYou are not a superuser"]
+
+    START -> AUTH
+    AUTH -> AUTH_FAIL [label="invalid"]
+    AUTH -> GET_USER_ID [label="valid"]
+    GET_USER_ID -> CHECK_USER_ID_PRESENT
+    CHECK_USER_ID_PRESENT -> RETURN_404_NO_ID [label="missing"]
+    CHECK_USER_ID_PRESENT -> FETCH_USER [label="present"]
+    FETCH_USER -> RETURN_404_NOT_FOUND [label="DoesNotExist"]
+    FETCH_USER -> IS_SUPERUSER [label="found"]
+    IS_SUPERUSER -> RETURN_200 [label="true"]
+    IS_SUPERUSER -> RETURN_403 [label="false"]
+}
