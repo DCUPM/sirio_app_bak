@@ -58,8 +58,8 @@ class ListProposalView(APIView):
 
         except Exception as e:
             error_logger.error(
-                f"Error retrieving proposals for user {
-                request.user.id if request.user.is_authenticated else 'Unknown'}: {str(e)}",
+                f"Error retrieving proposals for user \
+                {request.user.id if request.user.is_authenticated else 'Unknown'}: {str(e)}",
                 extra={
                     'user': request.user if request.user.is_authenticated else None,
                     'action': 'list',
