@@ -32,7 +32,7 @@ class _GestionTareasState extends State<GestionTareas> {
       if (token.isEmpty) {
         throw Exception('Error: Missing access token.');
       }
-      final url = Uri.parse('${cst.uriTasksList}?show_profile=true');
+      final url = Uri.parse('${cst.uriTasksList}?show_profile=true&expand_objective=true');
       final response = await http.get(
           url, headers: {cst.authHeader: '${cst.authTokenType} $token'});
       if (response.statusCode == 200) {
@@ -147,9 +147,10 @@ class _GestionTareasState extends State<GestionTareas> {
     content.add(SizedBox(height: 10));
 
     if (category == 'Tareas asociadas a objetivos') {
+      final objectiveName = task['objective'] != null ? task['objective']['nombre'] : 'Sin objetivo asignado';
       content.addAll([
         Text(
-          'Objetivo: ${task['objective']}',
+          'Objetivo: $objectiveName', // Mostrar el nombre del objetivo
           style: TextStyle(fontFamily: 'Poppins'),
         ),
         SizedBox(height: 10),

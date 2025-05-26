@@ -65,6 +65,10 @@ const uriAssignTaskToUser = '${uriBase}users/tasks/assign-user/';
 const addTaskToObjectiveBoxName = 'ADDTASKTOOBJECTIVEBOX';
 const uriAddTaskToObjective = '${uriBase}users/objectives/add-task-to-objective/';
 
+//ModifyNormalTask box and uris
+const modifyNormalTaskBoxName = 'MODIFYPUNTUALTASKBOX';
+const uriModifyNormalTask = '${uriBase}/users/tasks/normal/update/';
+
 //ModifyPunctualTask box and uris
 const modifyPuntualTaskBoxName = 'MODIFYPUNTUALTASKBOX';
 const uriModifyPunctualTask = '${uriBase}users/tasks/punctual/update/';
