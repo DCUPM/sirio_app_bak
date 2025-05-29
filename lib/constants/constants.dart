@@ -61,6 +61,11 @@ const uriListProfile = 'users/list-profiles/?user_id=';
 const assignTaskToUserBoxName = 'ASSIGNTASKTOUSERBOX';
 const uriAssignTaskToUser = '${uriBase}users/tasks/assign-user/';
 
+//UnassignTaskToUser box and uris
+const unassignTaskToUserBoxName = 'ASSIGNTASKTOUSERBOX';
+const uriUnassignTaskToUser = '${uriBase}users/tasks/unassign-user/';
+
+
 // AddTaskToObjective box and uris
 const addTaskToObjectiveBoxName = 'ADDTASKTOOBJECTIVEBOX';
 const uriAddTaskToObjective = '${uriBase}users/objectives/add-task-to-objective/';

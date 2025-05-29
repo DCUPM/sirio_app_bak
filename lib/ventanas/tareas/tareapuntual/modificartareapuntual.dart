@@ -21,6 +21,7 @@ class _ModificarTareaPuntualState extends State<ModificarTareaPuntual> {
   late TextEditingController _fechaInicioController;
   late TextEditingController _fechaFinController;
   String _puntos = "0";
+  List<Map<String, dynamic>> _alumnos = [];
   final _formKey = GlobalKey<FormState>();
 
   @override
@@ -89,20 +90,57 @@ class _ModificarTareaPuntualState extends State<ModificarTareaPuntual> {
     );
 
     if (response.statusCode == 200) {
-      Navigator.of(context).pop(true); // Devuelve true al cerrar la pantalla
+      showDialog(
+        context: context,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: Text(
+              'Éxito',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Color(0xff2d3f69),
+              ),
+            ),
+            content: Text(
+              'La tarea se ha modificado correctamente.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop(); // Cierra el diálogo
+                  Navigator.of(context).pop(true); // Devuelve true al cerrar la pantalla
+                },
+                child: Text('Aceptar'),
+              ),
+            ],
+          );
+        },
+      );
     } else {
       throw Exception('Error: Failed to modify task. Status code: ${response.statusCode}');
     }
   }
 
-  Future<void> _fetchUpdatedData() async {
+  void _mostrarUsuariosAsignados() async {
+    final alumnos = await _fetchAlumnos();
+
     String token = await hb.getFromBox(
         boxName: cst.tokenBoxName, key: cst.accessKey);
     if (token.isEmpty) {
       throw Exception('Error: Missing access token.');
     }
 
-    final url = Uri.parse(cst.uriTasksList); // Cambia esto por la URI correcta
+    final url = Uri.parse(cst.uriTasksList);
     final response = await http.get(
       url,
       headers: {
@@ -112,13 +150,220 @@ class _ModificarTareaPuntualState extends State<ModificarTareaPuntual> {
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-      setState(() {
-        // Actualiza los datos en la pantalla
-        // Por ejemplo, si tienes una lista de tareas:
-        // tasks = data['tasks'];
-      });
+      final task = (data['punctual_tasks'] as List)
+          .firstWhere((t) => t['id'] == widget.task['id'], orElse: () => null);
+
+      if (task != null && task['users'] != null) {
+        final assignedUserIds = (task['users'] as Map).keys.cast<String>().map(int.parse).toSet();
+
+        for (var alumno in alumnos) {
+          if (assignedUserIds.contains(alumno['id'])) {
+            alumno['asignado'] = true;
+          }
+        }
+      }
     } else {
-      throw Exception('Error: Failed to fetch updated data. Status code: ${response.statusCode}');
+      throw Exception('Error: Failed to fetch task data. Status code: ${response.statusCode}');
+    }
+
+    setState(() {
+      _alumnos = alumnos;
+    });
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setStateDialog) {
+            return AlertDialog(
+              title: Text(
+                'Usuarios',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xff2d3f69),
+                ),
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  children: _alumnos.map((alumno) {
+                    return CheckboxListTile(
+                      title: Text(
+                        alumno['nombre'] + ' ' + alumno['apellidos'],
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w300,
+                          color: Colors.black,
+                        ),
+                      ),
+                      value: alumno['asignado'],
+                      activeColor: Color(0xff2d3f69),
+                      onChanged: (bool? value) {
+                        setStateDialog(() {
+                          alumno['asignado'] = value!;
+                        });
+                        setState(() {
+                          var aux = alumno['modificado']? false : true;
+                          alumno['asignado'] = value;
+                          alumno['modificado'] = aux;
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+              ),
+              actions: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: () async {
+                        await _asignarAlumnos();
+                        Navigator.of(context).pop(true);
+                        _mostrarConfirmacion();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xff2d3f69),
+                        foregroundColor: Colors.white,
+                      ),
+                      child: Text('Actualizar'),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                      },
+                      child: Text('Cerrar'),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+  void _mostrarConfirmacion() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'Éxito',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Color(0xff2d3f69),
+            ),
+          ),
+          content: Text(
+            'Usuarios asignados a la tarea ${widget.task['cabecera']} actualizados.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 16,
+              fontWeight: FontWeight.w300,
+              color: Colors.black,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text('Aceptar'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _asignarAlumnos() async {
+    String token = await hb.getFromBox(
+        boxName: cst.tokenBoxName, key: cst.accessKey);
+    if (token.isEmpty) {
+      throw Exception('Error: Missing access token.');
+    }
+
+    final urlAsignar = Uri.parse(cst.uriAssignTaskToUser);
+    final urlDesasignar = Uri.parse(cst.uriUnassignTaskToUser);
+    final alumnosModificados = _alumnos.where((alumno) => alumno['modificado']).toList();
+    final alumnosAsignados = alumnosModificados
+        .where((alumno) => alumno['asignado'])
+        .map((alumno) => alumno['id'])
+        .toList();
+    final alumnosNoAsignados = alumnosModificados
+        .where((alumno) => !alumno['asignado'])
+        .map((alumno) => alumno['id'])
+        .toList();
+    for (var alumno in alumnosAsignados) {
+      final response = await http.post(
+        urlAsignar,
+        headers: {
+          cst.authHeader: '${cst.authTokenType} $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'task_id': widget.task['id'],
+          'user_id': alumno,
+        }),
+      );
+      if (response.statusCode != 200) {
+        throw Exception('Error: Failed to assign task to users. Status code: ${response.statusCode}');
+      }
+    }
+    for (var alumno in alumnosNoAsignados) {
+      final response = await http.post(
+        urlDesasignar,
+        headers: {
+          cst.authHeader: '${cst.authTokenType} $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'task_id': widget.task['id'],
+          'user_id': alumno,
+        }),
+      );
+      if (response.statusCode != 200) {
+        throw Exception('Error: Failed to assign task to users. Status code: ${response.statusCode}');
+      }
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchAlumnos() async {
+    String token = await hb.getFromBox(
+        boxName: cst.tokenBoxName, key: cst.accessKey);
+    if (token.isEmpty) {
+      throw Exception('Error: Missing access token.');
+    }
+
+    final url = Uri.parse(cst.uriListUsers);
+    final response = await http.get(
+      url,
+      headers: {
+        cst.authHeader: '${cst.authTokenType} $token',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body) as List;
+      return data.map((alumno) {
+        return {
+          'id': alumno['pk'] ?? 0, // Valor predeterminado para ID
+          'nombre': alumno['profile']['nombre'] ?? 'Nombre no disponible',
+          'apellidos': alumno['profile']['apellidos'] ?? 'Apellidos no disponibles',// Valor predeterminado para nombre
+          'asignado': false, // Inicialmente no asignado
+          'modificado': false, // Inicialmente no modificado
+        };
+      }).toList();
+    } else {
+      throw Exception('Error: Failed to fetch alumnos. Status code: ${response.statusCode}');
     }
   }
 
@@ -127,7 +372,7 @@ class _ModificarTareaPuntualState extends State<ModificarTareaPuntual> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Modificar tarea puntual',
+          'Modificar Tarea Puntual',
           style: TextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.bold,
@@ -136,8 +381,11 @@ class _ModificarTareaPuntualState extends State<ModificarTareaPuntual> {
         ),
         centerTitle: true,
         backgroundColor: const Color(0xff2d3f69),
-        iconTheme: IconThemeData(
-          color: Colors.white, // Flecha de retroceso en blanco
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () {
+            Navigator.of(context).pop(true);
+          },
         ),
       ),
       body: SingleChildScrollView(
@@ -163,7 +411,68 @@ class _ModificarTareaPuntualState extends State<ModificarTareaPuntual> {
               ),
               SizedBox(height: 20),
               ElevatedButton(
-                onPressed: () => _modifyTask(widget.task['id']),
+                onPressed: _mostrarUsuariosAsignados,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xff2d3f69),
+                  foregroundColor: Colors.white,
+                ),
+                child: Text('Usuarios Asignados'),
+              ),
+              SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (BuildContext context) {
+                      return AlertDialog(
+                        title: Text(
+                          'Confirmación',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xff2d3f69),
+                          ),
+                        ),
+                        content: Text(
+                          '¿Está seguro de que quiere modificar la tarea puntual ${_tituloController.text}?',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w300,
+                            color: Colors.black,
+                          ),
+                        ),
+                        actions: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              ElevatedButton(
+                                onPressed: () {
+                                  Navigator.of(context).pop();
+                                  _modifyTask(widget.task['id']);
+                                },
+                                child: Text('Aceptar'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xff2d3f69),
+                                  foregroundColor: Colors.white,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.of(context).pop();
+                                },
+                                child: Text('Cancelar'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Color(0xff2d3f69),
                   foregroundColor: Colors.white,
