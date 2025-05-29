@@ -2,23 +2,34 @@ digraph ListTasksViewHighLevelFlow {
     rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
-    START [label="Start (GET Request)"]
+    START [label="Start (GET /tasks/)"]
     AUTH [label="Authenticate with JWT + IsAuthenticated"]
-    AUTH_FAIL [label="Return 401\nAuthentication failed"]
+    AUTH_FAILED [label="Return 401\nAuthentication failed"]
 
-    GET_QUERYSET [label="Call get_queryset()"]
-    FILTER_AND_FETCH [label="Apply filters and fetch task assignments"]
-    SERIALIZE_TASKS [label="Serialize tasks and attach user info"]
-    RETURN_200 [label="Return 200\nSuccess response"]
-    HANDLE_ERROR [label="Handle exceptions and return 400"]
+    BRANCH_STAFF [label="Check if user is staff"]
+    GET_ALL_TASKS [label="Get all active tasks"]
+    FILTER_USER_TASKS [label="Filter tasks by user assignment"]
+
+    APPLY_FILTERS [label="Apply filters from query params"]
+    SERIALIZE_TASKS [label="Serialize tasks by type"]
+    RETURN_RESPONSE [label="Return 200\nSerialized task data"]
+
+    ERROR_HANDLER [label="Return 400\nTypeError / ValueError / Exception"]
 
     START -> AUTH
-    AUTH -> AUTH_FAIL [label="invalid"]
-    AUTH -> GET_QUERYSET [label="valid"]
-    GET_QUERYSET -> FILTER_AND_FETCH
-    FILTER_AND_FETCH -> SERIALIZE_TASKS
-    SERIALIZE_TASKS -> RETURN_200
-    GET_QUERYSET -> HANDLE_ERROR [label="TypeError / ValueError / Exception"]
-    FILTER_AND_FETCH -> HANDLE_ERROR [label="Exception"]
-    SERIALIZE_TASKS -> HANDLE_ERROR [label="Exception"]
+    AUTH -> AUTH_FAILED [label="invalid"]
+    AUTH -> BRANCH_STAFF [label="valid"]
+
+    BRANCH_STAFF -> GET_ALL_TASKS [label="staff"]
+    BRANCH_STAFF -> FILTER_USER_TASKS [label="not staff"]
+
+    GET_ALL_TASKS -> APPLY_FILTERS
+    FILTER_USER_TASKS -> APPLY_FILTERS
+
+    APPLY_FILTERS -> SERIALIZE_TASKS
+    SERIALIZE_TASKS -> RETURN_RESPONSE
+
+    AUTH_FAILED -> ERROR_HANDLER [style=dotted]
+    APPLY_FILTERS -> ERROR_HANDLER [label="error", style=dashed]
+    SERIALIZE_TASKS -> ERROR_HANDLER [label="error", style=dashed]
 }

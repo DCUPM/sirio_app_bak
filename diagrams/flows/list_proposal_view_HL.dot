@@ -1,19 +1,30 @@
-digraph ListProposalViewHighLevel {
+digraph ListProposalViewHighLevelFlow {
     rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
-    START [label="Start (GET Request)"]
+    START [label="Start (GET /proposals/)"]
     AUTH [label="Authenticate with JWT + IsAuthenticated"]
-    RETURN_403_AUTH_FAILED [label="Return 403\nAuthentication failed"]
-    DETERMINE_SCOPE [label="Check if user is staff"]
-    FETCH_PROPOSALS [label="Fetch Proposals"]
-    SERIALIZE_RETURN [label="Serialize + Return 200"]
-    HANDLE_ERROR [label="Return 400\non Exception"]
+    AUTH_FAILED [label="Return 401\nAuthentication failed"]
+
+    BRANCH_STAFF [label="Check if user is staff"]
+    FETCH_ALL_PROPOSALS [label="Get all proposals"]
+    FETCH_OWN_PROPOSALS [label="Filter proposals by creation_user"]
+
+    SERIALIZE_PROPOSALS [label="Serialize proposals"]
+    RETURN_200 [label="Return 200\nProposal list"]
+
+    HANDLE_ERROR [label="Return 400\nException error"]
 
     START -> AUTH
-    AUTH -> RETURN_403_AUTH_FAILED [label="failed"]
-    AUTH -> DETERMINE_SCOPE [label="ok"]
-    DETERMINE_SCOPE -> FETCH_PROPOSALS
-    FETCH_PROPOSALS -> SERIALIZE_RETURN
-    SERIALIZE_RETURN -> HANDLE_ERROR [style=dashed, label="if exception"]
+    AUTH -> AUTH_FAILED [label="invalid"]
+    AUTH -> BRANCH_STAFF [label="valid"]
+
+    BRANCH_STAFF -> FETCH_ALL_PROPOSALS [label="staff"]
+    BRANCH_STAFF -> FETCH_OWN_PROPOSALS [label="not staff"]
+
+    FETCH_ALL_PROPOSALS -> SERIALIZE_PROPOSALS
+    FETCH_OWN_PROPOSALS -> SERIALIZE_PROPOSALS
+    SERIALIZE_PROPOSALS -> RETURN_200
+
+    SERIALIZE_PROPOSALS -> HANDLE_ERROR [label="exception", style=dashed]
 }

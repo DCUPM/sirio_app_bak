@@ -2,69 +2,72 @@ digraph ListTasksViewDetailedFlow {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="Start (GET Request)"]
+    START [label="Start (GET /tasks/)"]
     AUTH [label="Authenticate with JWT + IsAuthenticated"]
-    AUTH_FAIL [label="Return 401\nAuthentication failed"]
+    AUTH_FAILED [label="Return 401\nAuthentication failed"]
 
-    GET_QUERYSET [label="Get all tasks\nExclude inactive"]
-    IS_STAFF [label="Check if user is staff"]
-    FILTER_NON_STAFF [label="Filter: user assignments only"]
+    BRANCH_STAFF [label="Check if user is staff"]
+    GET_ALL_TASKS [label="Get all active tasks"]
+    FILTER_USER_TASKS [label="Filter tasks by assignment"]
 
-    PARSE_PARAMS [label="Parse query params: user_id,\nobjective_id, include_standalone,\nshow_profile"]
+    PARSE_QUERY_PARAMS [label="Parse query params (user_id, objective_id, etc.)"]
 
-    APPLY_USER_ID_FILTER [label="Apply filter by user_id"]
-    APPLY_OBJECTIVE_FILTER [label="Apply objective_id filter"]
-    APPLY_STANDALONE_FILTER [label="Apply OR: objective_id or isnull"]
+    APPLY_user_id [label="Apply user_id filter"]
+    APPLY_objective_id [label="Apply objective_id filter"]
+    INCLUDE_STANDALONE [label="Check include_standalone"]
+    EXPAND_OBJECTIVE [label="expand_objective true?\nBuild objective_map"]
+    NO_EXPAND_OBJECTIVE [label="Skip objective map"]
 
-    FETCH_ASSIGNMENTS [label="Fetch all task assignments"]
-    SHOW_PROFILE [label="Check show_profile flag"]
-    FETCH_PROFILES [label="Fetch user profiles"]
-    CREATE_PROFILE_MAP [label="Map user_id to profile data"]
+    FETCH_ASSIGNMENTS [label="Fetch TaskAssignments"]
+    SHOW_PROFILE [label="show_profile=true?\nFetch user profiles"]
+    SKIP_PROFILE [label="Skip profile fetch"]
 
-    BUILD_ASSIGNMENT_MAP [label="Create task_assignments_mapping"]
-    SERIALIZE_TASKS [label="Serialize Normal, Punctual,\nEvent tasks"]
+    BUILD_ASSIGNMENT_MAPPING [label="Map assignments to tasks"]
 
-    ADD_USERS_TO_TASKS [label="Embed assignments + profile info into tasks"]
-    LOG_SUCCESS [label="Log info: tasks listed"]
-    RETURN_200 [label="Return 200 OK\nwith tasks"]
+    FETCH_NORMAL_TASKS [label="Fetch & Serialize NormalTasks"]
+    FETCH_PUNCTUAL_TASKS [label="Fetch & Serialize PunctualTasks"]
+    FETCH_EVENTS [label="Fetch & Serialize Events"]
 
-    HANDLE_TYPE_ERROR [label="Return 400\nuser_id not filled"]
-    HANDLE_VALUE_ERROR [label="Return 400\nuser_id not an integer"]
-    HANDLE_OTHER_ERROR [label="Return 400\nGeneric error"]
+    BUILD_USER_ASSIGNMENTS [label="Attach assignment info per user"]
+
+    RETURN_RESPONSE [label="Return 200\nSerialized data"]
+    HANDLE_TYPE_ERROR [label="Return 400\nuser_id value not filled"]
+    HANDLE_VALUE_ERROR [label="Return 400\nuser_id not integer"]
+    HANDLE_GENERIC_ERROR [label="Return 400\nGeneric exception"]
 
     START -> AUTH
-    AUTH -> AUTH_FAIL [label="invalid"]
-    AUTH -> GET_QUERYSET [label="valid"]
+    AUTH -> AUTH_FAILED [label="invalid"]
+    AUTH -> BRANCH_STAFF [label="valid"]
 
-    GET_QUERYSET -> IS_STAFF
-    IS_STAFF -> FILTER_NON_STAFF [label="not staff"]
-    IS_STAFF -> PARSE_PARAMS [label="is staff"]
-    FILTER_NON_STAFF -> PARSE_PARAMS
+    BRANCH_STAFF -> GET_ALL_TASKS [label="staff"]
+    BRANCH_STAFF -> FILTER_USER_TASKS [label="not staff"]
 
-    PARSE_PARAMS -> APPLY_USER_ID_FILTER [label="user_id exists"]
-    PARSE_PARAMS -> APPLY_OBJECTIVE_FILTER [label="objective_id only"]
-    PARSE_PARAMS -> APPLY_STANDALONE_FILTER [label="include_standalone true"]
-    PARSE_PARAMS -> FETCH_ASSIGNMENTS [label="no filters"]
+    GET_ALL_TASKS -> PARSE_QUERY_PARAMS
+    FILTER_USER_TASKS -> PARSE_QUERY_PARAMS
 
-    APPLY_USER_ID_FILTER -> FETCH_ASSIGNMENTS
-    APPLY_OBJECTIVE_FILTER -> FETCH_ASSIGNMENTS
-    APPLY_STANDALONE_FILTER -> FETCH_ASSIGNMENTS
+    PARSE_QUERY_PARAMS -> APPLY_user_id
+    APPLY_user_id -> APPLY_objective_id
+    APPLY_objective_id -> INCLUDE_STANDALONE
 
-    FETCH_ASSIGNMENTS -> SHOW_PROFILE
-    SHOW_PROFILE -> FETCH_PROFILES [label="true"]
-    SHOW_PROFILE -> BUILD_ASSIGNMENT_MAP [label="false"]
-    FETCH_PROFILES -> CREATE_PROFILE_MAP
-    CREATE_PROFILE_MAP -> BUILD_ASSIGNMENT_MAP
+    INCLUDE_STANDALONE -> EXPAND_OBJECTIVE [label="true"]
+    INCLUDE_STANDALONE -> NO_EXPAND_OBJECTIVE [label="false"]
 
-    BUILD_ASSIGNMENT_MAP -> SERIALIZE_TASKS
-    SERIALIZE_TASKS -> ADD_USERS_TO_TASKS
-    ADD_USERS_TO_TASKS -> LOG_SUCCESS
-    LOG_SUCCESS -> RETURN_200
+    EXPAND_OBJECTIVE -> FETCH_ASSIGNMENTS
+    NO_EXPAND_OBJECTIVE -> FETCH_ASSIGNMENTS
 
-    GET_QUERYSET -> HANDLE_TYPE_ERROR [label="TypeError"]
-    GET_QUERYSET -> HANDLE_VALUE_ERROR [label="ValueError"]
-    GET_QUERYSET -> HANDLE_OTHER_ERROR [label="Exception"]
-    FETCH_ASSIGNMENTS -> HANDLE_OTHER_ERROR [label="Exception"]
-    FETCH_PROFILES -> HANDLE_OTHER_ERROR [label="Exception"]
-    SERIALIZE_TASKS -> HANDLE_OTHER_ERROR [label="Exception"]
+    FETCH_ASSIGNMENTS -> SHOW_PROFILE [label="true"]
+    FETCH_ASSIGNMENTS -> SKIP_PROFILE [label="false"]
+
+    SHOW_PROFILE -> BUILD_ASSIGNMENT_MAPPING
+    SKIP_PROFILE -> BUILD_ASSIGNMENT_MAPPING
+
+    BUILD_ASSIGNMENT_MAPPING -> FETCH_NORMAL_TASKS
+    FETCH_NORMAL_TASKS -> FETCH_PUNCTUAL_TASKS
+    FETCH_PUNCTUAL_TASKS -> FETCH_EVENTS
+    FETCH_EVENTS -> BUILD_USER_ASSIGNMENTS
+    BUILD_USER_ASSIGNMENTS -> RETURN_RESPONSE
+
+    PARSE_QUERY_PARAMS -> HANDLE_TYPE_ERROR [label="TypeError", style=dashed]
+    PARSE_QUERY_PARAMS -> HANDLE_VALUE_ERROR [label="ValueError", style=dashed]
+    BUILD_USER_ASSIGNMENTS -> HANDLE_GENERIC_ERROR [label="Exception", style=dashed]
 }
