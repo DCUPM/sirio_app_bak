@@ -1,31 +1,44 @@
-digraph CreateObjectiveDetailedFlow {
+digraph CreateNormalTaskViewDetailed {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="Start (POST Request)"];
-    AUTH [label="JWT Auth\nIsAuthenticated permission"];
-    VALIDATE_STAFF [label="Check request.user.is_staff"];
-    LOG_DENIED [label="Log error: Permission denied"];
-    RETURN_403 [label="Return 403 Forbidden"];
+    START [label="Start (POST Request)"]
+    AUTHENTICATE [label="JWTAuthentication + IsAuthenticated"]
+    AUTH_SUCCESS [label="Authentication success"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
 
-    SERIALIZE [label="Call super().create()"];
-    LOG_SUCCESS [label="Log info: Objective created"];
-    RETURN_201 [label="Return 201 Created"];
+    CHECK_STAFF [label="Check if user.is_staff"]
+    STAFF_TRUE [label="User is staff"]
+    STAFF_FALSE [label="Return 403\nOnly staff users can create tasks"]
 
-    HANDLE_EXCEPTION [label="Catch Exception"];
-    LOG_ERROR [label="Log error with stack trace"];
-    RETURN_400 [label="Return 400 Bad Request"];
+    TRY_CREATE [label="Try to create task\nwith serializer"]
+    CREATE_SUCCESS [label="Task created"]
+    CREATE_ERROR [label="Error in creation"]
 
-    START -> AUTH;
-    AUTH -> VALIDATE_STAFF;
-    VALIDATE_STAFF -> LOG_DENIED [label="If not staff"];
-    LOG_DENIED -> RETURN_403;
+    LOG_CREATION_SUCCESS [label="Log success with task ID"]
+    LOG_CREATION_ERROR [label="Log error with stack trace"]
 
-    VALIDATE_STAFF -> SERIALIZE [label="If staff"];
-    SERIALIZE -> LOG_SUCCESS;
-    LOG_SUCCESS -> RETURN_201;
+    RETURN_CREATED [label="Return 201\nTask created"]
+    RETURN_400 [label="Return 400\nError creating task"]
 
-    SERIALIZE -> HANDLE_EXCEPTION [style=dashed, label="Exception"];
-    HANDLE_EXCEPTION -> LOG_ERROR;
-    LOG_ERROR -> RETURN_400;
+    START -> AUTHENTICATE
+    AUTHENTICATE -> AUTH_FAILED [label="failure"]
+    AUTHENTICATE -> AUTH_SUCCESS [label="success"]
+
+    AUTH_SUCCESS -> CHECK_STAFF
+    CHECK_STAFF -> STAFF_FALSE [label="not staff"]
+    CHECK_STAFF -> STAFF_TRUE [label="staff"]
+
+    STAFF_TRUE -> TRY_CREATE
+    TRY_CREATE -> CREATE_SUCCESS [label="success"]
+    TRY_CREATE -> CREATE_ERROR [label="error"]
+
+    CREATE_SUCCESS -> LOG_CREATION_SUCCESS
+    LOG_CREATION_SUCCESS -> RETURN_CREATED
+
+    CREATE_ERROR -> LOG_CREATION_ERROR
+    LOG_CREATION_ERROR -> RETURN_400
+
+    AUTH_FAILED -> RETURN_400
+    STAFF_FALSE -> RETURN_400
 }

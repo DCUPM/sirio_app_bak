@@ -1,29 +1,44 @@
-digraph UpdateNormalTaskViewDetailedFlow {
+digraph UpdateNormalTaskViewDetailed {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="Start (API Request)"]
-    AUTH [label="JWT Auth + IsAuthenticated"]
-    CHECK_STAFF [label="Check request.user.is_staff"]
-    LOG_UNAUTHORIZED [label="Log Unauthorized Attempt"]
-    RETURN_FORBIDDEN [label="403 Forbidden Response"]
-    TRY_UPDATE [label="Try super().update(...)"]
-    LOG_SUCCESS [label="Log Successful Update"]
-    RETURN_SUCCESS [label="Return Success Response"]
-    CATCH_EXCEPTION [label="Catch Exception"]
-    LOG_ERROR [label="Log Error"]
-    RETURN_ERROR [label="Return Error Response"]
+    START [label="Start (PUT/PATCH Request)"]
+    AUTHENTICATE [label="JWTAuthentication + IsAuthenticated"]
+    AUTH_SUCCESS [label="Authentication success"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
 
-    START -> AUTH
-    AUTH -> CHECK_STAFF
-    CHECK_STAFF -> LOG_UNAUTHORIZED [label="If not staff"]
-    LOG_UNAUTHORIZED -> RETURN_FORBIDDEN
+    CHECK_STAFF [label="Check if user.is_staff"]
+    STAFF_TRUE [label="User is staff"]
+    STAFF_FALSE [label="Return 403\nOnly staff users can update tasks"]
 
-    CHECK_STAFF -> TRY_UPDATE [label="If staff"]
-    TRY_UPDATE -> LOG_SUCCESS
-    LOG_SUCCESS -> RETURN_SUCCESS
+    TRY_UPDATE [label="Try to update task\nwith serializer"]
+    UPDATE_SUCCESS [label="Task updated"]
+    UPDATE_ERROR [label="Error in update"]
 
-    TRY_UPDATE -> CATCH_EXCEPTION [label="If exception"]
-    CATCH_EXCEPTION -> LOG_ERROR
-    LOG_ERROR -> RETURN_ERROR
+    LOG_UPDATE_SUCCESS [label="Log update success\nwith task ID"]
+    LOG_UPDATE_ERROR [label="Log error with stack trace"]
+
+    RETURN_UPDATED [label="Return 200\nTask updated"]
+    RETURN_400 [label="Return 400\nError updating task"]
+
+    START -> AUTHENTICATE
+    AUTHENTICATE -> AUTH_FAILED [label="failure"]
+    AUTHENTICATE -> AUTH_SUCCESS [label="success"]
+
+    AUTH_SUCCESS -> CHECK_STAFF
+    CHECK_STAFF -> STAFF_FALSE [label="not staff"]
+    CHECK_STAFF -> STAFF_TRUE [label="staff"]
+
+    STAFF_TRUE -> TRY_UPDATE
+    TRY_UPDATE -> UPDATE_SUCCESS [label="success"]
+    TRY_UPDATE -> UPDATE_ERROR [label="error"]
+
+    UPDATE_SUCCESS -> LOG_UPDATE_SUCCESS
+    LOG_UPDATE_SUCCESS -> RETURN_UPDATED
+
+    UPDATE_ERROR -> LOG_UPDATE_ERROR
+    LOG_UPDATE_ERROR -> RETURN_400
+
+    AUTH_FAILED -> RETURN_400
+    STAFF_FALSE -> RETURN_400
 }

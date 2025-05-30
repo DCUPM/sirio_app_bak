@@ -1,19 +1,30 @@
-digraph UpdateNormalTaskViewHLFlow {
+digraph UpdateNormalTaskViewHighLevel {
     rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
-    START [label="Start (API Request)"]
-    AUTH [label="JWT Auth + IsAuthenticated"]
-    CHECK_STAFF [label="Check if user is staff"]
-    HANDLE_PERMISSION [label="Reject if not staff"]
-    UPDATE_TASK [label="Update NormalTask"]
-    LOG_SUCCESS [label="Log Success"]
-    RETURN_RESPONSE [label="Return Response"]
+    START [label="Start (PUT/PATCH Request)"]
+    AUTH [label="Authenticate with JWT\nand IsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
+
+    CHECK_IS_STAFF [label="Check if user is staff"]
+    RETURN_403 [label="Return 403\nOnly staff users can update tasks"]
+
+    UPDATE_TASK [label="Update normal task\nusing serializer"]
+
+    LOG_SUCCESS [label="Log successful task update"]
+
+    RETURN_RESPONSE [label="Return 200\nTask updated"]
+
+    HANDLE_EXCEPTION [label="Catch-all Exception Handler\nReturn 400"]
 
     START -> AUTH
-    AUTH -> CHECK_STAFF
-    CHECK_STAFF -> HANDLE_PERMISSION
-    HANDLE_PERMISSION -> UPDATE_TASK [label="If staff"]
+    AUTH -> AUTH_FAILED [label="failure"]
+    AUTH -> CHECK_IS_STAFF [label="success"]
+    CHECK_IS_STAFF -> RETURN_403 [label="not staff"]
+    CHECK_IS_STAFF -> UPDATE_TASK [label="staff"]
     UPDATE_TASK -> LOG_SUCCESS
     LOG_SUCCESS -> RETURN_RESPONSE
+    AUTH_FAILED -> HANDLE_EXCEPTION
+    RETURN_403 -> HANDLE_EXCEPTION
+    LOG_SUCCESS -> HANDLE_EXCEPTION [label="error"]
 }
