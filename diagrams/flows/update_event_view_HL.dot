@@ -1,19 +1,29 @@
-digraph UpdateEventViewHLFlow {
+digraph UpdateEventViewHighLevel {
     rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
-    START [label="Start (API Request)"]
-    AUTH [label="JWT Auth + IsAuthenticated"]
+    START [label="Start (PUT/PATCH Request)"]
+    AUTH [label="Authenticate with JWT\nand IsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
+
     CHECK_STAFF [label="Check if user is staff"]
-    HANDLE_PERMISSION [label="Reject if not staff"]
-    UPDATE_EVENT [label="Update Event"]
-    LOG_SUCCESS [label="Log Success"]
-    RETURN_RESPONSE [label="Return Response"]
+    RETURN_403 [label="Return 403\nNot allowed"]
+
+    UPDATE_EVENT [label="Update Event (serializer.save)"]
+    LOG_SUCCESS [label="Log Event update"]
+
+    RETURN_RESPONSE [label="Return 200 Updated"]
+
+    HANDLE_EXCEPTION [label="Catch-all Exception Handler\nReturn 400"]
 
     START -> AUTH
-    AUTH -> CHECK_STAFF
-    CHECK_STAFF -> HANDLE_PERMISSION
-    HANDLE_PERMISSION -> UPDATE_EVENT [label="If staff"]
+    AUTH -> AUTH_FAILED [label="failure"]
+    AUTH -> CHECK_STAFF [label="success"]
+    CHECK_STAFF -> RETURN_403 [label="not staff"]
+    CHECK_STAFF -> UPDATE_EVENT [label="staff"]
     UPDATE_EVENT -> LOG_SUCCESS
     LOG_SUCCESS -> RETURN_RESPONSE
+    AUTH_FAILED -> HANDLE_EXCEPTION
+    RETURN_403 -> HANDLE_EXCEPTION
+    LOG_SUCCESS -> HANDLE_EXCEPTION [label="error"]
 }

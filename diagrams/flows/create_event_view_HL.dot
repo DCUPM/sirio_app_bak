@@ -1,20 +1,29 @@
-digraph CreateEventViewHLFlow {
+digraph CreateEventViewHighLevel {
     rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
-    START [label="Start (API Request)"]
-    AUTH [label="JWT Auth + IsAuthenticated"]
+    START [label="Start (POST Request)"]
+    AUTH [label="Authenticate with JWT\nand IsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
+
     CHECK_STAFF [label="Check if user is staff"]
-    DENY_IF_NOT_STAFF [label="Return 403 if not staff"]
-    PERFORM_CREATE [label="Create Event via serializer"]
-    LOG_SUCCESS [label="Log success (event created)"]
-    RETURN_RESPONSE [label="Return Response (201 or error)"]
+    RETURN_403 [label="Return 403\nNot allowed"]
+
+    CREATE_EVENT [label="Create Event (serializer.save)"]
+    LOG_SUCCESS [label="Log Event creation"]
+
+    RETURN_RESPONSE [label="Return 201 Created\nwith Event ID"]
+
+    HANDLE_EXCEPTION [label="Catch-all Exception Handler\nReturn 400"]
 
     START -> AUTH
-    AUTH -> CHECK_STAFF
-    CHECK_STAFF -> DENY_IF_NOT_STAFF [label="No"]
-    CHECK_STAFF -> PERFORM_CREATE [label="Yes"]
-    PERFORM_CREATE -> LOG_SUCCESS
+    AUTH -> AUTH_FAILED [label="failure"]
+    AUTH -> CHECK_STAFF [label="success"]
+    CHECK_STAFF -> RETURN_403 [label="not staff"]
+    CHECK_STAFF -> CREATE_EVENT [label="staff"]
+    CREATE_EVENT -> LOG_SUCCESS
     LOG_SUCCESS -> RETURN_RESPONSE
-    DENY_IF_NOT_STAFF -> RETURN_RESPONSE
+    AUTH_FAILED -> HANDLE_EXCEPTION
+    RETURN_403 -> HANDLE_EXCEPTION
+    LOG_SUCCESS -> HANDLE_EXCEPTION [label="error"]
 }

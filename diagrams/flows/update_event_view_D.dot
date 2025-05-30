@@ -1,29 +1,38 @@
-digraph UpdateEventViewDetailedFlow {
+digraph UpdateEventViewDetailed {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="Start (API Request)"]
-    AUTH [label="JWT Auth + IsAuthenticated"]
-    CHECK_STAFF [label="Check request.user.is_staff"]
-    LOG_UNAUTHORIZED [label="Log Unauthorized Attempt"]
-    RETURN_FORBIDDEN [label="403 Forbidden Response"]
-    TRY_UPDATE [label="Try super().update(...)"]
-    LOG_SUCCESS [label="Log Successful Update"]
-    RETURN_SUCCESS [label="Return Success Response"]
-    CATCH_EXCEPTION [label="Catch Exception"]
-    LOG_ERROR [label="Log Error"]
-    RETURN_ERROR [label="Return Error Response"]
+    START [label="Start (PUT/PATCH Request)"]
+    AUTH [label="Authenticate with JWT\nIsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
+
+    CHECK_STAFF [label="Check if request.user.is_staff"]
+    LOG_UNAUTHORIZED [label="Log unauthorized update attempt"]
+    RETURN_403 [label="Return 403 Forbidden"]
+
+    TRY_UPDATE [label="Try: Update Event with serializer"]
+    UPDATE_SUCCESS [label="Event updated"]
+    LOG_SUCCESS [label="Log event update success"]
+
+    EXCEPT [label="Except: Log error and return 400"]
+    RETURN_400 [label="Return 400 Bad Request\nwith error"]
 
     START -> AUTH
-    AUTH -> CHECK_STAFF
-    CHECK_STAFF -> LOG_UNAUTHORIZED [label="If not staff"]
-    LOG_UNAUTHORIZED -> RETURN_FORBIDDEN
+    AUTH -> AUTH_FAILED [label="failure"]
+    AUTH -> CHECK_STAFF [label="success"]
 
-    CHECK_STAFF -> TRY_UPDATE [label="If staff"]
-    TRY_UPDATE -> LOG_SUCCESS
-    LOG_SUCCESS -> RETURN_SUCCESS
+    CHECK_STAFF -> LOG_UNAUTHORIZED [label="not staff"]
+    LOG_UNAUTHORIZED -> RETURN_403
 
-    TRY_UPDATE -> CATCH_EXCEPTION [label="If exception"]
-    CATCH_EXCEPTION -> LOG_ERROR
-    LOG_ERROR -> RETURN_ERROR
+    CHECK_STAFF -> TRY_UPDATE [label="staff"]
+
+    TRY_UPDATE -> UPDATE_SUCCESS [label="success"]
+    TRY_UPDATE -> EXCEPT [label="error"]
+
+    UPDATE_SUCCESS -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_400 [label="error"]
+    LOG_SUCCESS -> RETURN_RESPONSE [label="success"]
+
+    RETURN_403 -> RETURN_400
+    AUTH_FAILED -> RETURN_400
 }

@@ -1,32 +1,38 @@
-digraph CreateEventViewDetailedFlow {
+digraph CreateEventViewDetailed {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="Start (POST /event/)"]
-    AUTH [label="JWT Auth + IsAuthenticated"]
-    CHECK_STAFF [label="Check: request.user.is_staff"]
-    LOG_UNAUTHORIZED [label="Log unauthorized attempt"]
-    RETURN_FORBIDDEN [label="Return 403: Only staff can create tasks"]
+    START [label="Start (POST Request)"]
+    AUTH [label="Authenticate with JWT\nIsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
 
-    CALL_SUPER_CREATE [label="Call super().create()"]
-    EXTRACT_ID [label="Extract 'id' from response.data"]
-    LOG_SUCCESS [label="Log success: event created with ID"]
-    RETURN_CREATED [label="Return 201 Created with event data"]
+    CHECK_STAFF [label="Check if request.user.is_staff"]
+    LOG_UNAUTHORIZED [label="Log unauthorized event creation attempt"]
+    RETURN_403 [label="Return 403 Forbidden"]
 
-    HANDLE_EXCEPTION [label="Exception occurred"]
-    LOG_ERROR [label="Log error with traceback"]
-    RETURN_BAD_REQUEST [label="Return 400 with error message"]
+    TRY_CREATE [label="Try: Create Event with serializer"]
+    CREATE_SUCCESS [label="Event Created\nGet event ID"]
+    LOG_SUCCESS [label="Log event creation success"]
+
+    EXCEPT [label="Except: Log error and return 400"]
+    RETURN_400 [label="Return 400 Bad Request\nwith error"]
 
     START -> AUTH
-    AUTH -> CHECK_STAFF
-    CHECK_STAFF -> LOG_UNAUTHORIZED [label="False"]
-    LOG_UNAUTHORIZED -> RETURN_FORBIDDEN
-    CHECK_STAFF -> CALL_SUPER_CREATE [label="True"]
-    CALL_SUPER_CREATE -> EXTRACT_ID
-    EXTRACT_ID -> LOG_SUCCESS
-    LOG_SUCCESS -> RETURN_CREATED
+    AUTH -> AUTH_FAILED [label="failure"]
+    AUTH -> CHECK_STAFF [label="success"]
 
-    CALL_SUPER_CREATE -> HANDLE_EXCEPTION [style=dotted, label="if error"]
-    HANDLE_EXCEPTION -> LOG_ERROR
-    LOG_ERROR -> RETURN_BAD_REQUEST
+    CHECK_STAFF -> LOG_UNAUTHORIZED [label="not staff"]
+    LOG_UNAUTHORIZED -> RETURN_403
+
+    CHECK_STAFF -> TRY_CREATE [label="staff"]
+
+    TRY_CREATE -> CREATE_SUCCESS [label="success"]
+    TRY_CREATE -> EXCEPT [label="error"]
+
+    CREATE_SUCCESS -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_400 [label="error"]
+    LOG_SUCCESS -> RETURN_RESPONSE [label="success"]
+
+    RETURN_403 -> RETURN_400
+    AUTH_FAILED -> RETURN_400
 }

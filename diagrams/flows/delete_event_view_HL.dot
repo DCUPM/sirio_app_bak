@@ -1,0 +1,29 @@
+digraph DeleteEventViewHighLevel {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (DELETE Request)"]
+    AUTH [label="Authenticate with JWT\nand IsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
+
+    CHECK_STAFF [label="Check if user is staff"]
+    RETURN_403 [label="Return 403\nNot allowed"]
+
+    DELETE_EVENT [label="Delete Event"]
+    LOG_SUCCESS [label="Log Event deletion"]
+
+    RETURN_RESPONSE [label="Return 204 No Content"]
+
+    HANDLE_EXCEPTION [label="Catch-all Exception Handler\nReturn 400"]
+
+    START -> AUTH
+    AUTH -> AUTH_FAILED [label="failure"]
+    AUTH -> CHECK_STAFF [label="success"]
+    CHECK_STAFF -> RETURN_403 [label="not staff"]
+    CHECK_STAFF -> DELETE_EVENT [label="staff"]
+    DELETE_EVENT -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_RESPONSE
+    AUTH_FAILED -> HANDLE_EXCEPTION
+    RETURN_403 -> HANDLE_EXCEPTION
+    LOG_SUCCESS -> HANDLE_EXCEPTION [label="error"]
+}
