@@ -2,43 +2,54 @@ digraph DeleteUserViewDetailedFlow {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="Start (API Request)"]
+    START [label="Start (DELETE Request)"]
     AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    AUTH_FAILED [label="Return 401\nUnauthorized (Authentication failed)"]
 
-    GET_USER [label="Retrieve user from queryset using pk"]
-    IS_SELF_DELETE [label="Check if user_to_delete == request.user"]
+    GET_USER [label="Get user_to_delete from DB"]
+    RETURN_404 [label="Return 404\nUser not found"]
+
+    CHECK_SELF_DELETE [label="Check if user_to_delete == request.user"]
     RETURN_400_SELF_DELETE [label="Return 400\nCannot delete self"]
 
-    IS_SUPERUSER [label="Is request.user superuser?"]
-    IS_STAFF [label="Is request.user staff?"]
-    DELETE_PRIVILEGED [label="Trying to delete staff or admin?"]
-    RETURN_403_STAFF_DELETE [label="Return 403\nStaff cannot delete staff or admin"]
+    CHECK_IS_SUPERUSER [label="Is request.user superuser?"]
+    CHECK_IS_STAFF [label="Is request.user staff?"]
+    CHECK_TARGET_PRIVILEGES [label="Is user_to_delete staff or superuser?"]
+    RETURN_403_STAFF_DELETE [label="Return 403\nStaff cannot delete staff/admin"]
+    RETURN_403_NOT_ALLOWED [label="Return 403\nNormal users cannot delete users"]
 
-    RETURN_403_NORMAL_USER [label="Return 403\nNormal users cannot delete"]
+    PERFORM_DELETE [label="Delete user"]
+    LOG_SUCCESS [label="Log deletion success"]
+    RETURN_204 [label="Return 204\nUser deleted"]
 
-    DELETE_USER [label="Perform deletion via super().destroy"]
-    LOG_SUCCESS [label="Log successful deletion"]
-    RETURN_200 [label="Return 200 OK"]
-
-    HANDLE_ERROR [label="Catch-all: log & return error"]
+    HANDLE_EXCEPTION [label="Catch-all exception handler"]
+    RETURN_400_EXCEPTION [label="Return 400\nError occurred (exception)"]
 
     START -> AUTH
-    AUTH -> GET_USER
-    GET_USER -> IS_SELF_DELETE
-    IS_SELF_DELETE -> RETURN_400_SELF_DELETE [label="yes"]
-    IS_SELF_DELETE -> IS_SUPERUSER [label="no"]
+    AUTH -> AUTH_FAILED [label="failure"]
+    AUTH -> GET_USER [label="success"]
+    GET_USER -> RETURN_404 [label="not found"]
+    GET_USER -> CHECK_SELF_DELETE [label="found"]
+    CHECK_SELF_DELETE -> RETURN_400_SELF_DELETE [label="self"]
+    CHECK_SELF_DELETE -> CHECK_IS_SUPERUSER [label="not self"]
 
-    IS_SUPERUSER -> DELETE_USER [label="yes"]
-    IS_SUPERUSER -> IS_STAFF [label="no"]
-    IS_STAFF -> DELETE_PRIVILEGED
-    DELETE_PRIVILEGED -> RETURN_403_STAFF_DELETE [label="yes"]
-    DELETE_PRIVILEGED -> DELETE_USER [label="no"]
+    CHECK_IS_SUPERUSER -> PERFORM_DELETE [label="is superuser"]
+    CHECK_IS_SUPERUSER -> CHECK_IS_STAFF [label="not superuser"]
+    CHECK_IS_STAFF -> CHECK_TARGET_PRIVILEGES [label="is staff"]
+    CHECK_TARGET_PRIVILEGES -> RETURN_403_STAFF_DELETE [label="target staff/superuser"]
+    CHECK_TARGET_PRIVILEGES -> PERFORM_DELETE [label="target normal user"]
+    CHECK_IS_STAFF -> RETURN_403_NOT_ALLOWED [label="not staff"]
 
-    IS_STAFF -> RETURN_403_NORMAL_USER [label="no"]
+    PERFORM_DELETE -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_204
 
-    DELETE_USER -> LOG_SUCCESS
-    LOG_SUCCESS -> RETURN_200
+    AUTH_FAILED -> RETURN_400_EXCEPTION
+    RETURN_404 -> RETURN_400_EXCEPTION
+    RETURN_400_SELF_DELETE -> RETURN_400_EXCEPTION
+    RETURN_403_STAFF_DELETE -> RETURN_400_EXCEPTION
+    RETURN_403_NOT_ALLOWED -> RETURN_400_EXCEPTION
 
-    GET_USER -> HANDLE_ERROR
-    DELETE_USER -> HANDLE_ERROR
+    any_edge [style=dashed, color=grey]
+    RETURN_400_EXCEPTION -> HANDLE_EXCEPTION
+    HANDLE_EXCEPTION -> RETURN_400_EXCEPTION
 }

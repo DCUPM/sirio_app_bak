@@ -1,30 +1,39 @@
-digraph WrapUpdateUserViewHLFlow {
+digraph WrapUpdateUserViewHighLevel {
     rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
-    Start [label="Start Request"];
-    Auth [label="Check JWT Authentication\n& IsAuthenticated"];
-    PermCheck [label="Check Permissions:\n- Is staff/admin?\n- Tipo constraints"];
-    ValidateInput [label="Validate Inputs:\nusername, email, tipo, etc."];
-    ValidateNIF [label="Validate NIF/DNI"];
-    UsernameEmailCheck [label="Check Username/Email existence"];
-    CallRegisterView [label="Call RegisterView"];
-    HandleRegisterResponse [label="Check Response\n& Get User ID"];
-    UpdateUserFlags [label="Update is_staff flag"];
-    CallUpdateProfileView [label="Call UpdateUserProfileView"];
-    ReturnResponse [label="Return User + Profile data"];
-    ErrorHandler [label="Catch & Log Error,\nReturn 400"];
+    START [label="Start (PATCH Request)"]
+    AUTH [label="Authenticate with JWT\nand IsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
 
-    Start -> Auth -> PermCheck -> ValidateInput -> ValidateNIF;
-    ValidateNIF -> UsernameEmailCheck -> CallRegisterView -> HandleRegisterResponse;
-    HandleRegisterResponse -> UpdateUserFlags -> CallUpdateProfileView -> ReturnResponse;
-    ErrorHandler [style=dashed];
-    Auth -> ErrorHandler [style=dashed];
-    PermCheck -> ErrorHandler [style=dashed];
-    ValidateInput -> ErrorHandler [style=dashed];
-    ValidateNIF -> ErrorHandler [style=dashed];
-    UsernameEmailCheck -> ErrorHandler [style=dashed];
-    CallRegisterView -> ErrorHandler [style=dashed];
-    HandleRegisterResponse -> ErrorHandler [style=dashed];
-    CallUpdateProfileView -> ErrorHandler [style=dashed];
+    FETCH_USER [label="Fetch User to Update"]
+    RETURN_404 [label="Return 404\nUser not found"]
+
+    CHECK_PERMISSIONS [label="Check update permissions\n(based on tipo, staff, self)"]
+    RETURN_403 [label="Return 403\nNot allowed"]
+
+    VALIDATE_DATA [label="Validate data:\nnif_dni, email, passwords"]
+
+    UPDATE_USER [label="Update user fields\nand password if provided"]
+
+    UPDATE_PROFILE [label="Call profile update endpoint"]
+
+    RETURN_RESPONSE [label="Return 200\nUser updated"]
+
+    HANDLE_EXCEPTION [label="Catch-all Exception Handler\nReturn 400"]
+
+    START -> AUTH
+    AUTH -> AUTH_FAILED [label="failure"]
+    AUTH -> FETCH_USER [label="success"]
+    FETCH_USER -> RETURN_404 [label="not found"]
+    FETCH_USER -> CHECK_PERMISSIONS [label="found"]
+    CHECK_PERMISSIONS -> RETURN_403 [label="not allowed"]
+    CHECK_PERMISSIONS -> VALIDATE_DATA [label="allowed"]
+    VALIDATE_DATA -> UPDATE_USER
+    UPDATE_USER -> UPDATE_PROFILE
+    UPDATE_PROFILE -> RETURN_RESPONSE
+    AUTH_FAILED -> HANDLE_EXCEPTION
+    RETURN_404 -> HANDLE_EXCEPTION
+    RETURN_403 -> HANDLE_EXCEPTION
+    UPDATE_PROFILE -> HANDLE_EXCEPTION [label="error"]
 }

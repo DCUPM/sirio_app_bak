@@ -1,41 +1,104 @@
-digraph WrapUpdateUserViewDetFlow {
+digraph WrapUpdateUserViewDetailedFlow {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    Start [label="POST /wrap-user/"];
-    JWTAuth [label="JWTAuthentication"];
-    PermissionCheck [label="IsAuthenticated +\nIs staff/superuser\nbased on tipo"];
-    InputValidation [label="Validate username,\nemail, tipo"];
-    ValidateDNI [label="validate_nif_dni(value)"];
-    CheckUserExistence [label="username_email_exists()"];
-    RegisterFactory [label="Prepare RequestFactory for RegisterView"];
-    CallRegisterView [label="register_view(register_request)"];
-    HandleSessionError [label="Handle AttributeError:\nNo session (headless)"];
-    GetUserFromDB [label="Fetch User by username/email"];
-    UpdateIsStaff [label="Set user.is_staff = tipo==1"];
-    SaveUser [label="user.save()"];
-    BuildUpdateProfileRequest [label="Prepare update_request"];
-    AuthUpdateRequest [label="force_authenticate(update_request)"];
-    CallUpdateProfile [label="update_profile_view(update_request)"];
-    CheckUpdateResponse [label="Check update_response.status_code"];
-    LogSuccess [label="info_logger: user created"];
-    ReturnSuccess [label="Return Response with user_id, email, profile"];
-    CatchException [label="except Exception: log + return 400"];
+    START [label="Start (PATCH Request)"]
+    AUTH [label="Authenticate with JWT + IsAuthenticated"]
+    AUTH_FAILED [label="Return 401\nUnauthorized (Authentication failed)"]
 
-    Start -> JWTAuth -> PermissionCheck -> InputValidation -> ValidateDNI;
-    ValidateDNI -> CheckUserExistence -> RegisterFactory -> CallRegisterView;
-    CallRegisterView -> HandleSessionError -> GetUserFromDB;
-    CallRegisterView -> GetUserFromDB;
-    GetUserFromDB -> UpdateIsStaff -> SaveUser;
-    SaveUser -> BuildUpdateProfileRequest -> AuthUpdateRequest -> CallUpdateProfile;
-    CallUpdateProfile -> CheckUpdateResponse;
-    CheckUpdateResponse -> LogSuccess -> ReturnSuccess;
+    GET_DATA [label="Get data from request"]
+    GET_PROFILE [label="Get profile from data"]
+    GET_NIF_DNI [label="Get dni_nie_pasaporte from profile"]
+    GET_TIPO [label="Get tipo from profile"]
 
-    PermissionCheck -> CatchException [style=dashed];
-    InputValidation -> CatchException [style=dashed];
-    ValidateDNI -> CatchException [style=dashed];
-    CheckUserExistence -> CatchException [style=dashed];
-    CallRegisterView -> CatchException [style=dashed];
-    GetUserFromDB -> CatchException [style=dashed];
-    CallUpdateProfile -> CatchException [style=dashed];
+    FETCH_USER [label="Fetch User by ID"]
+    RETURN_404_USER [label="Return 404\nUser not found"]
+
+    CHECK_TIPO_0 [label="tipo == 0\nand not staff and not self"]
+    RETURN_403_TIPO_0 [label="Return 403\nOnly staff/admin can update normal users"]
+
+    CHECK_TIPO_1 [label="tipo == 1\nand not superuser and not self"]
+    RETURN_403_TIPO_1 [label="Return 403\nOnly admin can update staff users"]
+
+    VALIDATE_NIF [label="Validate nif_dni if present"]
+    RETURN_400_NIF [label="Return 400\nInvalid NIF/DNI/Pasaporte"]
+
+    UPDATE_IS_STAFF [label="Update is_staff based on tipo"]
+    UPDATE_NAMES [label="Update first_name, last_name if present"]
+
+    GET_EMAIL [label="Get email from data"]
+    VALIDATE_EMAIL [label="Validate email if present"]
+    RETURN_400_EMAIL [label="Return 400\nInvalid email format"]
+
+    GET_PASSWORDS [label="Get new password1 and password2"]
+    CHECK_PASSWORD_CONFIRMATION [label="Check password2 present"]
+    RETURN_400_NO_CONFIRM [label="Return 400\nPassword confirmation required"]
+    CHECK_PASSWORD_MATCH [label="Check passwords match"]
+    RETURN_400_NO_MATCH [label="Return 400\nPasswords do not match"]
+    VALIDATE_PASSWORD [label="Validate new password"]
+    RETURN_400_PASSWORD [label="Return 400\nInvalid password"]
+    SET_PASSWORD [label="Set new password"]
+
+    SAVE_USER [label="Save updated User"]
+
+    UPDATE_PROFILE_VIEW [label="Call UpdateUserProfileView"]
+    RETURN_400_PROFILE_UPDATE [label="Return error from profile update"]
+    LOG_SUCCESS [label="Log success"]
+    RETURN_200 [label="Return 200\nUser updated"]
+
+    HANDLE_EXCEPTION [label="Catch-all exception handler"]
+    RETURN_400_EXCEPTION [label="Return 400\nError occurred (exception)"]
+
+    START -> AUTH
+    AUTH -> AUTH_FAILED [label="failure"]
+    AUTH -> GET_DATA [label="success"]
+    GET_DATA -> GET_PROFILE
+    GET_PROFILE -> GET_NIF_DNI
+    GET_NIF_DNI -> GET_TIPO
+
+    GET_TIPO -> FETCH_USER
+    FETCH_USER -> RETURN_404_USER [label="not found"]
+    FETCH_USER -> CHECK_TIPO_0 [label="found"]
+    CHECK_TIPO_0 -> RETURN_403_TIPO_0 [label="true"]
+    CHECK_TIPO_0 -> CHECK_TIPO_1 [label="false"]
+    CHECK_TIPO_1 -> RETURN_403_TIPO_1 [label="true"]
+    CHECK_TIPO_1 -> VALIDATE_NIF [label="false"]
+    VALIDATE_NIF -> RETURN_400_NIF [label="invalid"]
+    VALIDATE_NIF -> UPDATE_IS_STAFF [label="valid or not present"]
+
+    UPDATE_IS_STAFF -> UPDATE_NAMES
+    UPDATE_NAMES -> GET_EMAIL
+    GET_EMAIL -> VALIDATE_EMAIL
+    VALIDATE_EMAIL -> RETURN_400_EMAIL [label="invalid"]
+    VALIDATE_EMAIL -> GET_PASSWORDS [label="valid or not present"]
+
+    GET_PASSWORDS -> CHECK_PASSWORD_CONFIRMATION [label="new password present"]
+    CHECK_PASSWORD_CONFIRMATION -> RETURN_400_NO_CONFIRM [label="not present"]
+    CHECK_PASSWORD_CONFIRMATION -> CHECK_PASSWORD_MATCH [label="present"]
+    CHECK_PASSWORD_MATCH -> RETURN_400_NO_MATCH [label="no match"]
+    CHECK_PASSWORD_MATCH -> VALIDATE_PASSWORD [label="match"]
+    VALIDATE_PASSWORD -> RETURN_400_PASSWORD [label="invalid"]
+    VALIDATE_PASSWORD -> SET_PASSWORD [label="valid"]
+    SET_PASSWORD -> SAVE_USER
+    GET_PASSWORDS -> SAVE_USER [label="no new password"]
+
+    SAVE_USER -> UPDATE_PROFILE_VIEW
+    UPDATE_PROFILE_VIEW -> RETURN_400_PROFILE_UPDATE [label="status != 200"]
+    UPDATE_PROFILE_VIEW -> LOG_SUCCESS [label="status == 200"]
+    LOG_SUCCESS -> RETURN_200
+
+    AUTH_FAILED -> RETURN_400_EXCEPTION
+    RETURN_404_USER -> RETURN_400_EXCEPTION
+    RETURN_403_TIPO_0 -> RETURN_400_EXCEPTION
+    RETURN_403_TIPO_1 -> RETURN_400_EXCEPTION
+    RETURN_400_NIF -> RETURN_400_EXCEPTION
+    RETURN_400_EMAIL -> RETURN_400_EXCEPTION
+    RETURN_400_NO_CONFIRM -> RETURN_400_EXCEPTION
+    RETURN_400_NO_MATCH -> RETURN_400_EXCEPTION
+    RETURN_400_PASSWORD -> RETURN_400_EXCEPTION
+    RETURN_400_PROFILE_UPDATE -> RETURN_400_EXCEPTION
+
+    any_edge [style=dashed, color=grey]
+    RETURN_400_EXCEPTION -> HANDLE_EXCEPTION
+    HANDLE_EXCEPTION -> RETURN_400_EXCEPTION
 }
