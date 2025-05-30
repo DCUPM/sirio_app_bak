@@ -78,6 +78,10 @@ const uriModifyNormalTask = '${uriBase}/users/tasks/normal/update/';
 const modifyPuntualTaskBoxName = 'MODIFYPUNTUALTASKBOX';
 const uriModifyPunctualTask = '${uriBase}users/tasks/punctual/update/';
 
+//ModifyEvent box and uris
+const modifyEventBoxName = 'MODIFYEVENTBOX';
+const uriModifyEvent = '${uriBase}/users/tasks/event/update/';
+
 //DeleteNormalTask box and uris
 const deleteNormalTaskBoxName = 'DELETENORMALTASKBOX';
 const uriDeleteNormalTask = '${uriBase}users/tasks/normal/delete/';
