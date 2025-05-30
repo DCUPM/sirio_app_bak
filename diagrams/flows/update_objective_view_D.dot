@@ -1,31 +1,39 @@
-digraph UpdateObjectiveDetailedFlow {
+digraph UpdateObjectiveViewDetailed {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="Start (PUT/PATCH Request)"];
-    AUTH [label="JWT Auth\nIsAuthenticated permission"];
-    VALIDATE_STAFF [label="Check request.user.is_staff"];
-    LOG_DENIED [label="Log error: Permission denied"];
-    RETURN_403 [label="Return 403 Forbidden"];
+    START [label="Start (PUT/PATCH Request to update objective)"]
+    AUTHENTICATE [label="Authenticate with JWT\nand IsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
 
-    SERIALIZE [label="Call super().update()"];
-    LOG_SUCCESS [label="Log info: Objective updated"];
-    RETURN_200 [label="Return 200 OK"];
+    EXTRACT_OBJECTIVE_ID [label="Extract objective_id from kwargs"]
 
-    HANDLE_EXCEPTION [label="Catch Exception"];
-    LOG_ERROR [label="Log error with stack trace"];
-    RETURN_400 [label="Return 400 Bad Request"];
+    CHECK_IS_STAFF [label="Is request.user staff?"]
+    RETURN_403 [label="Return 403 Forbidden"]
 
-    START -> AUTH;
-    AUTH -> VALIDATE_STAFF;
-    VALIDATE_STAFF -> LOG_DENIED [label="If not staff"];
-    LOG_DENIED -> RETURN_403;
+    TRY_UPDATE [label="Try block for updating objective"]
+    UPDATE [label="Call super().update()"]
 
-    VALIDATE_STAFF -> SERIALIZE [label="If staff"];
-    SERIALIZE -> LOG_SUCCESS;
-    LOG_SUCCESS -> RETURN_200;
+    LOG_SUCCESS [label="Log successful update"]
 
-    SERIALIZE -> HANDLE_EXCEPTION [style=dashed, label="Exception"];
-    HANDLE_EXCEPTION -> LOG_ERROR;
-    LOG_ERROR -> RETURN_400;
+    RETURN_SUCCESS [label="Return 200 OK\nObjective updated"]
+
+    CATCH_EXCEPTION [label="Catch Exception"]
+    LOG_ERROR [label="Log error details"]
+    RETURN_400 [label="Return 400 Bad Request\nwith error message"]
+
+    START -> AUTHENTICATE
+    AUTHENTICATE -> AUTH_FAILED [label="failure"]
+    AUTHENTICATE -> EXTRACT_OBJECTIVE_ID [label="success"]
+    EXTRACT_OBJECTIVE_ID -> CHECK_IS_STAFF
+    CHECK_IS_STAFF -> RETURN_403 [label="not staff"]
+    CHECK_IS_STAFF -> TRY_UPDATE [label="staff"]
+    TRY_UPDATE -> UPDATE
+    UPDATE -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_SUCCESS
+    UPDATE -> CATCH_EXCEPTION [label="error"]
+    CATCH_EXCEPTION -> LOG_ERROR
+    LOG_ERROR -> RETURN_400
+    AUTH_FAILED -> RETURN_400
+    RETURN_403 -> RETURN_400
 }

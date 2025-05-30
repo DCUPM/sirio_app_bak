@@ -1,31 +1,39 @@
-digraph DeleteObjectiveDetailedFlow {
+digraph DeleteObjectiveViewDetailed {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="Start (DELETE Request)"];
-    AUTH [label="JWT Auth\nIsAuthenticated permission"];
-    VALIDATE_STAFF [label="Check request.user.is_staff"];
-    LOG_DENIED [label="Log error: Permission denied"];
-    RETURN_403 [label="Return 403 Forbidden"];
+    START [label="Start (DELETE Request to delete objective)"]
+    AUTHENTICATE [label="Authenticate with JWT\nand IsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
 
-    DELETE [label="Call super().destroy()"];
-    LOG_SUCCESS [label="Log info: Objective deleted"];
-    RETURN_204 [label="Return 204 No Content"];
+    EXTRACT_OBJECTIVE_ID [label="Extract objective_id from kwargs"]
 
-    HANDLE_EXCEPTION [label="Catch Exception"];
-    LOG_ERROR [label="Log error with stack trace"];
-    RETURN_400 [label="Return 400 Bad Request"];
+    CHECK_IS_STAFF [label="Is request.user staff?"]
+    RETURN_403 [label="Return 403 Forbidden"]
 
-    START -> AUTH;
-    AUTH -> VALIDATE_STAFF;
-    VALIDATE_STAFF -> LOG_DENIED [label="If not staff"];
-    LOG_DENIED -> RETURN_403;
+    TRY_DELETE [label="Try block for deleting objective"]
+    DELETE [label="Call super().destroy()"]
 
-    VALIDATE_STAFF -> DELETE [label="If staff"];
-    DELETE -> LOG_SUCCESS;
-    LOG_SUCCESS -> RETURN_204;
+    LOG_SUCCESS [label="Log successful deletion"]
 
-    DELETE -> HANDLE_EXCEPTION [style=dashed, label="Exception"];
-    HANDLE_EXCEPTION -> LOG_ERROR;
-    LOG_ERROR -> RETURN_400;
+    RETURN_SUCCESS [label="Return 204 No Content"]
+
+    CATCH_EXCEPTION [label="Catch Exception"]
+    LOG_ERROR [label="Log error details"]
+    RETURN_400 [label="Return 400 Bad Request\nwith error message"]
+
+    START -> AUTHENTICATE
+    AUTHENTICATE -> AUTH_FAILED [label="failure"]
+    AUTHENTICATE -> EXTRACT_OBJECTIVE_ID [label="success"]
+    EXTRACT_OBJECTIVE_ID -> CHECK_IS_STAFF
+    CHECK_IS_STAFF -> RETURN_403 [label="not staff"]
+    CHECK_IS_STAFF -> TRY_DELETE [label="staff"]
+    TRY_DELETE -> DELETE
+    DELETE -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_SUCCESS
+    DELETE -> CATCH_EXCEPTION [label="error"]
+    CATCH_EXCEPTION -> LOG_ERROR
+    LOG_ERROR -> RETURN_400
+    AUTH_FAILED -> RETURN_400
+    RETURN_403 -> RETURN_400
 }

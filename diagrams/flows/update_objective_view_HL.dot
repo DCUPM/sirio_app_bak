@@ -1,15 +1,27 @@
-digraph UpdateObjectiveHLFlow {
+digraph UpdateObjectiveViewHighLevel {
     rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
-    START [label="Start (API Request)"];
-    AUTH [label="JWT Auth + IsAuthenticated"];
-    CHECK_STAFF [label="Check if user is staff"];
-    UPDATE_OBJECTIVE [label="Update Objective via serializer"];
-    RETURN_RESPONSE [label="Return Response"];
+    START [label="Start (PUT/PATCH Request)"]
+    AUTH [label="Authenticate with JWT\nand IsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
 
-    START -> AUTH;
-    AUTH -> CHECK_STAFF;
-    CHECK_STAFF -> UPDATE_OBJECTIVE;
-    UPDATE_OBJECTIVE -> RETURN_RESPONSE;
+    CHECK_PERMISSION [label="Check if user is staff"]
+    RETURN_403 [label="Return 403 Forbidden"]
+
+    UPDATE_OBJECTIVE [label="Update Objective using DRF"]
+
+    RETURN_SUCCESS [label="Return 200 OK\nObjective updated"]
+
+    HANDLE_EXCEPTION [label="Catch-all Exception Handler\nReturn 400"]
+
+    START -> AUTH
+    AUTH -> AUTH_FAILED [label="failure"]
+    AUTH -> CHECK_PERMISSION [label="success"]
+    CHECK_PERMISSION -> RETURN_403 [label="not staff"]
+    CHECK_PERMISSION -> UPDATE_OBJECTIVE [label="staff"]
+    UPDATE_OBJECTIVE -> RETURN_SUCCESS
+    UPDATE_OBJECTIVE -> HANDLE_EXCEPTION [label="error"]
+    AUTH_FAILED -> HANDLE_EXCEPTION
+    RETURN_403 -> HANDLE_EXCEPTION
 }

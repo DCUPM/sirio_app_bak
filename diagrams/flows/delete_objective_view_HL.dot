@@ -1,15 +1,27 @@
-digraph DeleteObjectiveHLFlow {
+digraph DeleteObjectiveViewHighLevel {
     rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
-    START [label="Start (API Request)"];
-    AUTH [label="JWT Auth + IsAuthenticated"];
-    CHECK_STAFF [label="Check if user is staff"];
-    DELETE_OBJECTIVE [label="Delete Objective"];
-    RETURN_RESPONSE [label="Return Response"];
+    START [label="Start (DELETE Request)"]
+    AUTH [label="Authenticate with JWT\nand IsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
 
-    START -> AUTH;
-    AUTH -> CHECK_STAFF;
-    CHECK_STAFF -> DELETE_OBJECTIVE;
-    DELETE_OBJECTIVE -> RETURN_RESPONSE;
+    CHECK_PERMISSION [label="Check if user is staff"]
+    RETURN_403 [label="Return 403 Forbidden"]
+
+    DELETE_OBJECTIVE [label="Delete Objective using DRF"]
+
+    RETURN_SUCCESS [label="Return 204 No Content"]
+
+    HANDLE_EXCEPTION [label="Catch-all Exception Handler\nReturn 400"]
+
+    START -> AUTH
+    AUTH -> AUTH_FAILED [label="failure"]
+    AUTH -> CHECK_PERMISSION [label="success"]
+    CHECK_PERMISSION -> RETURN_403 [label="not staff"]
+    CHECK_PERMISSION -> DELETE_OBJECTIVE [label="staff"]
+    DELETE_OBJECTIVE -> RETURN_SUCCESS
+    DELETE_OBJECTIVE -> HANDLE_EXCEPTION [label="error"]
+    AUTH_FAILED -> HANDLE_EXCEPTION
+    RETURN_403 -> HANDLE_EXCEPTION
 }

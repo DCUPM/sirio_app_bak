@@ -1,46 +1,76 @@
-digraph ListObjectiveViewDetailedFlow {
+digraph ListObjectiveViewDetailed {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="GET Request Received"]
-    AUTH [label="Authenticate User"]
-    INIT_USER [label="Get request.user"]
-    CHECK_STAFF [label="Check if user.is_staff"]
-    FETCH_OBJ_BY_ASSIGNMENT [label="If not staff: get objectives by TaskAssignment"]
-    FETCH_ALL_OBJ [label="If staff: get all objectives"]
-    FILTER_BY_USER_ID [label="If user_id param: filter objectives by user's assignments"]
-    FILTER_BY_OBJ_ID [label="If objective_id param: filter objectives by id"]
-    FETCH_ALL_TASKS [label="Get all Tasks for objectives"]
-    FETCH_ASSIGNMENTS [label="Get all TaskAssignments"]
-    CHECK_PROFILE_FLAG [label="Check show_profile flag"]
-    LOAD_PROFILES [label="Load UserProfiles if flag true"]
-    BUILD_MAPPING [label="Build profile_mapping dict"]
-    BUILD_RESP_LIST [label="Assemble response_data list"]
-    LOOP_OBJECTIVES [label="For each objective..."]
-    GATHER_TASK_IDS [label="Gather Task IDs"]
-    GATHER_USER_IDS [label="Get users from assignments"]
-    APPEND_TO_RESP [label="Append formatted dict to response_data"]
-    LOG_SUCCESS [label="Log success"]
-    RETURN_RESP [label="Return 200 OK with data"]
-    CATCH_ERROR [label="Exception handler"]
-    LOG_ERROR [label="Log error"]
-    RETURN_ERR [label="Return 400 with error"]
+    START [label="Start (GET request to list objectives)"]
+    AUTHENTICATE [label="Authenticate with JWT\nand IsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
 
-    START -> AUTH -> INIT_USER -> CHECK_STAFF
-    CHECK_STAFF -> FETCH_OBJ_BY_ASSIGNMENT [label="if not staff"]
-    CHECK_STAFF -> FETCH_ALL_OBJ [label="if staff"]
-    FETCH_OBJ_BY_ASSIGNMENT -> FILTER_BY_USER_ID
-    FETCH_ALL_OBJ -> FILTER_BY_USER_ID
-    FILTER_BY_USER_ID -> FILTER_BY_OBJ_ID
-    FILTER_BY_OBJ_ID -> FETCH_ALL_TASKS
-    FETCH_ALL_TASKS -> FETCH_ASSIGNMENTS
-    FETCH_ASSIGNMENTS -> CHECK_PROFILE_FLAG
-    CHECK_PROFILE_FLAG -> LOAD_PROFILES [label="if true"]
-    LOAD_PROFILES -> BUILD_MAPPING
-    CHECK_PROFILE_FLAG -> BUILD_RESP_LIST [label="if false"]
-    BUILD_MAPPING -> BUILD_RESP_LIST
-    BUILD_RESP_LIST -> LOOP_OBJECTIVES
-    LOOP_OBJECTIVES -> GATHER_TASK_IDS -> GATHER_USER_IDS -> APPEND_TO_RESP -> LOG_SUCCESS -> RETURN_RESP
-    START -> CATCH_ERROR [style=dotted]
-    CATCH_ERROR -> LOG_ERROR -> RETURN_ERR
+    TRY_BLOCK [label="Try block for entire process"]
+
+    EXTRACT_PARAMS [label="Extract user_id, objective_id,\nshow_profile from query params"]
+
+    CHECK_IS_STAFF [label="Is user staff?"]
+    FILTER_OBJECTIVES_FOR_USER [label="Non-staff:\nGet objectives for logged-in user"]
+    FETCH_ALL_OBJECTIVES [label="Staff:\nFetch all objectives"]
+
+    CHECK_USER_ID_FILTER [label="Is user_id filter present?"]
+    FILTER_BY_USER_ID [label="Filter objectives by user_id"]
+
+    CHECK_OBJECTIVE_ID_FILTER [label="Is objective_id filter present?"]
+    FILTER_BY_OBJECTIVE_ID [label="Filter objectives by objective_id"]
+
+    PRELOAD_TASKS [label="Preload tasks for objectives"]
+    PRELOAD_ASSIGNMENTS [label="Preload task assignments"]
+
+    CHECK_SHOW_PROFILE [label="Is show_profile True?"]
+    PRELOAD_PROFILES [label="Preload user profiles"]
+    BUILD_PROFILE_MAPPING [label="Build profile mapping for users"]
+
+    BUILD_RESPONSE [label="Build final response data"]
+
+    LOG_SUCCESS [label="Log successful listing"]
+
+    RETURN_SUCCESS [label="Return 200 OK with data"]
+
+    CATCH_EXCEPTION [label="Catch Exception"]
+    LOG_ERROR [label="Log error details"]
+    RETURN_400 [label="Return 400 Bad Request\nwith error message"]
+
+    // FLOW
+    START -> AUTHENTICATE
+    AUTHENTICATE -> AUTH_FAILED [label="failure"]
+    AUTHENTICATE -> TRY_BLOCK [label="success"]
+    TRY_BLOCK -> EXTRACT_PARAMS
+    EXTRACT_PARAMS -> CHECK_IS_STAFF
+    CHECK_IS_STAFF -> FILTER_OBJECTIVES_FOR_USER [label="not staff"]
+    CHECK_IS_STAFF -> FETCH_ALL_OBJECTIVES [label="staff"]
+    FILTER_OBJECTIVES_FOR_USER -> CHECK_USER_ID_FILTER
+    FETCH_ALL_OBJECTIVES -> CHECK_USER_ID_FILTER
+
+    CHECK_USER_ID_FILTER -> FILTER_BY_USER_ID [label="present"]
+    CHECK_USER_ID_FILTER -> CHECK_OBJECTIVE_ID_FILTER [label="absent"]
+
+    FILTER_BY_USER_ID -> CHECK_OBJECTIVE_ID_FILTER
+
+    CHECK_OBJECTIVE_ID_FILTER -> FILTER_BY_OBJECTIVE_ID [label="present"]
+    CHECK_OBJECTIVE_ID_FILTER -> PRELOAD_TASKS [label="absent"]
+
+    FILTER_BY_OBJECTIVE_ID -> PRELOAD_TASKS
+
+    PRELOAD_TASKS -> PRELOAD_ASSIGNMENTS
+    PRELOAD_ASSIGNMENTS -> CHECK_SHOW_PROFILE
+    CHECK_SHOW_PROFILE -> PRELOAD_PROFILES [label="true"]
+    CHECK_SHOW_PROFILE -> BUILD_RESPONSE [label="false"]
+    PRELOAD_PROFILES -> BUILD_PROFILE_MAPPING
+    BUILD_PROFILE_MAPPING -> BUILD_RESPONSE
+
+    BUILD_RESPONSE -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_SUCCESS
+
+    BUILD_RESPONSE -> CATCH_EXCEPTION [label="error"]
+    CATCH_EXCEPTION -> LOG_ERROR
+    LOG_ERROR -> RETURN_400
+
+    AUTH_FAILED -> RETURN_400
 }
