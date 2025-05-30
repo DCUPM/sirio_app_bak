@@ -1,0 +1,1974 @@
+{
+	"info": {
+		"_postman_id": "6b05a61d-c491-45c4-a189-8185f3353d48",
+		"name": "ApiTestingABvX",
+		"description": "Collection for testing the TFG",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "30541175",
+		"_collection_link": "https://grey-spaceship-639767.postman.co/workspace/Team-Workspace~20ad0e73-9012-41dd-87b9-468e4e0fc6b2/collection/30541175-6b05a61d-c491-45c4-a189-8185f3353d48?action=share&source=collection_link&creator=30541175"
+	},
+	"item": [
+		{
+			"name": "users/",
+			"item": [
+				{
+					"name": "auth/",
+					"item": [
+						{
+							"name": "auth/register/",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Saving tokens\", async () => {",
+											"  // Obtener la respuesta de la solicitud",
+											"  const response = await pm.response.json();",
+											"",
+											"  // Obtener los tokens de acceso y actualización de la respuesta",
+											"  const accessToken = response.access;",
+											"  const refreshToken = response.refresh;",
+											"",
+											"  // Establecer las variables de entorno",
+											"  pm.environment.set(\"ACCESS_TOKEN\", accessToken);",
+											"  pm.environment.set(\"REFRESH_TOKEN\", refreshToken);",
+											"",
+											"  // Verificar que el código de respuesta de la API sea 200",
+											"  pm.expect(response.status).toBe(200);",
+											"",
+											"  // Verificar que los tokens de acceso y actualización no estén vacíos",
+											"  pm.expect(accessToken).not.toBeEmpty();",
+											"  pm.expect(refreshToken).not.toBeEmpty();",
+											"});"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\":\"usuario6\",\n    \"email\":\"usuario6@localhost\",\n    \"password1\":\"usuario6usuario6\",\n    \"password2\":\"usuario6usuario6\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/auth/registration/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"auth",
+										"registration",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "auth/wrap-register/",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"WrapUserTest1\",\n    \"email\": \"wrap.user.test1@localhost\",\n    \"password1\": \"WrapUserTest1WrapUserTest1\",\n    \"password2\": \"WrapUserTest1WrapUserTest1\",\n    \"first_name\": \"WrapTest\",\n    \"last_name\": \"WUser1\",\n    \"profile\": {\n        \"nombre\": \"Vasile\",\n        \"apellidos\": \"Gallego Carrion\",\n        \"dni_nie_pasaporte\": \"75182760S\",\n        \"fecha_nacimiento\": \"1988-10-11\",\n        \"hogar\": 0,\n        \"tipo\": 0\n    }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/auth/wrap-register/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"auth",
+										"wrap-register",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "auth/wrap-update/",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"WrapUserTest1\",\n    \"email\": \"wrap.user.test1@localhost\",\n    \"password1\": \"WrapUserTest1WrapUserTest1\",\n    \"password2\": \"WrapUserTest1WrapUserTest1\",\n    \"first_name\": \"WrapTest\",\n    \"last_name\": \"WUser1\",\n    \"profile\": {\n        \"nombre\": \"WrapboyV2\",\n        \"apellidos\": \"Candy\",\n        \"dni_nie_pasaporte\": \"77217622K\",\n        \"fecha_nacimiento\": \"2010-12-31\",\n        \"hogar\": 1,\n        \"tipo\": 0\n    }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/auth/wrap-update/:user_id/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"auth",
+										"wrap-update",
+										":user_id",
+										""
+									],
+									"variable": [
+										{
+											"key": "user_id",
+											"value": "10"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "auth/user/",
+							"protocolProfileBehavior": {
+								"disabledSystemHeaders": {}
+							},
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{ACCESS_TOKEN}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://{{ipPort}}/users/auth/user/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"auth",
+										"user",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "auth/user/",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"user_id\": \"1\",\n    \"email\": \"usuario1@localhost\",\n    \"first_name\": \"\",\n    \"last_name\": \"\",\n    \"profile\": {\n        \"nombre\": \"Jhon\",\n        \"apellidos\": \"Doe\",\n        \"dni_nie_pasaporte\": \"12345678Z\",\n        \"fecha_nacimiento\": \"2023-12-27\",\n        //\"profile_picture\": null,\n        \"hogar\": 0,\n        \"tipo\": 0\n    }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/auth/user/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"auth",
+										"user",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "auth/user/ (Change username)",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\":\"usuario1\",\n    \"profile\": {}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/auth/user/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"auth",
+										"user",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "delete-user/",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://{{ipPort}}/users/delete-user/:USER_ID/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"delete-user",
+										":USER_ID",
+										""
+									],
+									"query": [
+										{
+											"key": "",
+											"value": null,
+											"disabled": true
+										}
+									],
+									"variable": [
+										{
+											"key": "USER_ID",
+											"value": "16",
+											"description": "ID or the user to be deleted."
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "verify-admin/",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://{{ipPort}}/users/verify_admin/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"verify_admin",
+										""
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "images/",
+					"item": [
+						{
+							"name": "default-profile-images/",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://{{ipPort}}/users/default-profile-images/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"default-profile-images",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "update-profile-picture/",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "profile_picture",
+											"type": "file",
+											"src": "postman-cloud:///1eece6c1-1173-4ef0-9d2f-0b91ba4cba28"
+										}
+									]
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/update-profile-picture/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"update-profile-picture",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "profile-picture",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{PPUrl}}",
+									"host": [
+										"{{PPUrl}}"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Overseers/",
+					"item": [
+						{
+							"name": "assign-overseer/",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "staff_user_id",
+											"value": "2",
+											"description": "Staff user Id",
+											"type": "text"
+										},
+										{
+											"key": "normal_user_id",
+											"value": "3",
+											"description": "Normal user Id\n",
+											"type": "text"
+										}
+									]
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/assign-overseer/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"assign-overseer",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "unassign-overseer/",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "staff_user_id",
+											"value": "2",
+											"description": "Staff user Id",
+											"type": "text"
+										},
+										{
+											"key": "normal_user_id",
+											"value": "3",
+											"description": "Normal user Id\n",
+											"type": "text"
+										}
+									]
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/unassign-overseer/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"unassign-overseer",
+										""
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "list-profiles/",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://{{ipPort}}/users/list-profiles/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"list-profiles",
+								""
+							],
+							"query": [
+								{
+									"key": "user_id",
+									"value": "2",
+									"disabled": true
+								},
+								{
+									"key": "tipo",
+									"value": "0",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "list-user-profile/",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": []
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/list-all/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"list-all",
+								""
+							],
+							"query": [
+								{
+									"key": "user_id",
+									"value": "2",
+									"disabled": true
+								},
+								{
+									"key": "tipo",
+									"value": "0",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "full-user/",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "[\n    {\n        \"username\": \"FullUserTest1\",\n        \"email\": \"full.user.test1@localhost\",\n        \"password1\": \"FullUserTest1FullUserTest1\",\n        \"password2\": \"FullUserTest1FullUserTest1\",\n        \"first_name\": \"Test\",\n        \"last_name\": \"User1\",\n        \"profile\": {\n            \"nombre\": \"Maria Isabel\",\n            \"apellidos\": \"Cuadrado Heras\",\n            \"dni_nie_pasaporte\": \"69358046M\",\n            \"fecha_nacimiento\": \"2001-02-02\",\n            \"hogar\": 0,\n            \"tipo\": 0\n        },\n        \"objectives\": [1],\n        \"tasks\": [4, 5],\n        \"overseers\": [2]\n    },\n    {\n        \"username\": \"FullUserTest2\",\n        \"email\": \"full.user.test2@localhost\",\n        \"password1\": \"FullUserTest2FullUserTest2\",\n        \"password2\": \"FullUserTest2FullUserTest2\",\n        \"first_name\": \"Test\",\n        \"last_name\": \"User2\",\n        \"profile\": {\n            \"nombre\": \"Eugenia\",\n            \"apellidos\": \"Cuenca Sainz\",\n            \"dni_nie_pasaporte\": \"11694916Z\",\n            \"fecha_nacimiento\": \"1996-04-16\",\n            \"hogar\": 0,\n            \"tipo\": 0\n        },\n        \"objectives\": [2],\n        \"tasks\": [6],\n        \"overseers\": [2]\n    },\n    {\n        \"username\": \"FullUserTest3\",\n        \"email\": \"full.user.test3@localhost\",\n        \"password1\": \"FullUserTest3FullUserTest3\",\n        \"password2\": \"FullUserTest3FullUserTest3\",\n        \"first_name\": \"Test\",\n        \"last_name\": \"User3\",\n        \"profile\": {\n            \"nombre\": \"Ferran\",\n            \"apellidos\": \"Pena Serrano\",\n            \"dni_nie_pasaporte\": \"23006457V\",\n            \"fecha_nacimiento\": \"1982-10-20\",\n            \"hogar\": 0,\n            \"tipo\": 0\n        },\n        \"objectives\": [1, 2],\n        \"tasks\": [4, 5, 6],\n        \"overseers\": [2]\n    }\n]",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/full/full-user/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"full",
+								"full-user",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "update-profile/",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nombre\": \"Jhon\",\n    \"apellidos\": \"Doe Jr\",\n    \"dni_nie_pasaporte\": \"12345678Z\",\n    \"fecha_nacimiento\": \"2025-03-10\",\n    //\"profile_picture\": null,\n    \"hogar\": 0,\n    \"tipo\": 0\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/update-profile/3/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"update-profile",
+								"3",
+								""
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							""
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							""
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "tasks&events/",
+			"item": [
+				{
+					"name": "NormalTask",
+					"item": [
+						{
+							"name": "post-normal-task/",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"cabecera\": \"NT_1\", // Required, title of the task\n    \"cuerpo\": \"Optional description for the task\", // Optional, description of the task\n    \"periodicidad\": 1, // Optional, type of the task: 0 (Diaria), 1 (Semanal), 2 (Mensual), 3 (Anual)\n    \"puntos\": \"100\", // Optional, 0 by default\n    \"estado\": 1 // Optional, state of the task: 0 (Inactivo), 1 (Activo)\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/tasks/normal/create/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"tasks",
+										"normal",
+										"create",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "update-normal-task/",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"cabecera\": \"NT_1\", // Required, title of the task\n    \"cuerpo\": \"Optional description for the task 14\", // Optional, description of the task\n    \"periodicidad\": 1, // Optional, type of the task: 0 (Diaria), 1 (Semanal), 2 (Mensual), 3 (Anual)\n    \"puntos\": \"1000\", // Optional, 0 by default\n    \"estado\": 1 // Optional, state of the task: 0 (Inactivo), 1 (Activo)\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/tasks/normal/update/:TASK_ID/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"tasks",
+										"normal",
+										"update",
+										":TASK_ID",
+										""
+									],
+									"variable": [
+										{
+											"key": "TASK_ID",
+											"value": "14"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "delete-normal-task/",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://{{ipPort}}/users/tasks/normal/delete/:TASK_ID/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"tasks",
+										"normal",
+										"delete",
+										":TASK_ID",
+										""
+									],
+									"variable": [
+										{
+											"key": "TASK_ID",
+											"value": "8"
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "PunctualTask",
+					"item": [
+						{
+							"name": "post-punctual-task/",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"cabecera\": \"PT_1\", // Required, title of the task\n    \"cuerpo\": \"Optional description for the task\", // Optional, description of the task\n    \"ubicacion\": \"Saturno\",\n    \"fecha_inicio\": \"2024-11-04\", // Required, start date of the task in YYYY-MM-DD format\n    \"fecha_fin\": \"2024-12-31\", // Optional, end date of the task in YYYY-MM-DD format\n    \"puntos\": \"10\", // Opcional, 0 by default\n    \"estado\": 1 // Optional, state of the task: 0 (Inactivo), 1 (Activo)\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/tasks/punctual/create/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"tasks",
+										"punctual",
+										"create",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "update-punctual-task/",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"cabecera\": \"PT_1\", // Required, title of the task\n    \"cuerpo\": \"Optional description for the task 15\", // Optional, description of the task\n    \"ubicacion\": \"Placeta Federico García Lorca, 26, 37228, Villavieja De Yeltes(salamanca)\",\n    \"fecha_inicio\": \"2025-05-30\", // Required, start date of the task in YYYY-MM-DD format\n    \"fecha_fin\": \"2025-06-10\", // Optional, end date of the task in YYYY-MM-DD format\n    \"puntos\": \"200\", // Opcional, 0 by default\n    \"estado\": 1 // Optional, state of the task: 0 (Inactivo), 1 (Activo)\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/tasks/punctual/update/:TASK_ID/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"tasks",
+										"punctual",
+										"update",
+										":TASK_ID",
+										""
+									],
+									"variable": [
+										{
+											"key": "TASK_ID",
+											"value": "15"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "delete-punctual-task/",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://{{ipPort}}/users/tasks/punctual/delete/:TASK_ID/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"tasks",
+										"punctual",
+										"delete",
+										":TASK_ID",
+										""
+									],
+									"variable": [
+										{
+											"key": "TASK_ID",
+											"value": "15"
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Event",
+					"item": [
+						{
+							"name": "post-event/",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"cabecera\": \"ET_1\", // Required, title of the task\n    \"cuerpo\": \"Optional description for the task\", // Optional, description of the task\n    \"ubicacion\": \"Andromeda\",\n    \"fecha_inicio\": \"2024-11-04\", // Required, start date of the task in YYYY-MM-DD format\n    \"fecha_fin\": \"2024-12-31\", // Optional, end date of the task in YYYY-MM-DD format\n    \"puntos\": \"0\", // Opcional, 0 by default\n    \"estado\": 1 // Optional, state of the task: 0 (Inactivo), 1 (Activo)\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/tasks/event/create/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"tasks",
+										"event",
+										"create",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "update-event/",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"cabecera\": \"ET_1\", // Required, title of the task\n    \"cuerpo\": \"Optional description for the task 17\", // Optional, description of the task\n    \"ubicacion\": \"Passeig Mayor, 0, 08540, Calonge De Segarra(barcelona)\",\n    \"fecha_inicio\": \"2025-05-20\", // Required, start date of the task in YYYY-MM-DD format\n    \"fecha_fin\": \"2025-05-24\", // Optional, end date of the task in YYYY-MM-DD format\n    \"puntos\": \"0\", // Opcional, 0 by default\n    \"estado\": 1 // Optional, state of the task: 0 (Inactivo), 1 (Activo)\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/tasks/event/update/:TASK_ID/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"tasks",
+										"event",
+										"update",
+										":TASK_ID",
+										""
+									],
+									"variable": [
+										{
+											"key": "TASK_ID",
+											"value": "17"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "delete-event/",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://{{ipPort}}/users/tasks/event/delete/:TASK_ID/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"tasks",
+										"event",
+										"delete",
+										":TASK_ID",
+										""
+									],
+									"variable": [
+										{
+											"key": "TASK_ID",
+											"value": "17"
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "list-tasks-events/",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": []
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/tasks/list-tasks-events/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"tasks",
+								"list-tasks-events",
+								""
+							],
+							"query": [
+								{
+									"key": "user_id",
+									"value": "2",
+									"description": "Interger value filter by user ID",
+									"disabled": true
+								},
+								{
+									"key": "objective_id",
+									"value": "5",
+									"description": "Interger value filter by objective ID",
+									"disabled": true
+								},
+								{
+									"key": "show_profile",
+									"value": "true",
+									"description": "Boolean value show profile of assigned user",
+									"disabled": true
+								},
+								{
+									"key": "include_standalone",
+									"value": "true",
+									"description": "Boolean value include tasks without objective",
+									"disabled": true
+								},
+								{
+									"key": "expand_objective",
+									"value": "true",
+									"description": "Boolean value expand objective",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "assign_task_to_user/",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"user_id\": 10,\n    \"task_id\": 18,\n    \"assignment_date\": \"\" //Optional. If not set, uses current time.\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/tasks/assign-user/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"tasks",
+								"assign-user",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "unassign_task_from_user/",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"user_id\": 10,\n    \"task_id\": 18\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/tasks/unassign-user/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"tasks",
+								"unassign-user",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "complete-user-task",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"task_id\": 1,//Obligatory.\n    \"user_id\": 2,//If request user is staff user_id is required.\n    \"completion_date\": \"\", //Optional. If not placed, today's date is used.\n    \"rejection_reason\": \"\" //Optional. Reason why its rejected. If filled implies rejection of the task by the staff.\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/tasks/complete-user-task/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"tasks",
+								"complete-user-task",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "deliver-task/",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "task_id",
+									"value": "1",
+									"description": "TaskId",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/tasks/deliver-task/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"tasks",
+								"deliver-task",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "full-obj-tsk",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"objectives\": [\n        {\n            \"objective_id\": 1, // Optional to update\n            \"nombre\": \"OBJ_FULL_1\",\n            \"descripcion\": \"Improve user interaction with the platform\",\n            \"fecha_inicio\": \"2024-08-20\",\n            \"fecha_fin\": \"2024-12-31\",\n            \"estado\": 1,\n            \"tasks\": [\n                {\n                    \"task_id\": 1, // Optional to update\n                    \"cabecera\": \"NT_FULL_1\",\n                    \"cuerpo\": \"Collect and analyze daily user feedback\",\n                    \"tipo\": 2,\n                    \"estado\": 1,\n                    \"task_type\": \"normal\"\n                },\n                {\n                    \"task_id\": 2, // Optional to update\n                    \"cabecera\": \"PT_FULL_1\",\n                    \"cuerpo\": \"Fix reported bugs\",\n                    \"ubicacion\": \"HQ Office\",\n                    \"fecha_inicio\": \"2024-11-04\",\n                    \"fecha_fin\": \"2024-12-31\",\n                    \"tipo\": 2,\n                    \"estado\": 1,\n                    \"task_type\": \"punctual\"\n                }\n            ]\n        },\n        {\n            \"objective_id\": 2, // Optional to update\n            \"nombre\": \"OBJ_FULL_2\",\n            \"descripcion\": \"Enhance system response time\",\n            \"fecha_inicio\": \"2024-09-01\",\n            \"fecha_fin\": \"2025-01-15\",\n            \"tasks\": [\n                {\n                    \"task_id\": 3, // Optional to update\n                    \"cabecera\": \"ET_FULL_1\",\n                    \"cuerpo\": \"Improve database response time\",\n                    \"ubicacion\": \"Pluton\",\n                    \"fecha_inicio\": \"2024-11-04\",\n                    \"fecha_fin\": \"2024-12-31\",\n                    \"tipo\": 3,\n                    \"estado\": 1,\n                    \"task_type\": \"event\"\n                }\n            ]\n        }\n    ],\n    \"tasks\": [\n        {\n            \"task_id\": 4, // Optional to update\n            \"cabecera\": \"NT_FULL_2\",\n            \"cuerpo\": \"Move servers to a new data center\",\n            \"tipo\": 0,\n            \"estado\": 1,\n            \"task_type\": \"normal\"\n        },\n        {\n            \"task_id\": 5, // Optional to update\n            \"cabecera\": \"PT_FULL_2\",\n            \"cuerpo\": \"Perform security review\",\n            \"ubicacion\": \"Main Office\",\n            \"fecha_inicio\": \"2024-11-06\",\n            \"fecha_fin\": \"2025-01-01\",\n            \"tipo\": 1,\n            \"estado\": 1,\n            \"task_type\": \"punctual\"\n        },\n        {\n            \"task_id\": 6, // Optional to update\n            \"cabecera\": \"ET_FULL_2\",\n            \"cuerpo\": \"Host security training\",\n            \"ubicacion\": \"Andromeda\",\n            \"fecha_inicio\": \"2024-11-07\",\n            \"fecha_fin\": \"2025-01-15\",\n            \"tipo\": 3,\n            \"estado\": 1,\n            \"task_type\": \"event\"\n        }\n    ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/full/full-obj-tsk/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"full",
+								"full-obj-tsk",
+								""
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							""
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							""
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Objectives",
+			"item": [
+				{
+					"name": "post-objective",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nombre\": \"Obj 1\", //Obligatorio\n    \"descripcion\": \"Texto describiendo el objetivo\", //Opcional\n    \"fecha_inicio\": \"2025-05-01\", //Obligatorio\n    \"fecha_fin\": \"2025-06-01\", //Obligatorio\n    \"estado\": 0 //Opcional, por defecto 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/objectives/create/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"objectives",
+								"create",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "put-objective",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nombre\": \"Obj 1\", //Obligatorio\n    \"descripcion\": \"Texto describiendo el objetivo 3\", //Opcional\n    \"fecha_inicio\": \"2025-05-01\", //Obligatorio\n    \"fecha_fin\": \"2025-07-01\", //Obligatorio\n    \"estado\": 1 //Opcional, por defecto 0\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/objectives/update/:objective_id/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"objectives",
+								"update",
+								":objective_id",
+								""
+							],
+							"variable": [
+								{
+									"key": "objective_id",
+									"value": "3",
+									"description": "The ID of the objective"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "delete-objective",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "http://{{ipPort}}/users/objectives/delete/:objective_id/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"objectives",
+								"delete",
+								":objective_id",
+								""
+							],
+							"variable": [
+								{
+									"key": "objective_id",
+									"value": "3",
+									"description": "The ID of the Objective"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "list-objectives",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://{{ipPort}}/users/objectives/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"objectives",
+								""
+							],
+							"query": [
+								{
+									"key": "user_id",
+									"value": "2",
+									"disabled": true
+								},
+								{
+									"key": "objective_id",
+									"value": "20",
+									"disabled": true
+								},
+								{
+									"key": "show_profile",
+									"value": "true",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "list-objectives-with-tasks",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://{{ipPort}}/users/objectives-tasks/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"objectives-tasks",
+								""
+							],
+							"query": [
+								{
+									"key": "user_id",
+									"value": "2",
+									"disabled": true
+								},
+								{
+									"key": "objective_id",
+									"value": "20",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "add-task-to-objective",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "objective_id",
+									"value": "4",
+									"description": "Id of the objective",
+									"type": "text"
+								},
+								{
+									"key": "task_id",
+									"value": "18",
+									"description": "Id of the task",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/objectives/add-task-to-objective/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"objectives",
+								"add-task-to-objective",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "remove-task-from-objective",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "task_id",
+									"value": "18",
+									"description": "Id of the task",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/objectives/remove-task-from-objective/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"objectives",
+								"remove-task-from-objective",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "assign-objective-to-user/",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "objective_id",
+									"value": "18",
+									"description": "Objective Id",
+									"type": "text"
+								},
+								{
+									"key": "user_id",
+									"value": "2",
+									"description": "User Id",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/objectives/assign-objective-to-user/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"objectives",
+								"assign-objective-to-user",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "unassign-objective-to-user/",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "objective_id",
+									"value": "1",
+									"description": "Objective Id",
+									"type": "text"
+								},
+								{
+									"key": "user_id",
+									"value": "3",
+									"description": "User Id",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/objectives/unassign-objective-to-user/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"objectives",
+								"unassign-objective-to-user",
+								""
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Proposals",
+			"item": [
+				{
+					"name": "UserProfileProposals",
+					"item": [
+						{
+							"name": "list-user-profile-proposals/",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://{{ipPort}}/users/proposals/UserProfile/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"proposals",
+										"UserProfile",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "post-user-profile-proposal/",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"user_profile\": 1,\n    \"nombre\": \"John\",\n    \"apellidos\": \"Doe\",\n    \"dni_nie_pasaporte\": \"12345678A\",\n    \"fecha_nacimiento\": \"1990-01-01\",\n    \"hogar\": 1,\n    \"tipo\": 0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/proposals/:ProposalId/UserProfile/create/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"proposals",
+										":ProposalId",
+										"UserProfile",
+										"create",
+										""
+									],
+									"query": [
+										{
+											"key": "",
+											"value": null,
+											"disabled": true
+										}
+									],
+									"variable": [
+										{
+											"key": "ProposalId",
+											"value": "1",
+											"description": "Id de la propuesta"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "put-user-profile-proposal/",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"nombre\": \"John\",\n    \"apellidos\": \"Doe\",\n    \"dni_nie_pasaporte\": \"12345678X\",\n    \"fecha_nacimiento\": \"1990-05-15\",\n    \"profile_picture\": null,\n    \"hogar\": 1,\n    \"tipo\": 1\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://{{ipPort}}/users/proposals/:ProposalId/UserProfile/:UserProfileProposalId/update/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"proposals",
+										":ProposalId",
+										"UserProfile",
+										":UserProfileProposalId",
+										"update",
+										""
+									],
+									"variable": [
+										{
+											"key": "ProposalId",
+											"value": "1",
+											"description": "Id de la propuesta"
+										},
+										{
+											"key": "UserProfileProposalId",
+											"value": "1",
+											"description": "Id del perfil de usuario de la propuesta"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "delete-user-profile-proposal/",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://{{ipPort}}/users/proposals/:ProposalId/UserProfile/:UserProfileProposalId/delete/",
+									"protocol": "http",
+									"host": [
+										"{{ipPort}}"
+									],
+									"path": [
+										"users",
+										"proposals",
+										":ProposalId",
+										"UserProfile",
+										":UserProfileProposalId",
+										"delete",
+										""
+									],
+									"variable": [
+										{
+											"key": "ProposalId",
+											"value": "1",
+											"description": "Id de la propuesta"
+										},
+										{
+											"key": "UserProfileProposalId",
+											"value": "1",
+											"description": "Id del perfil de usuario de la propuesta"
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "list-proposals/",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://{{ipPort}}/users/proposals/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"proposals",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "post-proposal/",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"Proposal to add a new feature\",\n    \"description\": \"This proposal suggests adding a new feature to enhance user experience.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/proposals/create/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"proposals",
+								"create",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "put-proposal/",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": 1,\n    \"reason\": \"Proposal to add a new feature\",\n    \"description\": \"This proposal suggests adding a new feature to enhance user experience.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://{{ipPort}}/users/proposals/:ProposalId/update/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"proposals",
+								":ProposalId",
+								"update",
+								""
+							],
+							"variable": [
+								{
+									"key": "ProposalId",
+									"value": "",
+									"description": "Id de la propuesta"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "delete-proposal/",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "http://{{ipPort}}/users/proposals/:ProposalId/delete/",
+							"protocol": "http",
+							"host": [
+								"{{ipPort}}"
+							],
+							"path": [
+								"users",
+								"proposals",
+								":ProposalId",
+								"delete",
+								""
+							],
+							"variable": [
+								{
+									"key": "ProposalId",
+									"value": ""
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "LoginToken",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Saving tokens\", async () => {",
+							"  // Obtener la respuesta de la solicitud",
+							"  const response = await pm.response.json();",
+							"",
+							"  // Obtener los tokens de acceso y actualización de la respuesta",
+							"  const accessToken = response.access;",
+							"  const refreshToken = response.refresh;",
+							"  const profilePUrl = response.user.profile.profile_picture;",
+							"",
+							"  // Establecer las variables de entorno",
+							"  pm.environment.set(\"ACCESS_TOKEN\", accessToken);",
+							"  pm.environment.set(\"REFRESH_TOKEN\", refreshToken);",
+							"  pm.environment.set(\"PPUrl\", profilePUrl);",
+							"",
+							"  // Verificar que el código de respuesta de la API sea 200",
+							"  pm.expect(response.status).toBe(200);",
+							"",
+							"  // Verificar que los tokens de acceso y actualización no estén vacíos",
+							"  pm.expect(accessToken).not.toBeEmpty();",
+							"  pm.expect(refreshToken).not.toBeEmpty();",
+							"",
+							"  // Verificar que exista foto de perfil",
+							"  pm.expect(profilePUrl).not.toBeEmpty();",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				},
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"username\":\"\",\n    \"email\":\"{{UserEmail}}\",//\"usuario1@localhost\",\n    \"password\":\"{{UserSecret}}\"//\"usuario1usuario1\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://{{ipPort}}/users/auth/login/",
+					"protocol": "http",
+					"host": [
+						"{{ipPort}}"
+					],
+					"path": [
+						"users",
+						"auth",
+						"login",
+						""
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "RefreshToken",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Saving tokens\", async () => {",
+							"  // Obtener la respuesta de la solicitud",
+							"  const response = await pm.response.json();",
+							"",
+							"  // Obtener los tokens de acceso y actualización de la respuesta",
+							"  const accessToken = response.access;",
+							"",
+							"  // Establecer las variables de entorno",
+							"  pm.environment.set(\"ACCESS_TOKEN\", accessToken);",
+							"",
+							"  // Verificar que el código de respuesta de la API sea 200",
+							"  pm.expect(response.status).toBe(200);",
+							"",
+							"  // Verificar que los tokens de acceso y actualización no estén vacíos",
+							"  pm.expect(accessToken).not.toBeEmpty();",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{
+							"key": "refresh",
+							"value": "{{REFRESH_TOKEN}}",
+							"type": "text"
+						}
+					]
+				},
+				"url": {
+					"raw": "http://{{ipPort}}/users/auth/token/refresh/",
+					"protocol": "http",
+					"host": [
+						"{{ipPort}}"
+					],
+					"path": [
+						"users",
+						"auth",
+						"token",
+						"refresh",
+						""
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VerifyAccessToken",
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{
+							"key": "token",
+							"value": "{{ACCESS_TOKEN}}",
+							"type": "text"
+						}
+					]
+				},
+				"url": {
+					"raw": "http://{{ipPort}}/users/auth/token/verify/",
+					"protocol": "http",
+					"host": [
+						"{{ipPort}}"
+					],
+					"path": [
+						"users",
+						"auth",
+						"token",
+						"verify",
+						""
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "LogoutToken",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.environment.unset(\"ACCESS_TOKEN\");",
+							"pm.environment.unset(\"REFRESH_TOKEN\");"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "http://{{ipPort}}/users/auth/logout/",
+					"protocol": "http",
+					"host": [
+						"{{ipPort}}"
+					],
+					"path": [
+						"users",
+						"auth",
+						"logout",
+						""
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{ACCESS_TOKEN}}",
+				"type": "string"
+			}
+		]
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	]
+}
