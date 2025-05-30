@@ -1,20 +1,27 @@
-digraph CreatePunctualTaskViewHLFlow {
+digraph CreatePunctualTaskViewHighLevel {
     rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
-    START [label="Start (API Request)"]
-    AUTH [label="JWT Auth + IsAuthenticated"]
-    CHECK_STAFF [label="Check if user is staff"]
-    DENY_IF_NOT_STAFF [label="Return 403 if not staff"]
-    PERFORM_CREATE [label="Create PunctualTask via serializer"]
-    LOG_SUCCESS [label="Log success (task created)"]
-    RETURN_RESPONSE [label="Return Response (201 or error)"]
+    START [label="Start (POST Request)"]
+    AUTH [label="Authenticate with JWT\nand IsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
+
+    CHECK_PERMISSION [label="Check if user is staff"]
+    RETURN_403 [label="Return 403\nNot allowed"]
+
+    CREATE_TASK [label="Create Punctual Task"]
+
+    RETURN_RESPONSE [label="Return 201\nTask created"]
+
+    HANDLE_EXCEPTION [label="Catch-all Exception Handler\nReturn 400"]
 
     START -> AUTH
-    AUTH -> CHECK_STAFF
-    CHECK_STAFF -> DENY_IF_NOT_STAFF [label="No"]
-    CHECK_STAFF -> PERFORM_CREATE [label="Yes"]
-    PERFORM_CREATE -> LOG_SUCCESS
-    LOG_SUCCESS -> RETURN_RESPONSE
-    DENY_IF_NOT_STAFF -> RETURN_RESPONSE
+    AUTH -> AUTH_FAILED [label="failure"]
+    AUTH -> CHECK_PERMISSION [label="success"]
+    CHECK_PERMISSION -> RETURN_403 [label="not staff"]
+    CHECK_PERMISSION -> CREATE_TASK [label="is staff"]
+    CREATE_TASK -> RETURN_RESPONSE
+    AUTH_FAILED -> HANDLE_EXCEPTION
+    RETURN_403 -> HANDLE_EXCEPTION
+    CREATE_TASK -> HANDLE_EXCEPTION [label="error"]
 }

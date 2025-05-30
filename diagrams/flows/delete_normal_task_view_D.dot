@@ -1,29 +1,26 @@
-digraph DeleteNormalTaskViewDetailedFlow {
+digraph DeleteNormalTaskViewDetailed {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="Start: DestroyAPIView"]
-    AUTH [label="JWTAuthentication + IsAuthenticated"]
-    CHECK_STAFF [label="Check: request.user.is_staff"]
-    LOG_UNAUTHORIZED [label="Log unauthorized deletion attempt"]
-    RETURN_FORBIDDEN [label="Return 403 Forbidden"]
-    SUPER_DESTROY [label="super().destroy() (deletes NormalTask)"]
-    LOG_SUCCESS [label="Log successful deletion"]
-    RETURN_SUCCESS [label="Return 204 No Content"]
-    HANDLE_EXCEPTION [label="Catch Exception"]
-    LOG_ERROR [label="Log deletion error"]
-    RETURN_ERROR [label="Return 400 Bad Request"]
+    START [label="Start (DELETE Request)"]
+    AUTH [label="JWT Token Auth\nCheck IsAuthenticated"]
+    AUTH_FAILED [label="401 Unauthorized\nor invalid token"]
+
+    IS_STAFF_CHECK [label="Check if user.is_staff"]
+    RETURN_403 [label="403 Forbidden:\nUser not staff"]
+
+    DELETE_OBJECT [label="Attempt to delete NormalTask object"]
+    DELETE_SUCCESS [label="204 No Content\nSuccessful deletion"]
+
+    HANDLE_EXCEPTION [label="Log error\nReturn 400 Bad Request"]
 
     START -> AUTH
-    AUTH -> CHECK_STAFF
-    CHECK_STAFF -> LOG_UNAUTHORIZED [label="if False"]
-    LOG_UNAUTHORIZED -> RETURN_FORBIDDEN
-
-    CHECK_STAFF -> SUPER_DESTROY [label="if True"]
-    SUPER_DESTROY -> LOG_SUCCESS
-    LOG_SUCCESS -> RETURN_SUCCESS
-
-    SUPER_DESTROY -> HANDLE_EXCEPTION [style=dotted, label="Exception?"]
-    HANDLE_EXCEPTION -> LOG_ERROR
-    LOG_ERROR -> RETURN_ERROR
+    AUTH -> AUTH_FAILED [label="fail"]
+    AUTH -> IS_STAFF_CHECK [label="success"]
+    IS_STAFF_CHECK -> RETURN_403 [label="not staff"]
+    IS_STAFF_CHECK -> DELETE_OBJECT [label="is staff"]
+    DELETE_OBJECT -> DELETE_SUCCESS [label="success"]
+    DELETE_OBJECT -> HANDLE_EXCEPTION [label="error during deletion"]
+    AUTH_FAILED -> HANDLE_EXCEPTION
+    RETURN_403 -> HANDLE_EXCEPTION
 }

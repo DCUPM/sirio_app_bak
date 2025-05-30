@@ -1,19 +1,27 @@
-digraph UpdatePunctualTaskViewHLFlow {
+digraph UpdatePunctualTaskViewHighLevel {
     rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
-    START [label="Start (API Request)"]
-    AUTH [label="JWT Auth + IsAuthenticated"]
-    CHECK_STAFF [label="Check if user is staff"]
-    HANDLE_PERMISSION [label="Reject if not staff"]
-    UPDATE_TASK [label="Update PunctualTask"]
-    LOG_SUCCESS [label="Log Success"]
-    RETURN_RESPONSE [label="Return Response"]
+    START [label="Start (PATCH Request)"]
+    AUTH [label="Authenticate with JWT\nand IsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
+
+    CHECK_PERMISSION [label="Check if user is staff"]
+    RETURN_403 [label="Return 403\nNot allowed"]
+
+    UPDATE_TASK [label="Update Punctual Task"]
+
+    RETURN_RESPONSE [label="Return 200\nTask updated"]
+
+    HANDLE_EXCEPTION [label="Catch-all Exception Handler\nReturn 400"]
 
     START -> AUTH
-    AUTH -> CHECK_STAFF
-    CHECK_STAFF -> HANDLE_PERMISSION
-    HANDLE_PERMISSION -> UPDATE_TASK [label="If staff"]
-    UPDATE_TASK -> LOG_SUCCESS
-    LOG_SUCCESS -> RETURN_RESPONSE
+    AUTH -> AUTH_FAILED [label="failure"]
+    AUTH -> CHECK_PERMISSION [label="success"]
+    CHECK_PERMISSION -> RETURN_403 [label="not staff"]
+    CHECK_PERMISSION -> UPDATE_TASK [label="is staff"]
+    UPDATE_TASK -> RETURN_RESPONSE
+    AUTH_FAILED -> HANDLE_EXCEPTION
+    RETURN_403 -> HANDLE_EXCEPTION
+    UPDATE_TASK -> HANDLE_EXCEPTION [label="error"]
 }

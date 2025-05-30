@@ -1,32 +1,26 @@
-digraph CreatePunctualTaskViewDetailedFlow {
+digraph CreatePunctualTaskViewDetailed {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="Start (POST /punctual-task/)"]
-    AUTH [label="JWT Auth + IsAuthenticated"]
-    CHECK_STAFF [label="Check: request.user.is_staff"]
-    LOG_UNAUTHORIZED [label="Log unauthorized attempt"]
-    RETURN_FORBIDDEN [label="Return 403: Only staff can create tasks"]
+    START [label="Start (POST Request)"]
+    AUTH [label="JWT Token Auth\nCheck IsAuthenticated"]
+    AUTH_FAILED [label="401 Unauthorized\nor invalid token"]
 
-    CALL_SUPER_CREATE [label="Call super().create()"]
-    EXTRACT_ID [label="Extract 'id' from response.data"]
-    LOG_SUCCESS [label="Log success: task created with ID"]
-    RETURN_CREATED [label="Return 201 Created with task data"]
+    IS_STAFF_CHECK [label="Check if user.is_staff"]
+    RETURN_403 [label="403 Forbidden:\nUser not staff"]
 
-    HANDLE_EXCEPTION [label="Exception occurred"]
-    LOG_ERROR [label="Log error with traceback"]
-    RETURN_BAD_REQUEST [label="Return 400 with error message"]
+    CREATE_TASK [label="Attempt to create PunctualTask"]
+    RETURN_201 [label="201 Created:\nReturn task data"]
+
+    HANDLE_EXCEPTION [label="Log error\nReturn 400 Bad Request"]
 
     START -> AUTH
-    AUTH -> CHECK_STAFF
-    CHECK_STAFF -> LOG_UNAUTHORIZED [label="False"]
-    LOG_UNAUTHORIZED -> RETURN_FORBIDDEN
-    CHECK_STAFF -> CALL_SUPER_CREATE [label="True"]
-    CALL_SUPER_CREATE -> EXTRACT_ID
-    EXTRACT_ID -> LOG_SUCCESS
-    LOG_SUCCESS -> RETURN_CREATED
-
-    CALL_SUPER_CREATE -> HANDLE_EXCEPTION [style=dotted, label="if error"]
-    HANDLE_EXCEPTION -> LOG_ERROR
-    LOG_ERROR -> RETURN_BAD_REQUEST
+    AUTH -> AUTH_FAILED [label="fail"]
+    AUTH -> IS_STAFF_CHECK [label="success"]
+    IS_STAFF_CHECK -> RETURN_403 [label="not staff"]
+    IS_STAFF_CHECK -> CREATE_TASK [label="is staff"]
+    CREATE_TASK -> RETURN_201 [label="created successfully"]
+    CREATE_TASK -> HANDLE_EXCEPTION [label="error during creation"]
+    AUTH_FAILED -> HANDLE_EXCEPTION
+    RETURN_403 -> HANDLE_EXCEPTION
 }
