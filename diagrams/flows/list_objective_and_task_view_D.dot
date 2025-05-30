@@ -1,38 +1,96 @@
-digraph ListObjectiveAndTaskViewDetailedFlow {
+digraph ListObjectiveAndTaskViewDetailed {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="GET Request Received"]
-    AUTH [label="Authenticate User"]
-    INIT_USER [label="Get request.user"]
-    CHECK_STAFF [label="Check if user.is_staff"]
-    FETCH_OBJ_BY_ASSIGNMENT [label="If not staff: get objectives by TaskAssignment"]
-    FETCH_ALL_OBJ [label="If staff: get all objectives"]
-    FILTER_BY_USER_ID [label="If user_id param: filter objectives by user's assignments"]
-    FILTER_BY_OBJ_ID [label="If objective_id param: filter objectives by id"]
-    LOOP_OBJECTIVES [label="Loop through each objective"]
-    FETCH_TASKS [label="Fetch Tasks per objective"]
+    START [label="Start (GET Request)"]
+    AUTHENTICATE [label="Authenticate with JWT\nand IsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
+
+    TRY_BLOCK [label="Try block for entire process"]
+
+    EXTRACT_PARAMS [label="Extract user_id, objective_id\nfrom query params"]
+
+    CHECK_IS_STAFF [label="Is user staff?"]
+    FILTER_OBJECTIVES_NON_STAFF [label="Non-staff:\nGet objectives for current user\nbased on TaskAssignments"]
+    FILTER_OBJECTIVES_STAFF [label="Staff:\nFetch all objectives"]
+
+    CHECK_USER_ID_FILTER [label="Is user_id filter present?"]
+    GET_FILTER_USER [label="Get user by user_id"]
+    RETURN_404_USER [label="Return 404\nUser not found"]
+    FILTER_OBJECTIVES_BY_USER_ID [label="Filter objectives by\nTaskAssignments of this user"]
+
+    CHECK_OBJECTIVE_ID_FILTER [label="Is objective_id filter present?"]
+    FILTER_OBJECTIVES_BY_OBJECTIVE_ID [label="Filter objectives by objective_id"]
+
+    INIT_RESPONSE_DATA [label="Initialize empty response_data list"]
+
+    ITERATE_OBJECTIVES [label="Iterate over objectives"]
+    FETCH_TASKS_FOR_OBJECTIVE [label="Fetch tasks for objective"]
     FETCH_ASSIGNMENTS [label="Fetch TaskAssignments for tasks"]
-    MAP_ASSIGNMENTS [label="Build assignment mapping"]
-    SERIALIZE_TASKS [label="Serialize Task data"]
-    INJECT_ASSIGNMENTS [label="Inject user assignment data"]
-    BUILD_RESP [label="Append objective and task info to response"]
-    LOG_SUCCESS [label="Log success"]
-    RETURN_RESP [label="Return 200 OK with data"]
-    CATCH_ERROR [label="Exception handler"]
-    LOG_ERROR [label="Log error"]
-    RETURN_ERR [label="Return 400 with error"]
 
-    START -> AUTH -> INIT_USER -> CHECK_STAFF
-    CHECK_STAFF -> FETCH_OBJ_BY_ASSIGNMENT [label="if not staff"]
-    CHECK_STAFF -> FETCH_ALL_OBJ [label="if staff"]
-    FETCH_OBJ_BY_ASSIGNMENT -> FILTER_BY_USER_ID
-    FETCH_ALL_OBJ -> FILTER_BY_USER_ID
-    FILTER_BY_USER_ID -> FILTER_BY_OBJ_ID
-    FILTER_BY_OBJ_ID -> LOOP_OBJECTIVES
-    LOOP_OBJECTIVES -> FETCH_TASKS -> FETCH_ASSIGNMENTS -> MAP_ASSIGNMENTS
-    MAP_ASSIGNMENTS -> SERIALIZE_TASKS -> INJECT_ASSIGNMENTS -> BUILD_RESP -> LOG_SUCCESS -> RETURN_RESP
+    INIT_ASSIGNMENT_MAPPING [label="Initialize task_assignments_mapping"]
 
-    START -> CATCH_ERROR [style=dotted]
-    CATCH_ERROR -> LOG_ERROR -> RETURN_ERR
+    ITERATE_ASSIGNMENTS [label="Iterate over assignments\nand build mapping"]
+
+    SERIALIZE_TASKS [label="Serialize tasks with TaskSerializer"]
+
+    INCLUDE_ASSIGNMENTS_IN_TASKS [label="For each task,\ninclude assignment details\nfor each user"]
+
+    ADD_OBJECTIVE_TO_RESPONSE [label="Add objective with tasks\nto response_data"]
+
+    LOG_SUCCESS [label="Log successful listing"]
+
+    RETURN_SUCCESS [label="Return 200 OK\nwith data"]
+
+    CATCH_EXCEPTION [label="Catch Exception"]
+    LOG_ERROR [label="Log error details"]
+    RETURN_400 [label="Return 400 Bad Request\nwith error message"]
+
+    // FLOW
+    START -> AUTHENTICATE
+    AUTHENTICATE -> AUTH_FAILED [label="failure"]
+    AUTHENTICATE -> TRY_BLOCK [label="success"]
+
+    TRY_BLOCK -> EXTRACT_PARAMS
+    EXTRACT_PARAMS -> CHECK_IS_STAFF
+    CHECK_IS_STAFF -> FILTER_OBJECTIVES_NON_STAFF [label="not staff"]
+    CHECK_IS_STAFF -> FILTER_OBJECTIVES_STAFF [label="staff"]
+
+    FILTER_OBJECTIVES_NON_STAFF -> CHECK_USER_ID_FILTER
+    FILTER_OBJECTIVES_STAFF -> CHECK_USER_ID_FILTER
+
+    CHECK_USER_ID_FILTER -> GET_FILTER_USER [label="present"]
+    CHECK_USER_ID_FILTER -> CHECK_OBJECTIVE_ID_FILTER [label="absent"]
+
+    GET_FILTER_USER -> RETURN_404_USER [label="not found"]
+    GET_FILTER_USER -> FILTER_OBJECTIVES_BY_USER_ID [label="found"]
+
+    FILTER_OBJECTIVES_BY_USER_ID -> CHECK_OBJECTIVE_ID_FILTER
+
+    CHECK_OBJECTIVE_ID_FILTER -> FILTER_OBJECTIVES_BY_OBJECTIVE_ID [label="present"]
+    CHECK_OBJECTIVE_ID_FILTER -> INIT_RESPONSE_DATA [label="absent"]
+
+    FILTER_OBJECTIVES_BY_OBJECTIVE_ID -> INIT_RESPONSE_DATA
+
+    INIT_RESPONSE_DATA -> ITERATE_OBJECTIVES
+    ITERATE_OBJECTIVES -> FETCH_TASKS_FOR_OBJECTIVE
+    FETCH_TASKS_FOR_OBJECTIVE -> FETCH_ASSIGNMENTS
+    FETCH_ASSIGNMENTS -> INIT_ASSIGNMENT_MAPPING
+    INIT_ASSIGNMENT_MAPPING -> ITERATE_ASSIGNMENTS
+    ITERATE_ASSIGNMENTS -> SERIALIZE_TASKS
+    SERIALIZE_TASKS -> INCLUDE_ASSIGNMENTS_IN_TASKS
+    INCLUDE_ASSIGNMENTS_IN_TASKS -> ADD_OBJECTIVE_TO_RESPONSE
+    ADD_OBJECTIVE_TO_RESPONSE -> ITERATE_OBJECTIVES [label="next objective"]
+    ADD_OBJECTIVE_TO_RESPONSE -> LOG_SUCCESS [label="done"]
+
+    LOG_SUCCESS -> RETURN_SUCCESS
+
+    AUTH_FAILED -> CATCH_EXCEPTION
+    RETURN_404_USER -> CATCH_EXCEPTION
+    TRY_BLOCK -> CATCH_EXCEPTION [label="error"]
+    ITERATE_ASSIGNMENTS -> CATCH_EXCEPTION [label="error"]
+    INCLUDE_ASSIGNMENTS_IN_TASKS -> CATCH_EXCEPTION [label="error"]
+
+    CATCH_EXCEPTION -> LOG_ERROR
+    LOG_ERROR -> RETURN_400
 }

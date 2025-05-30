@@ -1,27 +1,29 @@
-digraph ListObjectiveAndTaskViewHLFlow {
+digraph ListObjectiveAndTaskViewHighLevel {
     rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
-    START [label="Start (API Request)"]
-    AUTH [label="JWT Auth + IsAuthenticated"]
-    LOAD_PARAMS [label="Load query params: user_id, objective_id"]
-    CHECK_STAFF [label="Check if user is staff"]
-    FETCH_OBJECTIVES [label="Fetch relevant Objectives"]
-    FETCH_TASKS [label="Fetch Tasks per Objective"]
-    FETCH_ASSIGNMENTS [label="Fetch TaskAssignments"]
-    BUILD_ASSIGNMENTS_MAP [label="Map users to tasks"]
-    SERIALIZE_TASKS [label="Serialize Tasks + Add Assignment Info"]
-    FORMAT_RESPONSE [label="Format Objective + Task + Assignment"]
-    RETURN_RESPONSE [label="Return Response"]
+    START [label="Start (GET Request)"]
+    AUTH [label="Authenticate with JWT\nand IsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
+
+    PROCESS_LOGIC [label="Process:\nFetch objectives, tasks, assignments,\nbased on user permissions and filters"]
+
+    BUILD_RESPONSE [label="Build response data"]
+
+    LOG_SUCCESS [label="Log successful listing"]
+
+    RETURN_SUCCESS [label="Return 200 OK\nwith objectives and tasks"]
+
+    HANDLE_EXCEPTION [label="Catch-all Exception Handler\nReturn 400 Bad Request"]
 
     START -> AUTH
-    AUTH -> LOAD_PARAMS
-    LOAD_PARAMS -> CHECK_STAFF
-    CHECK_STAFF -> FETCH_OBJECTIVES
-    FETCH_OBJECTIVES -> FETCH_TASKS
-    FETCH_TASKS -> FETCH_ASSIGNMENTS
-    FETCH_ASSIGNMENTS -> BUILD_ASSIGNMENTS_MAP
-    BUILD_ASSIGNMENTS_MAP -> SERIALIZE_TASKS
-    SERIALIZE_TASKS -> FORMAT_RESPONSE
-    FORMAT_RESPONSE -> RETURN_RESPONSE
+    AUTH -> AUTH_FAILED [label="failure"]
+    AUTH -> PROCESS_LOGIC [label="success"]
+    PROCESS_LOGIC -> BUILD_RESPONSE
+    BUILD_RESPONSE -> LOG_SUCCESS
+    LOG_SUCCESS -> RETURN_SUCCESS
+
+    AUTH_FAILED -> HANDLE_EXCEPTION
+    PROCESS_LOGIC -> HANDLE_EXCEPTION [label="error"]
+    BUILD_RESPONSE -> HANDLE_EXCEPTION [label="error"]
 }
