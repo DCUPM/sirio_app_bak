@@ -224,6 +224,13 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
           ),
           content: Text(
             '¿Estás seguro de que quieres eliminar a ${user['nombre']} ${user['apellidos']}?',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 16,
+              fontWeight: FontWeight.w300,
+              color: Colors.black,
+            ),
           ),
           actions: [
             Row(
@@ -296,8 +303,12 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
           },
         );
       } else {
-        // Muestra el pop-up de error
-        _mostrarError('Error al eliminar usuario: ${response.body}');
+        final responseBody = jsonDecode(response.body);
+        if (responseBody['error'] == 'You cannot delete your own account.') {
+          _mostrarError('No puedes eliminar tu propio usuario');
+        } else {
+          _mostrarError('Error al eliminar usuario: ${response.body}');
+        }
       }
     } catch (e) {
       // Muestra el pop-up de error
@@ -312,14 +323,24 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
         return AlertDialog(
           title: Text(
             'Error',
+            textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
               fontFamily: 'Poppins',
-              color: Colors.red,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Color(0xff2d3f69),
             ),
           ),
-          content: Text(mensaje),
+          content: Text(
+            mensaje,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 16,
+              fontWeight: FontWeight.w300,
+              color: Colors.black,
+            ),
+          ),
           actions: [
             TextButton(
               onPressed: () {
