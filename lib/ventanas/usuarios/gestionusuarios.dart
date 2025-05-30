@@ -305,7 +305,9 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
       } else {
         final responseBody = jsonDecode(response.body);
         if (responseBody['error'] == 'You cannot delete your own account.') {
-          _mostrarError('No puedes eliminar tu propio usuario');
+          _mostrarError('Error\nNo puedes eliminar tu propio usuario');
+        } else if (responseBody['error'] == 'Staff users cannot delete other staff or admin users.') {
+          _mostrarError('Los usuarios Profesor solo pueden ser eliminados por usuarios Administrador.');
         } else {
           _mostrarError('Error al eliminar usuario: ${response.body}');
         }
