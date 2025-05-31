@@ -94,6 +94,10 @@ const uriDeletePuntualTask = '${uriBase}users/tasks/punctual/delete/';
 const deleteEventBoxName = 'DELETEEVENTBOX';
 const uriDeleteEvent = '${uriBase}users/tasks/event/delete/';
 
+//DeleteObjective box and uris
+const deleteObjectiveBoxName = 'DELETEOBJECTIVEBOX';
+const uriDeleteObjective = '${uriBase}users/objectives/delete/';
+
 //FullUser box and uris
 const fullUserBoxName = 'FULLUSERBOX';
 const uriFullUser = '${uriBase}users/full/full-user/';

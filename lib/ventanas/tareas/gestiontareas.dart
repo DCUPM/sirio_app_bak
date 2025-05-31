@@ -329,6 +329,13 @@ class _GestionTareasState extends State<GestionTareas> {
           ),
           content: Text(
             '¿Estás seguro de que quieres eliminar la $taskType "${task['cabecera']}"?',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 16,
+              fontWeight: FontWeight.w300,
+              color: Colors.black,
+            ),
           ),
           actions: [
             Row(

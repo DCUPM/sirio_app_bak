@@ -283,14 +283,24 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
             return AlertDialog(
               title: Text(
                 'Usuario eliminado',
+                textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Poppins',
-                  color: Color(0xff2d3f69),
-                ),
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Poppins',
+                color: Color(0xff2d3f69),
+            ),
               ),
-              content: Text('El usuario se ha eliminado correctamente.'),
+              content: Text(
+                'El usuario se ha eliminado correctamente.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w300,
+                  color: Colors.black,
+              ),
+            ),
               actions: [
                 TextButton(
                   onPressed: () {
