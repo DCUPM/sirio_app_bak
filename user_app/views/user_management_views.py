@@ -1,6 +1,8 @@
 import traceback
 
 from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiResponse
 from rest_framework import generics
 from rest_framework import status
 from django.core.exceptions import ObjectDoesNotExist
@@ -57,6 +59,47 @@ class ListUsersProfileView(RetrieveUpdateAPIView):
 
         return get_object_or_404(UserProfile, user=user)  # Ensure a profile exists
 
+    @extend_schema(
+        summary="Retrieve user profiles",
+        description=(
+                "Permite a usuarios autenticados recuperar perfiles. "
+                "Usuarios normales solo pueden recuperar su perfil. "
+                "Staff/superusers pueden especificar user_id y tipo para filtrar resultados.\n\n"
+                "**Filtros:**\n"
+                "- user_id: ID del usuario\n"
+                "- tipo: 0 o 1"
+        ),
+        parameters=[
+            OpenApiParameter(
+                name='user_id',
+                required=False,
+                type=int,
+                location='query', # OpenApiParameter.QUERY replaced for warning
+                description="Filtra por el ID del usuario"
+            ),
+            OpenApiParameter(
+                name='tipo',
+                required=False,
+                type=int,
+                location='query', # OpenApiParameter.QUERY replaced for warning
+                description="Filtra por tipo (0 o 1)"
+            ),
+        ],
+        responses={
+            200: OpenApiResponse(
+                description="Lista de perfiles de usuario",
+                response=UserProfileSerializer(many=True)
+            ),
+            400: OpenApiResponse(
+                description="Error en la consulta o servidor",
+                response=SimpleErrorSerializer
+            ),
+            403: OpenApiResponse(
+                description="Error de permisos",
+                response=SimpleErrorSerializer
+            ),
+        }
+    )
     def retrieve(self, request, *args, **kwargs):
         try:
             profiles = self.get_queryset()
@@ -143,6 +186,38 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
         # Normal users can only access their own profile
         return request_user
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name='user_id',
+                description='Filter by user ID',
+                required=False,
+                type=int,
+                location='query'  # OpenApiParameter.QUERY to avoid the warning
+            ),
+            OpenApiParameter(
+                name='tipo',
+                description='Filter by profile tipo (0 or 1)',
+                required=False,
+                type=int,
+                location='query'  # OpenApiParameter.QUERY to avoid the warning
+            ),
+        ],
+        responses={
+            200: OpenApiResponse(
+                description="List of users with profiles",
+                response=UserSerializer(many=True)  # or whichever serializer is used
+            ),
+            400: OpenApiResponse(
+                description="Bad request due to invalid parameters or internal error",
+                response=OpenApiTypes.OBJECT  # generic JSON object
+            ),
+            403: OpenApiResponse(
+                description="Forbidden: you do not have permission to perform this action",
+                response=OpenApiTypes.OBJECT
+            ),
+        }
+    )
     def retrieve(self, request, *args, **kwargs):
         """Retrieve user profiles based on permission level"""
         try:
@@ -222,6 +297,19 @@ class DeleteUserView(generics.DestroyAPIView):
     permission_classes = [IsAuthenticated]
     queryset = User.objects.all()
 
+    @extend_schema(
+        responses={
+            204: OpenApiResponse(description="User deleted successfully (no content)"),
+            400: OpenApiResponse(
+                description="Bad request or self-deletion attempt",
+                response=OpenApiTypes.OBJECT
+            ),
+            403: OpenApiResponse(
+                description="Forbidden: insufficient permissions to delete this user",
+                response=OpenApiTypes.OBJECT
+            ),
+        }
+    )
     def destroy(self, request, *args, **kwargs):
         try:
             user_to_delete = self.get_object()
@@ -363,6 +451,36 @@ class UpdateUserProfileView(generics.UpdateAPIView):
 
         return target_profile  # Return UserProfile instance
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="user_id",
+                location="path",
+                description="ID of the user whose profile will be updated",
+                required=True,
+                type=OpenApiTypes.INT
+            ),
+        ],
+        request=UserProfileSerializer,
+        responses={
+            200: OpenApiResponse(
+                description="User profile updated successfully",
+                response=UserProfileSerializer
+            ),
+            400: OpenApiResponse(
+                description="Validation error in profile update",
+                response=OpenApiTypes.OBJECT
+            ),
+            403: OpenApiResponse(
+                description="Forbidden: insufficient permissions",
+                response=OpenApiTypes.OBJECT
+            ),
+            500: OpenApiResponse(
+                description="Internal server error",
+                response=OpenApiTypes.OBJECT
+            ),
+        }
+    )
     def update(self, request, *args, **kwargs):
         """Handles updating the user profile while logging success and failures."""
         try:
@@ -415,6 +533,38 @@ class AssignOverseerView(generics.GenericAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        request={
+            'application/json': {
+                'type': 'object',
+                'properties': {
+                    'normal_user_id': {'type': 'integer',
+                                       'description': 'ID of the normal user to assign overseer to.'},
+                    'staff_user_id': {'type': 'integer',
+                                      'description': 'ID of the staff user (tutor) to be assigned as overseer.'}
+                },
+                'required': ['normal_user_id', 'staff_user_id']
+            }
+        },
+        responses={
+            201: OpenApiResponse(
+                description="Overseer assigned successfully.",
+                response=OverseerSerializer
+            ),
+            400: OpenApiResponse(
+                description="Bad request. Validation error or relationship already exists.",
+                response=OpenApiTypes.OBJECT
+            ),
+            403: OpenApiResponse(
+                description="Forbidden. User does not have permission to assign overseers.",
+                response=OpenApiTypes.OBJECT
+            ),
+            404: OpenApiResponse(
+                description="One or both users not found.",
+                response=OpenApiTypes.OBJECT
+            )
+        }
+    )
     def post(self, request, *args, **kwargs):
         if not (request.user.is_staff or request.user.is_superuser):
             error_logger.error(
@@ -539,6 +689,37 @@ class UnassignOverseerView(generics.GenericAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        request={
+            'application/json': {
+                'type': 'object',
+                'properties': {
+                    'normal_user_id': {'type': 'integer',
+                                       'description': 'ID of the normal user whose overseer will be unassigned.'},
+                    'staff_user_id': {'type': 'integer', 'description': 'ID of the staff user (tutor) to unassign.'}
+                },
+                'required': ['normal_user_id', 'staff_user_id']
+            }
+        },
+        responses={
+            204: OpenApiResponse(
+                description="Overseer relationship successfully unassigned.",
+                response=None
+            ),
+            400: OpenApiResponse(
+                description="Bad request. Validation error (e.g., missing fields, same user IDs).",
+                response=OpenApiTypes.OBJECT
+            ),
+            403: OpenApiResponse(
+                description="Forbidden. User does not have permission to unassign overseers.",
+                response=OpenApiTypes.OBJECT
+            ),
+            404: OpenApiResponse(
+                description="User(s) or overseer relationship not found.",
+                response=OpenApiTypes.OBJECT
+            )
+        }
+    )
     def delete(self, request, *args, **kwargs):
         if not (request.user.is_staff or request.user.is_superuser):
             error_logger.error(
@@ -638,6 +819,22 @@ class AmIAdminView(generics.GenericAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        responses={
+            200: OpenApiResponse(
+                description="User is a superuser.",
+                response=OpenApiTypes.OBJECT
+            ),
+            403: OpenApiResponse(
+                description="User is not a superuser.",
+                response=OpenApiTypes.OBJECT
+            ),
+            404: OpenApiResponse(
+                description="User not found or missing user ID.",
+                response=OpenApiTypes.OBJECT
+            )
+        }
+    )
     def get(self, request):
         user_id = getattr(request.user, 'id', None)
 

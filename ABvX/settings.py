@@ -72,6 +72,8 @@ INSTALLED_APPS = [
     'dj_rest_auth.registration',
     # Model generators
     'django_extensions',
+    # Yaml generators
+    'drf_spectacular',
 ]
 
 SITE_ID = 1
@@ -96,7 +98,9 @@ SIMPLE_JWT = {
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
-    ]
+    ],
+    # Usa drf-spectacular como generador de esquemas
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
 REST_AUTH = {
