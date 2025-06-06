@@ -1,6 +1,8 @@
 import traceback
 from datetime import date
 
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiExample, OpenApiResponse, OpenApiParameter, extend_schema
 from rest_framework import generics
 from rest_framework import status
 from rest_framework.generics import ListAPIView
@@ -24,6 +26,100 @@ class ListTasksView(ListAPIView):
 
         return tasks
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name='user_id',
+                type=OpenApiTypes.INT,
+                location='query', # OpenApiParameter.QUERY to avoid warning
+                description='Filter tasks assigned to this user ID (optional)',
+                required=False
+            ),
+            OpenApiParameter(
+                name='objective_id',
+                type=OpenApiTypes.INT,
+                location='query', # OpenApiParameter.QUERY to avoid warning
+                description='Filter tasks by this objective ID (optional)',
+                required=False
+            ),
+            OpenApiParameter(
+                name='include_standalone',
+                type=OpenApiTypes.BOOL,
+                location='query', # OpenApiParameter.QUERY to avoid warning
+                description='If true, include standalone tasks without objective (default: false)',
+                required=False
+            ),
+            OpenApiParameter(
+                name='show_profile',
+                type=OpenApiTypes.BOOL,
+                location='query', # OpenApiParameter.QUERY to avoid warning
+                description='If true, include user profiles in the response (default: false)',
+                required=False
+            ),
+            OpenApiParameter(
+                name='expand_objective',
+                type=OpenApiTypes.BOOL,
+                location='query', # OpenApiParameter.QUERY to avoid warning
+                description='If true, expand objective field with its data (default: false)',
+                required=False
+            ),
+            OpenApiParameter(
+                name='state',
+                type=OpenApiTypes.STR,
+                location='query',
+                description='Filter by task assignment state (assigned, delivered, completed, rejected)',
+                required=False
+            ),
+        ],
+        responses={
+            200: OpenApiResponse(
+                description='List of tasks (normal_tasks, punctual_tasks, events) with optional user assignments and profiles.',
+                response=OpenApiTypes.OBJECT
+            ),
+            400: OpenApiResponse(
+                description='Bad request (e.g., invalid user_id or objective_id).',
+                response=OpenApiTypes.OBJECT
+            ),
+        },
+        examples=[
+            OpenApiExample(
+                'Successful Response',
+                summary='Successful listing of tasks with assignments',
+                value={
+                    'normal_tasks': [
+                        {
+                            'id': 1,
+                            'title': 'Task 1',
+                            'objective': {'id': 3, 'nombre': 'Objective Name'},
+                            'users': {
+                                '2': {
+                                    'assignment_date': '2025-05-30',
+                                    'deliver_date': '2025-06-05',
+                                    'completion_date': None,
+                                    'rejection_reason': None,
+                                    'objective_id': 3,
+                                    'profile': {
+                                        'id': 2,
+                                        'nombre': 'Jhon',
+                                        'apellidos': 'Doe',
+                                        'dni_nie_pasaporte': '93517352L',
+                                        'fecha_nacimiento': '2002-06-30',
+                                        'profile_picture': None,
+                                        'hogar': 0,
+                                        'tipo': 0,
+                                        'overseers': [],
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    'punctual_tasks': [],
+                    'events': []
+                },
+                response_only=True
+            )
+        ]
+    )
     def list(self, request, *args, **kwargs):
         try:
             queryset = self.filter_queryset(self.get_queryset())
@@ -32,6 +128,24 @@ class ListTasksView(ListAPIView):
             include_standalone = request.query_params.get('include_standalone', 'false').lower() == 'true'
             show_profile = request.query_params.get('show_profile', 'false').lower() == 'true'
             expand_objective = request.query_params.get('expand_objective', 'false').lower() == 'true'
+            state = request.query_params.get('state', None)
+
+            if state:
+                state = sanitize_string(state.lower())
+                if state not in STATE_CHOICES:
+                    error_logger.error(
+                        f"Invalid state filter: {state}",
+                        extra={
+                            'user': request.user,
+                            'action': 'list',
+                            'object_type': 'Task',
+                            'view_name': self.__class__.__name__,
+                        }
+                    )
+                    return Response(
+                        {'error': f'Invalid state value. Valid values: {list(STATE_CHOICES.keys())}'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
 
             if user_id is not None:
                 queryset = queryset.filter(assignments__user__id=user_id)
@@ -53,6 +167,29 @@ class ListTasksView(ListAPIView):
 
             # Fetch all TaskAssignments for the tasks in the queryset
             task_assignments = TaskAssignment.objects.filter(task__in=queryset)
+
+            # Filter assignments by state
+            if state:
+                if state == 'assigned':
+                    task_assignments = task_assignments.filter(
+                        deliver_date__isnull=True, completion_date__isnull=True, rejection_reason__isnull=True
+                    )
+                elif state == 'delivered':
+                    task_assignments = task_assignments.filter(
+                        deliver_date__isnull=False, completion_date__isnull=True, rejection_reason__isnull=True
+                    )
+                elif state == 'completed':
+                    task_assignments = task_assignments.filter(
+                        completion_date__isnull=False
+                    )
+                elif state == 'rejected':
+                    task_assignments = task_assignments.filter(
+                        rejection_reason__isnull=False
+                    )
+
+                # Narrow queryset to tasks with matching assignments
+                task_ids = task_assignments.values_list('task__id', flat=True).distinct()
+                queryset = queryset.filter(id__in=task_ids)
 
             if show_profile:
                 user_ids = set(a.user.id for a in task_assignments)

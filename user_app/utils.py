@@ -24,6 +24,17 @@ def sanitize_filename(filename):
     return f"{sanitized_base}{original_ext if original_ext else ext}"
 
 
+def sanitize_string(value, allowed_chars="-_"):
+    """
+    Sanitize a string by removing any character that is not alphanumeric
+    or in the allowed_chars.
+    """
+    if not isinstance(value, str):
+        # If the value is not a string, force it to string first
+        value = str(value)
+    return "".join(c for c in value if c.isalnum() or c in allowed_chars)
+
+
 def validate_nif_dni(value):
     """
     Validates Spanish NIF or DNI.
@@ -70,3 +81,10 @@ def username_email_exists(username=None, email=None):
 
     if errors:
         raise Exception(f"user_error: {str(errors)}")
+
+STATE_CHOICES = {
+    'assigned': 0,
+    'delivered': 1,
+    'completed': 2,
+    'rejected': 3,
+}
