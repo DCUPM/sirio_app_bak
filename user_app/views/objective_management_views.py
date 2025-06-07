@@ -74,8 +74,8 @@ class ListObjectiveView(APIView):
 
                 response_data.append({
                     'id': objective.id,
-                    'name': objective.nombre,
-                    'description': objective.descripcion,
+                    'nombre': objective.nombre,
+                    'descripcion': objective.descripcion,
                     'creation_user': objective.creation_user.id,
                     'creation_date': timezone.localtime(objective.creation_date),
                     'modification_user': objective.modification_user.id if objective.modification_user else None,
@@ -194,8 +194,8 @@ class ListObjectiveAndTaskView(APIView):
 
                 response_data.append({
                     'id': objective.id,
-                    'name': objective.nombre,
-                    'description': objective.descripcion,
+                    'nombre': objective.nombre,
+                    'descripcion': objective.descripcion,
                     'creation_user': objective.creation_user.id,
                     'creation_date': timezone.localtime(objective.creation_date),
                     'modification_user': objective.modification_user.id if objective.modification_user else None,
