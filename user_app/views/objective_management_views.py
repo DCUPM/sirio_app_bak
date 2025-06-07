@@ -544,6 +544,19 @@ class AssignObjectiveCView(generics.GenericAPIView):
             user = User.objects.get(pk=user_id)
             tasks = objective.tasks.all()
 
+            if not tasks:
+                error_message = f"Missing data: Objective {objective_id} doesn\'t have a tasks to assign"
+                error_logger.error(
+                    error_message,
+                    extra={
+                        'user': request.user,
+                        'action': 'assign',
+                        'object_type': 'Objective',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
+                return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+
             factory = APIRequestFactory()
             assign_task_view = AssignTaskView.as_view()
 
