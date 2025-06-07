@@ -60,6 +60,10 @@ class ListObjectiveView(APIView):
                 # Collect all user IDs assigned to tasks of this objective
                 tasks = [task for task in all_tasks if task.objective_id == objective.id]
                 task_ids = [task.id for task in tasks]
+                modification_user = getattr(objective, 'modification_user', None)
+                modification_user_id = None
+                if modification_user:
+                    modification_user_id = modification_user.pk
 
                 users_for_objective = all_assignments.filter(task_id__in=task_ids) \
                     .values_list('user_id', flat=True).distinct()
@@ -78,6 +82,8 @@ class ListObjectiveView(APIView):
                     'description': objective.descripcion,
                     'creation_user': objective.creation_user.id,
                     'creation_date': timezone.localtime(objective.creation_date),
+                    'modification_user': modification_user_id,
+                    'modification_date': timezone.localtime(objective.modification_date),
                     'tasks': task_ids,
                     'users': users_data
                 })
@@ -147,6 +153,10 @@ class ListObjectiveAndTaskView(APIView):
 
             for objective in objectives:
                 tasks = Task.objects.filter(objective=objective)
+                modification_user = getattr(objective, 'modification_user', None)
+                modification_user_id = None
+                if modification_user:
+                    modification_user_id = modification_user.pk
 
                 # Fetch TaskAssignments for the tasks associated with the current objective
                 task_assignments = TaskAssignment.objects.filter(task__in=tasks)
@@ -195,6 +205,8 @@ class ListObjectiveAndTaskView(APIView):
                     'description': objective.descripcion,
                     'creation_user': objective.creation_user.id,
                     'creation_date': timezone.localtime(objective.creation_date),
+                    'modification_user': modification_user_id,
+                    'modification_date': timezone.localtime(objective.modification_date),
                     'tasks': task_serializer.data
                 })
 

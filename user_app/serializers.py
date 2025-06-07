@@ -127,7 +127,7 @@ class ObjectiveSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Objective
-        fields = ['id', 'nombre', 'descripcion', 'fecha_inicio', 'fecha_fin', 'tasks', 'estado',
+        fields = ['id', 'nombre', 'descripcion', 'tasks', 'estado',
                   'creation_date', 'creation_user', 'modification_date', 'modification_user']
 
     def create(self, validated_data):

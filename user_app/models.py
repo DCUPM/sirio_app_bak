@@ -108,8 +108,6 @@ class Overseer(models.Model):
 class Objective(models.Model):
     nombre = models.CharField(max_length=100)
     descripcion = models.TextField(blank=True, null=True)
-    fecha_inicio = models.DateField()
-    fecha_fin = models.DateField()
 
     class Estado(models.IntegerChoices):
         PENDIENTE = 0, _('Pendiente')
