@@ -66,8 +66,15 @@ class ListTasksView(ListAPIView):
             OpenApiParameter(
                 name='state',
                 type=OpenApiTypes.STR,
-                location='query',
+                location='query', # OpenApiParameter.QUERY to avoid warning
                 description='Filter by task assignment state (assigned, delivered, completed, rejected)',
+                required=False
+            ),
+            OpenApiParameter(
+                name='overseer',
+                type=OpenApiTypes.INT,
+                location='query', # OpenApiParameter.QUERY to avoid warning
+                description='Filter tasks assigned to users who have this overseer ID in their overseers list (optional)',
                 required=False
             ),
         ],
@@ -129,6 +136,7 @@ class ListTasksView(ListAPIView):
             show_profile = request.query_params.get('show_profile', 'false').lower() == 'true'
             expand_objective = request.query_params.get('expand_objective', 'false').lower() == 'true'
             state = request.query_params.get('state', None)
+            overseer_id = request.query_params.get('overseer_id', None)
 
             if state:
                 state = sanitize_string(state.lower())
@@ -158,6 +166,30 @@ class ListTasksView(ListAPIView):
                 else:
                     queryset = queryset.filter(objective__id=objective_id)
 
+            user_ids_with_overseer = None
+            # Filter by overseer_id
+            if overseer_id is not None:
+                try:
+                    overseer_id = int(overseer_id)
+                except ValueError as e:
+                    error_logger.error(
+                        f"Invalid overseer ID: {str(e)}",
+                        extra={
+                            'user': request.user,
+                            'action': 'list',
+                            'object_type': 'Task',
+                            'view_name': self.__class__.__name__,
+                            'stack_trace': traceback.format_exc(),
+                        }
+                    )
+                    return Response(
+                        {'error': 'overseer must be an integer'}, status=status.HTTP_400_BAD_REQUEST
+                    )
+
+                user_profiles_with_overseer = UserProfile.objects.filter(overseers__id=overseer_id)
+                user_ids_with_overseer = user_profiles_with_overseer.values_list('user_id', flat=True)
+                queryset = queryset.filter(assignments__user__id__in=user_ids_with_overseer)
+
             if expand_objective:
                 objective_ids = queryset.values_list('objective', flat=True).distinct()
                 objectives = Objective.objects.filter(id__in=objective_ids)
@@ -180,7 +212,7 @@ class ListTasksView(ListAPIView):
                     )
                 elif state == 'completed':
                     task_assignments = task_assignments.filter(
-                        completion_date__isnull=False
+                        completion_date__isnull=False, rejection_reason__isnull=True
                     )
                 elif state == 'rejected':
                     task_assignments = task_assignments.filter(
@@ -191,6 +223,9 @@ class ListTasksView(ListAPIView):
                 task_ids = task_assignments.values_list('task__id', flat=True).distinct()
                 queryset = queryset.filter(id__in=task_ids)
 
+            if overseer_id is not None and user_ids_with_overseer is not None:
+                task_assignments = task_assignments.filter(user__id__in=user_ids_with_overseer)
+
             if show_profile:
                 user_ids = set(a.user.id for a in task_assignments)
                 user_profiles = UserProfile.objects.filter(user__id__in=user_ids)
@@ -199,7 +234,7 @@ class ListTasksView(ListAPIView):
                 user_profile_map = {}
 
             # Fetch all TaskAssignments for the tasks in the queryset
-            task_assignments = TaskAssignment.objects.filter(task__in=queryset)
+            # task_assignments = TaskAssignment.objects.filter(task__in=queryset)
             task_assignments_mapping = {}
             for assignment in task_assignments:
                 task_id = assignment.task.id
