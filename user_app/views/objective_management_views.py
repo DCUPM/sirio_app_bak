@@ -26,11 +26,15 @@ class ListObjectiveView(APIView):
             show_profile = request.query_params.get('show_profile', 'false').lower() == 'true'
 
             if not user.is_staff:
-                objective_ids = TaskAssignment.objects.filter(user=request.user) \
-                    .values_list('task__objective_id', flat=True).distinct()
+                task_assignments = TaskAssignment.objects.filter(user=request.user)
+                objective_ids = task_assignments.values_list('task__objective_id', flat=True).distinct()
                 objectives = Objective.objects.filter(id__in=objective_ids)
+                task_ids = task_assignments.values_list('task_id', flat=True).distinct()
+                tasks = Task.objects.filter(id__in=task_ids)
             else:
                 objectives = Objective.objects.all()
+                tasks = Task.objects.all()
+                task_assignments = TaskAssignment.objects.all()
 
             if user_id:
                 user = get_object_or_404(User, id=user_id)
@@ -42,8 +46,8 @@ class ListObjectiveView(APIView):
                 objectives = objectives.filter(id=objective_id)
 
             # Preload all task assignments for the listed objectives
-            all_tasks = Task.objects.filter(objective__in=objectives)
-            all_assignments = TaskAssignment.objects.filter(task__in=all_tasks)
+            all_tasks = tasks.filter(objective__in=objectives)
+            all_assignments = task_assignments.filter(task__in=all_tasks)
 
             # Preload all user profiles if requested
             profile_mapping = {}
@@ -122,9 +126,11 @@ class ListObjectiveAndTaskView(APIView):
             objective_id = request.query_params.get('objective_id', None)
 
             if not user.is_staff:
-                objective_ids = TaskAssignment.objects.filter(user=request.user) \
-                    .values_list('task__objective_id', flat=True).distinct()
+                task_assignments = TaskAssignment.objects.filter(user=request.user)
+                objective_ids = task_assignments.values_list('task__objective_id', flat=True).distinct()
                 objectives = Objective.objects.filter(id__in=objective_ids)
+                task_ids = task_assignments.values_list('task_id', flat=True).distinct()
+                tasks = Task.objects.filter(id__in=task_ids)
                 info_logger.info(
                     f"Normal user {user.id} requested its objectives",
                     extra={
@@ -136,6 +142,8 @@ class ListObjectiveAndTaskView(APIView):
                 )
             else:
                 objectives = Objective.objects.all()
+                tasks = Task.objects.all()
+                task_assignments = TaskAssignment.objects.all()
 
             if user_id:
                 user = get_object_or_404(User, id=user_id)
@@ -149,13 +157,13 @@ class ListObjectiveAndTaskView(APIView):
             response_data = []
 
             for objective in objectives:
-                tasks = Task.objects.filter(objective=objective)
+                tasks2 = tasks.filter(objective=objective)
 
                 # Fetch TaskAssignments for the tasks associated with the current objective
-                task_assignments = TaskAssignment.objects.filter(task__in=tasks)
+                task_assignments2 = task_assignments.filter(task__in=tasks2)
                 task_assignments_mapping = {}
 
-                for assignment in task_assignments:
+                for assignment in task_assignments2:
                     task_id = assignment.task.id
                     user_id = assignment.user.id
                     objective_id = assignment.objective.id if assignment.objective else None
@@ -175,7 +183,7 @@ class ListObjectiveAndTaskView(APIView):
                         'objective_id': objective_id
                     })
 
-                task_serializer = TaskSerializer(tasks, many=True)
+                task_serializer = TaskSerializer(tasks2, many=True)
 
                 # Modify the structure to include assignment information for each user
                 for task in task_serializer.data:

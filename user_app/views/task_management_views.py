@@ -200,6 +200,9 @@ class ListTasksView(ListAPIView):
             # Fetch all TaskAssignments for the tasks in the queryset
             task_assignments = TaskAssignment.objects.filter(task__in=queryset)
 
+            if not request.user.is_staff:
+                task_assignments = task_assignments.filter(user_id=request.user.id)
+
             # Filter assignments by state
             if state:
                 if state == 'assigned':
