@@ -386,7 +386,7 @@ class DeleteObjectiveView(generics.DestroyAPIView):
             return Response({'error': 'Failed to delete objective'}, status=status.HTTP_400_BAD_REQUEST)
 
 
-class AddTaskToObjectiveView(generics.GenericAPIView):
+class AddTaskToObjectiveCView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [JWTAuthentication]
 
@@ -412,8 +412,67 @@ class AddTaskToObjectiveView(generics.GenericAPIView):
                 return Response({'error': 'You do not have permission to add tasks to this objective.'},
                                 status=status.HTTP_403_FORBIDDEN)
 
+            # Assign the objective to the task
             task.objective = objective
             task.save()
+
+            # Update any existing TaskAssignment for this task to reflect the new objective
+            updated_count = TaskAssignment.objects.filter(task=task).exclude(objective=objective).update(objective=objective)
+            if updated_count > 0:
+                info_logger.info(
+                    f"Updated {updated_count} TaskAssignment(s) for task {task_id} with correct objective {objective_id}",
+                    extra={
+                        'user': request.user,
+                        'action': 'update',
+                        'object_id': task_id,
+                        'object_type': 'TaskAssignment',
+                        'related_object_id': objective_id,
+                        'related_object_type': 'Objective',
+                        'view_name': self.__class__.__name__,
+                    }
+                )
+
+            # Assign this task to all users who have any task assigned from this objective (excluding users who already have this task assigned)
+            assigned_user_ids = TaskAssignment.objects.filter(objective=objective) \
+                .exclude(task=task) \
+                .exclude(user__in=TaskAssignment.objects.filter(task=task).values('user')) \
+                .values_list('user_id', flat=True) \
+                .distinct()
+
+            if assigned_user_ids:
+                factory = APIRequestFactory()
+                assign_task_view = AssignTaskView.as_view()
+                auth_header = request.headers.get('Authorization')
+
+                for user_id in assigned_user_ids:
+                    task_request = factory.post(
+                        '/assign-user/',
+                        {
+                            'task_id': task.id,
+                            'user_id': user_id,
+                            'assignment_date': request.data.get('assignment_date') or timezone.now().date(),
+                        },
+                        format='json'
+                    )
+                    task_request.user = request.user
+                    if auth_header:
+                        task_request.META['HTTP_AUTHORIZATION'] = auth_header
+
+                    response = assign_task_view(task_request)
+
+                    if response.status_code != 200:
+                        response_data = response.data if isinstance(response, Response) else str(response)
+                        error_logger.error(
+                            f"Failed to assign task {task.id} to user {user_id} - Response: {response_data}",
+                            extra={
+                                'user': request.user,
+                                'action': 'assign',
+                                'object_id': task.id,
+                                'object_type': 'Task',
+                                'view_name': self.__class__.__name__,
+                            }
+                        )
+                        return response  # Stop if one assignment fails
 
             info_logger.info(
                 f"Task {task_id} successfully added to objective {objective_id} by user {request.user.id}",
@@ -444,6 +503,7 @@ class AddTaskToObjectiveView(generics.GenericAPIView):
                 }
             )
             return Response({'error': 'Failed to add task to objective'}, status=status.HTTP_400_BAD_REQUEST)
+
 
 
 class RemoveTaskFromObjectiveView(generics.GenericAPIView):
