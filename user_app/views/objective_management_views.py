@@ -530,7 +530,9 @@ class RemoveTaskFromObjectiveView(generics.GenericAPIView):
                 return Response({'error': 'This task is not associated with any objective.'},
                                 status=status.HTTP_400_BAD_REQUEST)
 
-            if request.user != task.objective.creation_user and not request.user.is_staff:
+            objective = task.objective
+
+            if request.user != objective.creation_user and not request.user.is_staff:
                 error_logger.error(
                     f"Permission denied: User {request.user.id} tried to remove task {task_id} from objective",
                     extra={
@@ -544,11 +546,51 @@ class RemoveTaskFromObjectiveView(generics.GenericAPIView):
                 return Response({'error': 'You do not have permission to remove tasks from this objective.'},
                                 status=status.HTTP_403_FORBIDDEN)
 
+            # Unassign the task from all users assigned to it under this objective
+            user_ids = TaskAssignment.objects.filter(task=task, objective=objective) \
+                                             .values_list('user_id', flat=True) \
+                                             .distinct()
+
+            if user_ids:
+                factory = APIRequestFactory()
+                unassign_view = UnassignTaskView.as_view()
+                auth_header = request.headers.get('Authorization')
+
+                for user_id in user_ids:
+                    unassign_request = factory.post(
+                        '/unassign-task/',
+                        {
+                            'task_id': task.id,
+                            'user_id': user_id,
+                        },
+                        format='json'
+                    )
+                    unassign_request.user = request.user
+                    if auth_header:
+                        unassign_request.META['HTTP_AUTHORIZATION'] = auth_header
+
+                    response = unassign_view(unassign_request)
+
+                    if response.status_code != 200:
+                        response_data = response.data if isinstance(response, Response) else str(response)
+                        error_logger.error(
+                            f"Failed to unassign task {task.id} from user {user_id} - Response: {response_data}",
+                            extra={
+                                'user': request.user,
+                                'action': 'unassign',
+                                'object_id': task.id,
+                                'object_type': 'Task',
+                                'view_name': self.__class__.__name__,
+                            }
+                        )
+                        return response  # Stop and return if any unassignment fails
+
+            # Remove the objective from the task itself
             task.objective = None
             task.save()
 
             info_logger.info(
-                f"Task {task_id} successfully removed from objective by user {request.user.id}",
+                f"Task {task_id} successfully removed from objective and unassigned from users by user {request.user.id}",
                 extra={
                     'user': request.user,
                     'action': 'remove',
@@ -557,7 +599,8 @@ class RemoveTaskFromObjectiveView(generics.GenericAPIView):
                     'view_name': self.__class__.__name__,
                 }
             )
-            return Response({'message': 'Task removed from objective successfully'}, status=status.HTTP_200_OK)
+            return Response({'message': 'Task removed from objective and unassigned from users successfully'},
+                            status=status.HTTP_200_OK)
 
         except Exception as e:
             error_logger.error(
