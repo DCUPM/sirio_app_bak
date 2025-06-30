@@ -9,6 +9,8 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   late String _username, _password;
+  String? _errorMessage; // Variable para el mensaje de error
+  bool _obscureText = true; // Control de visibilidad de la contraseña
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +56,15 @@ class _LoginScreenState extends State<LoginScreen> {
           _buildUsernameField(),
           SizedBox(height: 20),
           _buildPasswordField(),
-          SizedBox(height: 30),
+          if (_errorMessage != null) // Mostrar mensaje de error si existe
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                _errorMessage!,
+                style: TextStyle(color: Colors.red, fontFamily: 'PoppinsLight'),
+              ),
+            ),
+          SizedBox(height: 20),
           _buildLoginButton(),
         ],
       ),
@@ -78,7 +88,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           validator: (value) {
             if (value?.isEmpty ?? true) {
-              return 'Please enter your username';
+              return 'Por favor, ingresa tu usuario';
             }
             return null;
           },
@@ -87,8 +97,6 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
-
-  bool _obscureText = true; // define _obscureText here
 
   Widget _buildPasswordField() {
     return Container(
@@ -106,10 +114,10 @@ class _LoginScreenState extends State<LoginScreen> {
             border: InputBorder.none,
             suffixIcon: _buildPasswordVisibilityIcon(),
           ),
-          obscureText: _obscureText, // use _obscureText here
+          obscureText: _obscureText,
           validator: (value) {
             if (value == null || value.isEmpty) {
-              return 'Please enter your password';
+              return 'Por favor, ingresa tu contraseña';
             }
             return null;
           },
@@ -156,11 +164,30 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  void _login() {
+  Future<void> _login() async {
+    int statusCode = -1;
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
-      login_api.userLogin(_username, _password);
-      Navigator.pushNamed(context, '/inicio');
+      try {
+        statusCode = await login_api.userLogin(_username, _password) as int;
+        if (statusCode == 200) {
+          // Credenciales correctas
+          Navigator.pushNamed(context, '/inicio');
+          setState(() {
+            _errorMessage = null; // Limpiar mensaje de error
+          });
+        } else {
+          // Credenciales incorrectas
+          setState(() {
+            _errorMessage = 'Usuario o contraseña incorrectos.';
+          });
+        }
+      } catch (e) {
+        // Error en la solicitud
+        setState(() {
+          _errorMessage = 'Error al conectar con el servidor.';
+        });
+      }
     }
   }
 }

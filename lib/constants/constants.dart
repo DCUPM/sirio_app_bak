@@ -65,10 +65,22 @@ const uriAssignTaskToUser = '${uriBase}users/tasks/assign-user/';
 const unassignTaskToUserBoxName = 'ASSIGNTASKTOUSERBOX';
 const uriUnassignTaskToUser = '${uriBase}users/tasks/unassign-user/';
 
+//AssignObjectiveToUser box and uris
+const assignObjectiveToUserBoxName = 'ASSIGNOBJECTIVETOUSERBOX';
+const uriAssignObjectiveToUser = '${uriBase}users/objectives/assign-objective-to-user/';
+
+//UnassignObjectiveToUser box and uris
+const unassignObjectiveToUserBoxName = 'UNASSIGNOBJECTIVETOUSERBOX';
+const uriUnassignObjectiveToUser = '${uriBase}users/objectives/unassign-objective-to-user/';
+
 
 // AddTaskToObjective box and uris
 const addTaskToObjectiveBoxName = 'ADDTASKTOOBJECTIVEBOX';
 const uriAddTaskToObjective = '${uriBase}users/objectives/add-task-to-objective/';
+
+//RemoveTaskFromObjective box and uris
+const removeTaskFromObjectiveBoxName = 'REMOVETASKFROMOBJECTIVEBOX';
+const uriRemoveTaskFromObjective = '${uriBase}users/objectives/remove-task-from-objective/';
 
 //ModifyNormalTask box and uris
 const modifyNormalTaskBoxName = 'MODIFYPUNTUALTASKBOX';
@@ -98,6 +110,10 @@ const uriDeleteEvent = '${uriBase}users/tasks/event/delete/';
 const deleteObjectiveBoxName = 'DELETEOBJECTIVEBOX';
 const uriDeleteObjective = '${uriBase}users/objectives/delete/';
 
+//ModifyObjective box and uris
+const modifyObjectiveBoxName = 'MODIFYOBJECTIVEBOX';
+const uriModifyObjective = '${uriBase}/users/objectives/update/';
+
 //FullUser box and uris
 const fullUserBoxName = 'FULLUSERBOX';
 const uriFullUser = '${uriBase}users/full/full-user/';
@@ -113,3 +129,7 @@ const uriUpdateUser = '${uriBase}users/auth/wrap-update/';
 //DeleteUser box and uris
 const deleteUserBoxName = 'DELETEUSERBOX';
 const uriDeleteUser = '${uriBase}users/delete-user/';
+
+//DeliverTask box and uris
+const deliverTaskBoxName = 'DELIVERTASKBOX';
+const uriDeliverTask = '${uriBase}users/tasks/deliver-task/';

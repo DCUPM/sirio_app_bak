@@ -395,7 +395,7 @@ class _ModificarTareaNormalState extends State<ModificarTareaNormal> {
         ..._objetivos.map((objetivo) {
           return DropdownMenuItem(
             child: Text(
-              objetivo['name'],
+              objetivo['nombre'] ?? 'Objetivo sin nombre',
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 16,

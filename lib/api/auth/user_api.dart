@@ -9,7 +9,8 @@ import '../../api/image/image_api.dart';
 import '../../api/tasks/punctual_tasks_api.dart';
 import '../tasks/events_api.dart';*/
 
-Future<void> userLogin(String email, String password) async {
+Future<int> userLogin(String email, String password) async {
+  int statusCode = -1;
   Map body =
   {
     "email": email,
@@ -61,9 +62,10 @@ Future<void> userLogin(String email, String password) async {
     /*await fetchAndSaveNormalTasks();
     await fetchAndSavePunctualTasks();
     await fetchAndSaveEvents();*/
-    
-  } else {
+  } /*else {
     throw http.ClientException('Error ${res.statusCode}: ${res.body}');
-  }
+  }*/
+  statusCode = res.statusCode;
+  return statusCode;
 }
 

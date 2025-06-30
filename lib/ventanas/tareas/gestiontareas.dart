@@ -140,89 +140,333 @@ class _GestionTareasState extends State<GestionTareas> {
   void _showTaskDetails(BuildContext context, Map<String, dynamic> task, String category) {
     List<Widget> content = [];
 
-    content.add(Text(
-      'Descripción: ${task['cuerpo']}',
-      style: TextStyle(fontFamily: 'Poppins'),
+    content.add(Wrap(
+      children: [
+        Text(
+          'Descripción: ',
+          style: TextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 16,
+            fontWeight: FontWeight.w400,
+            color: Colors.black,
+          ),
+        ),
+        Text(
+          '${task['cuerpo']}',
+          style: TextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 16,
+            fontWeight: FontWeight.w300,
+            color: Colors.black,
+          ),
+        ),
+      ],
     ));
     content.add(SizedBox(height: 10));
 
     if (category == 'Tareas asociadas a objetivos') {
       final objectiveName = task['objective'] != null ? task['objective']['nombre'] : 'Sin objetivo asignado';
       content.addAll([
-        Text(
-          'Objetivo: $objectiveName', // Mostrar el nombre del objetivo
-          style: TextStyle(fontFamily: 'Poppins'),
+        Wrap(
+          children: [
+            Text(
+              'Objetivo: ',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+                color: Colors.black,
+              ),
+            ),
+            Text(
+              '$objectiveName',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+            ),
+          ],
         ),
         SizedBox(height: 10),
-        Text(
-          'Periodicidad: ${_getPeriodicidad(task['periodicidad'])}',
-          style: TextStyle(fontFamily: 'Poppins'),
+        Wrap(
+          children: [
+            Text(
+              'Periodicidad: ',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+                color: Colors.black,
+              ),
+            ),
+            Text(
+              '${_getPeriodicidad(task['periodicidad'])}',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+            ),
+          ],
         ),
         SizedBox(height: 10),
-        Text(
-          'Puntos: ${task['puntos']}',
-          style: TextStyle(fontFamily: 'Poppins'),
+        Wrap(
+          children: [
+            Text(
+              'Puntos: ',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+                color: Colors.black,
+              ),
+            ),
+            Text(
+              '${task['puntos']}',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+            ),
+          ],
         ),
       ]);
     } else if (category == 'Tareas puntuales') {
       content.addAll([
-        Text(
-          'Ubicación: ${task['ubicacion']}',
-          style: TextStyle(fontFamily: 'Poppins'),
+        Wrap(
+          children: [
+            Text(
+              'Ubicación: ',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+                color: Colors.black,
+              ),
+            ),
+            Text(
+              '${task['ubicacion']}',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+            ),
+          ],
         ),
         SizedBox(height: 10),
-        Text(
-          'Fecha de inicio: ${task['fecha_inicio']}',
-          style: TextStyle(fontFamily: 'Poppins'),
+        Wrap(
+          children: [
+            Text(
+              'Fecha de inicio: ',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+                color: Colors.black,
+              ),
+            ),
+            Text(
+              '${task['fecha_inicio']}',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+            ),
+          ],
         ),
         SizedBox(height: 10),
-        Text(
-          'Fecha de fin: ${task['fecha_fin']}',
-          style: TextStyle(fontFamily: 'Poppins'),
+        Wrap(
+          children: [
+            Text(
+              'Fecha de fin: ',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+                color: Colors.black,
+              ),
+            ),
+            Text(
+              '${task['fecha_fin']}',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+            ),
+          ],
         ),
         SizedBox(height: 10),
-        Text(
-          'Puntos: ${task['puntos']}',
-          style: TextStyle(fontFamily: 'Poppins'),
+        Wrap(
+          children: [
+            Text(
+              'Puntos: ',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+                color: Colors.black,
+              ),
+            ),
+            Text(
+              '${task['puntos']}',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+            ),
+          ],
         ),
         SizedBox(height: 10),
         Text(
           'Alumnos:',
-          style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 16,
+            fontWeight: FontWeight.w400,
+            color: Colors.black,
+          ),
         ),
         SizedBox(height: 5),
         ..._buildUsersList(task['users']),
       ]);
     } else if (category == 'Eventos') {
       content.addAll([
-        Text(
-          'Ubicación: ${task['ubicacion']}',
-          style: TextStyle(fontFamily: 'Poppins'),
+        Wrap(
+          children: [
+            Text(
+              'Ubicación: ',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+                color: Colors.black,
+              ),
+            ),
+            Text(
+              '${task['ubicacion']}',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+            ),
+          ],
         ),
         SizedBox(height: 10),
-        Text(
-          'Límite de integrantes: ${task['limite_integrantes']}',
-          style: TextStyle(fontFamily: 'Poppins'),
+        Wrap(
+          children: [
+            Text(
+              'Límite de integrantes: ',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+                color: Colors.black,
+              ),
+            ),
+            Text(
+              '${task['limite_integrantes']}',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+            ),
+          ],
         ),
         SizedBox(height: 10),
-        Text(
-          'Fecha de inicio: ${task['fecha_inicio']}',
-          style: TextStyle(fontFamily: 'Poppins'),
+        Wrap(
+          children: [
+            Text(
+              'Fecha de inicio: ',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+                color: Colors.black,
+              ),
+            ),
+            Text(
+              '${task['fecha_inicio']}',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+            ),
+          ],
         ),
         SizedBox(height: 10),
-        Text(
-          'Fecha de fin: ${task['fecha_fin']}',
-          style: TextStyle(fontFamily: 'Poppins'),
+        Wrap(
+          children: [
+            Text(
+              'Fecha de fin: ',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+                color: Colors.black,
+              ),
+            ),
+            Text(
+              '${task['fecha_fin']}',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+            ),
+          ],
         ),
         SizedBox(height: 10),
-        Text(
-          'Puntos: ${task['puntos']}',
-          style: TextStyle(fontFamily: 'Poppins'),
+        Wrap(
+          children: [
+            Text(
+              'Puntos: ',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+                color: Colors.black,
+              ),
+            ),
+            Text(
+              '${task['puntos']}',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
+            ),
+          ],
         ),
         SizedBox(height: 10),
         Text(
           'Alumnos:',
-          style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 16,
+            fontWeight: FontWeight.w400,
+            color: Colors.black,
+          ),
         ),
         SizedBox(height: 5),
         ..._buildUsersList(task['users']),
@@ -234,11 +478,18 @@ class _GestionTareasState extends State<GestionTareas> {
       builder: (BuildContext context) {
         return AlertDialog(
           title: Center(
-            child: Text(
-              task['cabecera'],
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                color: Color(0xff2d3f69),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                task['cabecera'],
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Poppins',
+                  color: Color(0xff2d3f69),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ),
@@ -269,7 +520,12 @@ class _GestionTareasState extends State<GestionTareas> {
       return [
         Text(
           'No hay alumnos asignados.',
-          style: TextStyle(fontFamily: 'Poppins'),
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 16,
+              fontWeight: FontWeight.w300,
+              color: Colors.black,
+            ),
         ),
       ];
     }
@@ -279,7 +535,12 @@ class _GestionTareasState extends State<GestionTareas> {
       final nombreCompleto = '${profile['nombre']} ${profile['apellidos']}';
       return Text(
         '- $nombreCompleto',
-        style: TextStyle(fontFamily: 'Poppins'),
+        style: TextStyle(
+          fontFamily: 'Poppins',
+          fontSize: 16,
+          fontWeight: FontWeight.w300,
+          color: Colors.black,
+        ),
       );
     }).toList();
   }

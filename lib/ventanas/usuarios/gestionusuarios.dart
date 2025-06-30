@@ -93,45 +93,172 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
               ),
             ),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Nombre: ${user['nombre']}',
-                style: TextStyle(fontFamily: 'Poppins'),
-              ),
-              SizedBox(height: 10),
-              Text(
-                'Apellidos: ${user['apellidos']}',
-                style: TextStyle(fontFamily: 'Poppins'),
-              ),
-              SizedBox(height: 10),
-              Text(
-                'DNI/NIE: ${user['dni']}',
-                style: TextStyle(fontFamily: 'Poppins'),
-              ),
-              SizedBox(height: 10),
-              Text(
-                'Fecha de nacimiento: ${user['fecha_nacimiento']}',
-                style: TextStyle(fontFamily: 'Poppins'),
-              ),
-              SizedBox(height: 10),
-              Text(
-                'Email: ${user['email']}',
-                style: TextStyle(fontFamily: 'Poppins'),
-              ),
-              SizedBox(height: 10),
-              Text(
-                'Hogar: ${user['hogar']}',
-                style: TextStyle(fontFamily: 'Poppins'),
-              ),
-              SizedBox(height: 10),
-              Text(
-                'Tipo: ${user['tipo'] == 0 ? 'Alumno' : 'Profesor'}',
-                style: TextStyle(fontFamily: 'Poppins'),
-              ),
-            ],
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  children: [
+                    Text(
+                      'Nombre: ',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.black,
+                      ),
+                    ),
+                    Text(
+                      '${user['nombre']}',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w300,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 10),
+                Wrap(
+                  children: [
+                    Text(
+                      'Apellidos: ',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.black,
+                      ),
+                    ),
+                    Text(
+                      '${user['apellidos']}',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w300,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 10),
+                Wrap(
+                  children: [
+                    Text(
+                      'DNI/NIE: ',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.black,
+                      ),
+                    ),
+                    Text(
+                      '${user['dni']}',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w300,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 10),
+                Wrap(
+                  children: [
+                    Text(
+                      'Fecha de nacimiento: ',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.black,
+                      ),
+                    ),
+                    Text(
+                      '${user['fecha_nacimiento']}',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w300,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 10),
+                Wrap(
+                  children: [
+                    Text(
+                      'Email: ',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.black,
+                      ),
+                    ),
+                    Text(
+                      '${user['email']}',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w300,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 10),
+                Wrap(
+                  children: [
+                    Text(
+                      'Hogar: ',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.black,
+                      ),
+                    ),
+                    Text(
+                      '${user['hogar']}',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w300,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 10),
+                Wrap(
+                  children: [
+                    Text(
+                      'Tipo: ',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.black,
+                      ),
+                    ),
+                    Text(
+                      '${user['tipo'] == 0 ? 'Alumno' : 'Profesor'}',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w300,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(
