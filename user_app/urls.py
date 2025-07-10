@@ -44,7 +44,7 @@ urlpatterns = [
     path('objectives/update/<int:pk>/', UpdateObjectiveView.as_view(), name='update-objective'),
     path('objectives/delete/<int:pk>/', DeleteObjectiveView.as_view(), name='delete-objective'),
     path('objectives/add-task-to-objective/', AddTaskToObjectiveCView.as_view(), name='add-task-to-objective'),
-    path('objectives/remove-task-from-objective/', RemoveTaskFromObjectiveView.as_view(),
+    path('objectives/remove-task-from-objective/', RemoveTaskFromObjectiveCView.as_view(),
          name='remove-task-from-objective'),
     path('objectives/assign-objective-to-user/', AssignObjectiveCView.as_view(), name='assign-objective-to-user'),
     path('objectives/unassign-objective-to-user/', UnassignObjectiveCView.as_view(),

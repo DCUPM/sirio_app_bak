@@ -506,7 +506,7 @@ class AddTaskToObjectiveCView(generics.GenericAPIView):
 
 
 
-class RemoveTaskFromObjectiveView(generics.GenericAPIView):
+class RemoveTaskFromObjectiveCView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [JWTAuthentication]
 
