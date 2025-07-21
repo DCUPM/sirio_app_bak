@@ -1,0 +1,40 @@
+digraph RemoveTaskFromObjectiveViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="POST /remove-task-from-objective"];
+    AUTH [label="JWT + IsAuthenticated"];
+    AUTH_FAIL [label="Return 401\nUnauthorized"];
+    GET_TASK [label="get_object_or_404(Task, task_id)"];
+    TASK_404 [label="Return 404\nTask not found"];
+    CHECK_OBJ_EXISTS [label="if not task.objective"];
+    RETURN_400_NO_OBJ [label="Return 400\nTask has no objective"];
+    PERM_CHECK [label="user == creator or user.is_staff?"];
+    RETURN_403 [label="Return 403\nYou do not have permission"];
+    GATHER_USER_IDS [label="user_ids = TaskAssignment for task + objective"];
+    ITERATE_USERS [label="For each user_id: POST /unassign-task"];
+    UNASSIGN_FAIL [label="Return error from UnassignTaskView"];
+    REMOVE_OBJECTIVE [label="task.objective = None\nsave()"];
+    RETURN_200 [label="Return 200\nTask removed from objective"];
+    HANDLE_EXCEPTION [label="Catch Exception\nReturn error code and message"];
+
+    START -> AUTH;
+    AUTH -> AUTH_FAIL [label="fail"];
+    AUTH -> GET_TASK [label="success"];
+    GET_TASK -> TASK_404 [label="not found"];
+    GET_TASK -> CHECK_OBJ_EXISTS [label="found"];
+    CHECK_OBJ_EXISTS -> RETURN_400_NO_OBJ [label="no"];
+    CHECK_OBJ_EXISTS -> PERM_CHECK [label="yes"];
+    PERM_CHECK -> RETURN_403 [label="unauthorized"];
+    PERM_CHECK -> GATHER_USER_IDS [label="authorized"];
+    GATHER_USER_IDS -> ITERATE_USERS;
+    ITERATE_USERS -> UNASSIGN_FAIL [label="any fail"];
+    ITERATE_USERS -> REMOVE_OBJECTIVE [label="all succeed"];
+    REMOVE_OBJECTIVE -> RETURN_200;
+
+    AUTH_FAIL -> HANDLE_EXCEPTION;
+    TASK_404 -> HANDLE_EXCEPTION;
+    RETURN_400_NO_OBJ -> HANDLE_EXCEPTION;
+    RETURN_403 -> HANDLE_EXCEPTION;
+    UNASSIGN_FAIL -> HANDLE_EXCEPTION;
+}

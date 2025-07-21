@@ -1,0 +1,42 @@
+digraph AddTaskToObjectiveViewDetailedFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
+
+    START [label="POST /add-task-to-objective"];
+    AUTH [label="JWT + IsAuthenticated"];
+    AUTH_FAIL [label="Return 401\nUnauthorized"];
+    GET_TASK [label="get_object_or_404(Task, task_id)"];
+    TASK_404 [label="Return 404\nTask not found"];
+    GET_OBJECTIVE [label="get_object_or_404(Objective, objective_id)"];
+    OBJ_404 [label="Return 404\nObjective not found"];
+    PERM_CHECK [label="user == creator or user.is_staff?"];
+    RETURN_403 [label="Return 403\nYou do not have permission"];
+    ASSIGN_OBJECTIVE [label="task.objective = objective\nsave()"];
+    UPDATE_ASSIGNMENTS [label="TaskAssignment.objects.filter(task).exclude().update()"];
+    GATHER_USERS [label="Find users assigned to tasks of objective"];
+    ITERATE_USERS [label="For each user_id: POST /assign-user"];
+    ASSIGN_FAIL [label="Return error from AssignTaskView"];
+    RETURN_200 [label="Return 200\nTask added to objective"];
+    HANDLE_EXCEPTION [label="Catch Exception\nReturn error code and message"];
+
+    START -> AUTH;
+    AUTH -> AUTH_FAIL [label="fail"];
+    AUTH -> GET_TASK [label="success"];
+    GET_TASK -> TASK_404 [label="not found"];
+    GET_TASK -> GET_OBJECTIVE [label="found"];
+    GET_OBJECTIVE -> OBJ_404 [label="not found"];
+    GET_OBJECTIVE -> PERM_CHECK [label="found"];
+    PERM_CHECK -> RETURN_403 [label="unauthorized"];
+    PERM_CHECK -> ASSIGN_OBJECTIVE [label="authorized"];
+    ASSIGN_OBJECTIVE -> UPDATE_ASSIGNMENTS;
+    UPDATE_ASSIGNMENTS -> GATHER_USERS;
+    GATHER_USERS -> ITERATE_USERS;
+    ITERATE_USERS -> ASSIGN_FAIL [label="any fail"];
+    ITERATE_USERS -> RETURN_200 [label="all succeed"];
+
+    AUTH_FAIL -> HANDLE_EXCEPTION;
+    TASK_404 -> HANDLE_EXCEPTION;
+    OBJ_404 -> HANDLE_EXCEPTION;
+    RETURN_403 -> HANDLE_EXCEPTION;
+    ASSIGN_FAIL -> HANDLE_EXCEPTION;
+}

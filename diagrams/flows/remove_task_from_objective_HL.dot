@@ -1,0 +1,36 @@
+digraph RemoveTaskFromObjectiveViewHighLevel {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (POST request)"];
+    AUTH [label="Authenticate with JWT and IsAuthenticated"];
+    AUTH_FAIL [label="Return 401 Unauthorized"];
+    GET_TASK [label="Retrieve Task by task_id"];
+    TASK_404 [label="Return 404\nTask not found"];
+    CHECK_IF_OBJECTIVE [label="Check if task.objective exists"];
+    RETURN_400_NO_OBJ [label="Return 400\nTask has no objective"];
+    CHECK_PERMISSIONS [label="Check if user is staff or creator"];
+    RETURN_403 [label="Return 403\nNo permission to remove task"];
+    UNASSIGN_USERS [label="Unassign users from task"];
+    REMOVE_OBJECTIVE [label="Remove objective from task"];
+    RETURN_SUCCESS [label="Return 200\nTask removed"];
+    HANDLE_EXCEPTION [label="Catch Exception\nReturn error code and message"];
+
+    START -> AUTH;
+    AUTH -> AUTH_FAIL [label="fail"];
+    AUTH -> GET_TASK [label="success"];
+    GET_TASK -> TASK_404 [label="not found"];
+    GET_TASK -> CHECK_IF_OBJECTIVE [label="found"];
+    CHECK_IF_OBJECTIVE -> RETURN_400_NO_OBJ [label="false"];
+    CHECK_IF_OBJECTIVE -> CHECK_PERMISSIONS [label="true"];
+    CHECK_PERMISSIONS -> RETURN_403 [label="unauthorized"];
+    CHECK_PERMISSIONS -> UNASSIGN_USERS [label="authorized"];
+    UNASSIGN_USERS -> REMOVE_OBJECTIVE;
+    REMOVE_OBJECTIVE -> RETURN_SUCCESS;
+
+    AUTH_FAIL -> HANDLE_EXCEPTION;
+    TASK_404 -> HANDLE_EXCEPTION;
+    RETURN_400_NO_OBJ -> HANDLE_EXCEPTION;
+    RETURN_403 -> HANDLE_EXCEPTION;
+    REMOVE_OBJECTIVE -> HANDLE_EXCEPTION [label="error"];
+}

@@ -1,0 +1,38 @@
+digraph AddTaskToObjectiveViewHighLevel {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (POST request)"];
+    AUTH [label="Authenticate with JWT and IsAuthenticated"];
+    AUTH_FAIL [label="Return 401 Unauthorized"];
+    GET_TASK [label="Retrieve Task by task_id"];
+    TASK_404 [label="Return 404\nTask not found"];
+    GET_OBJECTIVE [label="Retrieve Objective by objective_id"];
+    OBJ_404 [label="Return 404\nObjective not found"];
+    CHECK_PERMISSIONS [label="Check if user is staff or creator"];
+    RETURN_403 [label="Return 403\nNo permission to add task"];
+    ASSIGN_OBJECTIVE [label="Assign objective to task"];
+    UPDATE_ASSIGNMENTS [label="Update TaskAssignment records"];
+    ASSIGN_USERS [label="Assign task to users from objective"];
+    RETURN_SUCCESS [label="Return 200\nSuccess"];
+    HANDLE_EXCEPTION [label="Catch Exception\nReturn error code and message"];
+
+    START -> AUTH;
+    AUTH -> AUTH_FAIL [label="fail"];
+    AUTH -> GET_TASK [label="success"];
+    GET_TASK -> TASK_404 [label="not found"];
+    GET_TASK -> GET_OBJECTIVE [label="found"];
+    GET_OBJECTIVE -> OBJ_404 [label="not found"];
+    GET_OBJECTIVE -> CHECK_PERMISSIONS [label="found"];
+    CHECK_PERMISSIONS -> RETURN_403 [label="unauthorized"];
+    CHECK_PERMISSIONS -> ASSIGN_OBJECTIVE [label="authorized"];
+    ASSIGN_OBJECTIVE -> UPDATE_ASSIGNMENTS;
+    UPDATE_ASSIGNMENTS -> ASSIGN_USERS;
+    ASSIGN_USERS -> RETURN_SUCCESS;
+
+    AUTH_FAIL -> HANDLE_EXCEPTION;
+    TASK_404 -> HANDLE_EXCEPTION;
+    OBJ_404 -> HANDLE_EXCEPTION;
+    RETURN_403 -> HANDLE_EXCEPTION;
+    ASSIGN_USERS -> HANDLE_EXCEPTION [label="error"];
+}
