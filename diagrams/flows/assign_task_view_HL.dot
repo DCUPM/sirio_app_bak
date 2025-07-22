@@ -1,27 +1,102 @@
-digraph AssignTaskViewHLFlow {
+digraph AssignTaskViewHighLevel {
     rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
-    START [label="Start (POST Request)"]
-    AUTH [label="JWT Auth + IsAuthenticated"]
-    EXTRACT_PARAMS [label="Extract task_id, user_id, assignment_date"]
-    LOAD_OBJECTS [label="Load Task, User, Objective"]
-    CHECK_EVENT_MODE [label="Is task an Event?"]
-    CHECK_EVENT_RULES [label="Event: Capacity + Self-join checks"]
-    CHECK_STAFF [label="Non-event: Is requester staff?"]
-    ASSIGN [label="Create TaskAssignment"]
-    DUPLICATE_CHECK [label="Check for duplicate assignment"]
-    RETURN_RESPONSE [label="Return Response"]
+    START [label="POST /assign-task"];
+    AUTH [label="Check JWT & IsAuthenticated"];
+    AUTH_OK [label="Authenticated"];
+    AUTH_FAIL [label="Return 401\nUnauthorized"];
 
-    START -> AUTH
-    AUTH -> EXTRACT_PARAMS
-    EXTRACT_PARAMS -> LOAD_OBJECTS
-    LOAD_OBJECTS -> CHECK_EVENT_MODE
-    CHECK_EVENT_MODE -> CHECK_EVENT_RULES [label="if Event"]
-    CHECK_EVENT_MODE -> CHECK_STAFF [label="if Task"]
-    CHECK_EVENT_RULES -> DUPLICATE_CHECK
-    CHECK_STAFF -> DUPLICATE_CHECK
-    DUPLICATE_CHECK -> ASSIGN [label="if not assigned"]
-    DUPLICATE_CHECK -> RETURN_RESPONSE [label="if already assigned"]
-    ASSIGN -> RETURN_RESPONSE
+    PARSE_INPUT [label="Parse task_id & user_id"];
+    INPUT_VALID [label="IDs Present"];
+    INVALID_INPUT [label="Return 400\nMissing IDs"];
+
+    GET_TASK [label="Get Task"];
+    TASK_FOUND [label="Task Found"];
+    TASK_NOT_FOUND [label="Return 404\nTask not found"];
+
+    GET_USER [label="Get User"];
+    USER_FOUND [label="User Found"];
+    USER_NOT_FOUND [label="Return 404\nUser not found"];
+
+    IS_EVENT [label="Is Event?"];
+    EVENT_YES [label="Yes"];
+    EVENT_NO [label="No"];
+
+    EVENT_FULL [label="Is Event Full?"];
+    EVENT_FULL_YES [label="Return 400\nEvent is full"];
+    EVENT_FULL_NO [label="Continue"];
+
+    IS_SELF_JOIN [label="Is Self Join?"];
+    SELF_YES [label="Yes"];
+    SELF_NO [label="No (Reject)"];
+    SELF_REJECT [label="Return 400\nUsers can only join events themselves"];
+
+    ALREADY_JOINED [label="Already Assigned?"];
+    JOINED_YES [label="Return 400\nAlready joined"];
+    JOINED_NO [label="Create TaskAssignment\n(Self Join)"];
+    RETURN_JOINED [label="Return 200\nJoined Event"];
+
+    IS_STAFF [label="Is Staff?"];
+    STAFF_YES [label="Yes"];
+    STAFF_NO [label="Return 403\nOnly staff can assign others"];
+
+    ALREADY_ASSIGNED [label="Already Assigned?"];
+    ASSIGNED_YES [label="Return 400\nAlready assigned"];
+    ASSIGNED_NO [label="Create TaskAssignment"];
+    RETURN_ASSIGNED [label="Return 200\nTask assigned"];
+
+    HANDLE_EXCEPTION [label="Catch Exception\nReturn error code and message"];
+
+    START -> AUTH;
+    AUTH -> AUTH_OK [label="success"];
+    AUTH -> AUTH_FAIL [label="fail"];
+    AUTH_FAIL -> HANDLE_EXCEPTION;
+
+    AUTH_OK -> PARSE_INPUT;
+    PARSE_INPUT -> INPUT_VALID [label="valid"];
+    PARSE_INPUT -> INVALID_INPUT [label="missing"];
+    INVALID_INPUT -> HANDLE_EXCEPTION;
+
+    INPUT_VALID -> GET_TASK;
+    GET_TASK -> TASK_FOUND [label="found"];
+    GET_TASK -> TASK_NOT_FOUND [label="not found"];
+    TASK_NOT_FOUND -> HANDLE_EXCEPTION;
+
+    TASK_FOUND -> GET_USER;
+    GET_USER -> USER_FOUND [label="found"];
+    GET_USER -> USER_NOT_FOUND [label="not found"];
+    USER_NOT_FOUND -> HANDLE_EXCEPTION;
+
+    USER_FOUND -> IS_EVENT;
+    IS_EVENT -> EVENT_YES [label="yes"];
+    IS_EVENT -> EVENT_NO [label="no"];
+
+    EVENT_YES -> EVENT_FULL;
+    EVENT_FULL -> EVENT_FULL_YES [label="yes"];
+    EVENT_FULL -> EVENT_FULL_NO [label="no"];
+    EVENT_FULL_YES -> HANDLE_EXCEPTION;
+
+    EVENT_FULL_NO -> IS_SELF_JOIN;
+    IS_SELF_JOIN -> SELF_YES [label="yes"];
+    IS_SELF_JOIN -> SELF_NO [label="no"];
+    SELF_NO -> SELF_REJECT;
+    SELF_REJECT -> HANDLE_EXCEPTION;
+
+    SELF_YES -> ALREADY_JOINED;
+    ALREADY_JOINED -> JOINED_YES [label="yes"];
+    ALREADY_JOINED -> JOINED_NO [label="no"];
+    JOINED_YES -> HANDLE_EXCEPTION;
+    JOINED_NO -> RETURN_JOINED;
+
+    EVENT_NO -> IS_STAFF;
+    IS_STAFF -> STAFF_YES [label="yes"];
+    IS_STAFF -> STAFF_NO [label="no"];
+    STAFF_NO -> HANDLE_EXCEPTION;
+
+    STAFF_YES -> ALREADY_ASSIGNED;
+    ALREADY_ASSIGNED -> ASSIGNED_YES [label="yes"];
+    ALREADY_ASSIGNED -> ASSIGNED_NO [label="no"];
+    ASSIGNED_YES -> HANDLE_EXCEPTION;
+    ASSIGNED_NO -> RETURN_ASSIGNED;
 }

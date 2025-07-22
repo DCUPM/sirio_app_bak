@@ -1,25 +1,87 @@
-digraph UnassignTaskViewHLFlow {
+digraph UnassignTaskViewHighLevel {
     rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
-    START [label="Start (POST Request)"]
-    AUTH [label="JWT Auth + IsAuthenticated"]
-    EXTRACT_PARAMS [label="Extract task_id, user_id"]
-    LOAD_OBJECTS [label="Load Task and User"]
-    CHECK_EVENT_MODE [label="Is task an Event?"]
-    SELF_UNASSIGN [label="If Event: user == requester"]
-    CHECK_STAFF [label="Non-event: Is requester staff?"]
-    DELETE_ASSIGNMENT [label="Delete TaskAssignment"]
-    RETURN_RESPONSE [label="Return Response"]
+    START [label="POST /unassign-task"];
+    AUTH [label="Check JWT & IsAuthenticated"];
+    AUTH_OK [label="Authenticated"];
+    AUTH_FAIL [label="Return 401\nUnauthorized"];
 
-    START -> AUTH
-    AUTH -> EXTRACT_PARAMS
-    EXTRACT_PARAMS -> LOAD_OBJECTS
-    LOAD_OBJECTS -> CHECK_EVENT_MODE
-    CHECK_EVENT_MODE -> SELF_UNASSIGN [label="if Event"]
-    CHECK_EVENT_MODE -> CHECK_STAFF [label="if Task"]
-    SELF_UNASSIGN -> DELETE_ASSIGNMENT
-    CHECK_STAFF -> DELETE_ASSIGNMENT [label="if staff"]
-    CHECK_STAFF -> RETURN_RESPONSE [label="if not staff (403)"]
-    DELETE_ASSIGNMENT -> RETURN_RESPONSE
+    PARSE_INPUT [label="Parse task_id & user_id"];
+    INPUT_VALID [label="IDs Present"];
+    INVALID_INPUT [label="Return 400\nMissing IDs"];
+
+    GET_TASK [label="Get Task"];
+    TASK_FOUND [label="Task Found"];
+    TASK_NOT_FOUND [label="Return 404\nTask not found"];
+
+    GET_USER [label="Get User"];
+    USER_FOUND [label="User Found"];
+    USER_NOT_FOUND [label="Return 404\nUser not found"];
+
+    GET_ASSIGNMENT [label="Find TaskAssignment"];
+    ASSIGNED [label="Assigned"];
+    NOT_ASSIGNED [label="Return 400\nTask not assigned"];
+
+    IS_EVENT [label="Is Event?"];
+    EVENT_YES [label="Yes"];
+    EVENT_NO [label="No"];
+
+    IS_SELF [label="Is Requester == User?"];
+    SELF_YES [label="Yes"];
+    SELF_NO [label="No"];
+    SELF_REJECT [label="Return 403\nOnly user can unassign self"];
+
+    IS_STAFF [label="Is Staff?"];
+    STAFF_YES [label="Yes"];
+    STAFF_NO [label="Return 403\nOnly staff can unassign others"];
+
+    DELETE_ASSIGNMENT [label="Delete Assignment"];
+    RETURN_SUCCESS [label="Return 200\nTask unassigned"];
+
+    HANDLE_EXCEPTION [label="Catch Exception\nReturn error code and message"];
+
+    START -> AUTH;
+    AUTH -> AUTH_OK [label="success"];
+    AUTH -> AUTH_FAIL [label="fail"];
+    AUTH_FAIL -> HANDLE_EXCEPTION;
+
+    AUTH_OK -> PARSE_INPUT;
+    PARSE_INPUT -> INPUT_VALID [label="valid"];
+    PARSE_INPUT -> INVALID_INPUT [label="missing"];
+    INVALID_INPUT -> HANDLE_EXCEPTION;
+
+    INPUT_VALID -> GET_TASK;
+    GET_TASK -> TASK_FOUND [label="found"];
+    GET_TASK -> TASK_NOT_FOUND [label="not found"];
+    TASK_NOT_FOUND -> HANDLE_EXCEPTION;
+
+    TASK_FOUND -> GET_USER;
+    GET_USER -> USER_FOUND [label="found"];
+    GET_USER -> USER_NOT_FOUND [label="not found"];
+    USER_NOT_FOUND -> HANDLE_EXCEPTION;
+
+    USER_FOUND -> GET_ASSIGNMENT;
+    GET_ASSIGNMENT -> ASSIGNED [label="found"];
+    GET_ASSIGNMENT -> NOT_ASSIGNED [label="not assigned"];
+    NOT_ASSIGNED -> HANDLE_EXCEPTION;
+
+    ASSIGNED -> IS_EVENT;
+    IS_EVENT -> EVENT_YES [label="yes"];
+    IS_EVENT -> EVENT_NO [label="no"];
+
+    EVENT_YES -> IS_SELF;
+    IS_SELF -> SELF_YES [label="yes"];
+    IS_SELF -> SELF_NO [label="no"];
+    SELF_NO -> SELF_REJECT;
+    SELF_REJECT -> HANDLE_EXCEPTION;
+    SELF_YES -> DELETE_ASSIGNMENT;
+
+    EVENT_NO -> IS_STAFF;
+    IS_STAFF -> STAFF_YES [label="yes"];
+    IS_STAFF -> STAFF_NO [label="no"];
+    STAFF_NO -> HANDLE_EXCEPTION;
+    STAFF_YES -> DELETE_ASSIGNMENT;
+
+    DELETE_ASSIGNMENT -> RETURN_SUCCESS;
 }

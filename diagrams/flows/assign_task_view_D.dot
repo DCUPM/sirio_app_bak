@@ -2,48 +2,96 @@ digraph AssignTaskViewDetailedFlow {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="POST /assign-task/"]
-    AUTH [label="JWTAuthentication + IsAuthenticated"]
-    GET_PARAMS [label="request.data: task_id, user_id, assignment_date"]
-    VALIDATE_PARAMS [label="Check missing task_id or user_id → 400"]
-    GET_TASK [label="Task.objects.get(pk=task_id)"]
-    GET_USER [label="User.objects.get(id=user_id)"]
-    GET_OBJECTIVE [label="task.objective if present"]
-    CHECK_EVENT [label="if isinstance(task, Event)"]
-    CHECK_CAPACITY [label="Event capacity not full?"]
-    CHECK_SELF_JOIN [label="User is requester?"]
-    EXISTS_ASSIGNMENT [label="Check TaskAssignment exists"]
+    START [label="Start (POST /assign-task)"]
+    AUTH [label="Check JWT & IsAuthenticated"]
+    RETURN_401 [label="Return 401\nUnauthorized"]
+
+    EXTRACT_IDS [label="Extract task_id and user_id from request"]
+    RETURN_400_MISSING_IDS [label="Return 400\nMissing task_id or user_id"]
+
+    FETCH_TASK [label="Get Task by ID"]
+    RETURN_404_TASK_NOT_FOUND [label="Return 404\nTask not found"]
+
+    FETCH_USER [label="Get User by ID"]
+    RETURN_404_USER_NOT_FOUND [label="Return 404\nUser not found"]
+
+    IS_EVENT [label="Check if task is event"]
+    EVENT_BRANCH [label="Yes"]
+    NON_EVENT_BRANCH [label="No"]
+
+    CHECK_EVENT_FULL [label="Check if event is full"]
+    RETURN_400_EVENT_FULL [label="Return 400\nEvent is full"]
+
+    IS_SELF_JOIN [label="Check if user == request.user"]
+    SELF_JOIN_YES [label="Yes"]
+    SELF_JOIN_NO [label="No"]
+    RETURN_400_NOT_SELF [label="Return 400\nUsers can only join events themselves"]
+
+    CHECK_ALREADY_JOINED [label="Check if TaskAssignment exists"]
+    RETURN_400_ALREADY_JOINED [label="Return 400\nAlready joined"]
+    CREATE_SELF_ASSIGNMENT [label="Create TaskAssignment (self join)"]
+    RETURN_200_JOINED [label="Return 200\nJoined event successfully"]
+
+    CHECK_IS_STAFF [label="Check if request.user.is_staff"]
+    IS_STAFF_YES [label="Yes"]
+    IS_STAFF_NO [label="No"]
+    RETURN_403_NOT_STAFF [label="Return 403\nOnly staff can assign others"]
+
+    CHECK_ALREADY_ASSIGNED [label="Check if TaskAssignment exists"]
+    RETURN_400_ALREADY_ASSIGNED [label="Return 400\nAlready assigned"]
     CREATE_ASSIGNMENT [label="Create TaskAssignment"]
-    CHECK_STAFF [label="if not Event: user.is_staff?"]
-    RETURN_SUCCESS [label="Return 200 OK"]
-    RETURN_DUPLICATE [label="Return 400: Already assigned"]
-    RETURN_EVENT_FULL [label="Return 400: Event full"]
-    RETURN_NO_STAFF [label="Return 403: Only staff can assign"]
-    RETURN_NOT_FOUND [label="Return 404: Task/User not found"]
-    RETURN_UNEXPECTED [label="Return 400: Unexpected error"]
+    RETURN_200_ASSIGNED [label="Return 200\nTask assigned"]
+
+    HANDLE_EXCEPTION [label="Catch Exception\nReturn error code and message"]
 
     START -> AUTH
-    AUTH -> GET_PARAMS
-    GET_PARAMS -> VALIDATE_PARAMS
-    VALIDATE_PARAMS -> GET_TASK [label="if valid"]
-    GET_TASK -> GET_USER
-    GET_USER -> GET_OBJECTIVE
-    GET_OBJECTIVE -> CHECK_EVENT
+    AUTH -> RETURN_401 [label="fail"]
+    AUTH -> EXTRACT_IDS [label="ok"]
+    RETURN_401 -> HANDLE_EXCEPTION
 
-    CHECK_EVENT -> CHECK_CAPACITY [label="if Event"]
-    CHECK_CAPACITY -> CHECK_SELF_JOIN [label="if not full"]
-    CHECK_CAPACITY -> RETURN_EVENT_FULL [label="if full"]
-    CHECK_SELF_JOIN -> EXISTS_ASSIGNMENT [label="if self"]
-    EXISTS_ASSIGNMENT -> CREATE_ASSIGNMENT [label="if not exists"]
-    EXISTS_ASSIGNMENT -> RETURN_DUPLICATE [label="if exists"]
-    CREATE_ASSIGNMENT -> RETURN_SUCCESS
+    EXTRACT_IDS -> RETURN_400_MISSING_IDS [label="missing"]
+    EXTRACT_IDS -> FETCH_TASK [label="ok"]
+    RETURN_400_MISSING_IDS -> HANDLE_EXCEPTION
 
-    CHECK_EVENT -> CHECK_STAFF [label="if not Event"]
-    CHECK_STAFF -> EXISTS_ASSIGNMENT [label="if staff"]
-    CHECK_STAFF -> RETURN_NO_STAFF [label="if not staff"]
+    FETCH_TASK -> RETURN_404_TASK_NOT_FOUND [label="not found"]
+    FETCH_TASK -> FETCH_USER [label="found"]
+    RETURN_404_TASK_NOT_FOUND -> HANDLE_EXCEPTION
 
-    VALIDATE_PARAMS -> RETURN_UNEXPECTED [label="if missing params"]
-    GET_TASK -> RETURN_NOT_FOUND [label="Task.DoesNotExist"]
-    GET_USER -> RETURN_NOT_FOUND [label="User.DoesNotExist"]
-    CREATE_ASSIGNMENT -> RETURN_UNEXPECTED [label="on error"]
+    FETCH_USER -> RETURN_404_USER_NOT_FOUND [label="not found"]
+    FETCH_USER -> IS_EVENT [label="found"]
+    RETURN_404_USER_NOT_FOUND -> HANDLE_EXCEPTION
+
+    IS_EVENT -> EVENT_BRANCH [label="yes"]
+    IS_EVENT -> NON_EVENT_BRANCH [label="no"]
+
+    EVENT_BRANCH -> CHECK_EVENT_FULL
+    CHECK_EVENT_FULL -> RETURN_400_EVENT_FULL [label="yes"]
+    CHECK_EVENT_FULL -> IS_SELF_JOIN [label="no"]
+    RETURN_400_EVENT_FULL -> HANDLE_EXCEPTION
+
+    IS_SELF_JOIN -> SELF_JOIN_YES [label="yes"]
+    IS_SELF_JOIN -> SELF_JOIN_NO [label="no"]
+
+    SELF_JOIN_NO -> RETURN_400_NOT_SELF
+    RETURN_400_NOT_SELF -> HANDLE_EXCEPTION
+
+    SELF_JOIN_YES -> CHECK_ALREADY_JOINED
+    CHECK_ALREADY_JOINED -> RETURN_400_ALREADY_JOINED [label="yes"]
+    CHECK_ALREADY_JOINED -> CREATE_SELF_ASSIGNMENT [label="no"]
+    RETURN_400_ALREADY_JOINED -> HANDLE_EXCEPTION
+
+    CREATE_SELF_ASSIGNMENT -> RETURN_200_JOINED
+
+    NON_EVENT_BRANCH -> CHECK_IS_STAFF
+    CHECK_IS_STAFF -> IS_STAFF_YES [label="yes"]
+    CHECK_IS_STAFF -> IS_STAFF_NO [label="no"]
+    IS_STAFF_NO -> RETURN_403_NOT_STAFF
+    RETURN_403_NOT_STAFF -> HANDLE_EXCEPTION
+
+    IS_STAFF_YES -> CHECK_ALREADY_ASSIGNED
+    CHECK_ALREADY_ASSIGNED -> RETURN_400_ALREADY_ASSIGNED [label="yes"]
+    CHECK_ALREADY_ASSIGNED -> CREATE_ASSIGNMENT [label="no"]
+    RETURN_400_ALREADY_ASSIGNED -> HANDLE_EXCEPTION
+
+    CREATE_ASSIGNMENT -> RETURN_200_ASSIGNED
 }

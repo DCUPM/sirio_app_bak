@@ -2,40 +2,80 @@ digraph UnassignTaskViewDetailedFlow {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="POST /unassign-task/"]
-    AUTH [label="JWTAuthentication + IsAuthenticated"]
-    GET_PARAMS [label="request.data: task_id, user_id"]
-    VALIDATE_PARAMS [label="Check missing task_id or user_id → 400"]
-    GET_TASK [label="Task.objects.get(id=task_id)"]
-    GET_USER [label="User.objects.get(id=user_id)"]
-    CHECK_EVENT [label="if isinstance(task, Event)"]
-    SELF_CHECK [label="if user == requester"]
-    DELETE_SELF_ASSIGN [label="Delete assignment (Event leave)"]
-    CHECK_STAFF [label="if not Event: user.is_staff?"]
+    START [label="Start (POST /unassign-task)"]
+    AUTH [label="Check JWT & IsAuthenticated"]
+    RETURN_401 [label="Return 401\nUnauthorized"]
+
+    EXTRACT_IDS [label="Extract task_id and user_id from request"]
+    RETURN_400_MISSING_IDS [label="Return 400\nMissing task_id or user_id"]
+
+    FETCH_TASK [label="Get Task by ID"]
+    RETURN_404_TASK_NOT_FOUND [label="Return 404\nTask not found"]
+
+    FETCH_USER [label="Get User by ID"]
+    RETURN_404_USER_NOT_FOUND [label="Return 404\nUser not found"]
+
+    FETCH_ASSIGNMENT [label="Get TaskAssignment"]
+    RETURN_400_NOT_ASSIGNED [label="Return 400\nTask not assigned to user"]
+
+    IS_EVENT [label="Check if task is event"]
+    EVENT_YES [label="Yes"]
+    EVENT_NO [label="No"]
+
+    IS_SELF [label="Check if request.user == user"]
+    IS_SELF_YES [label="Yes"]
+    IS_SELF_NO [label="No"]
+    RETURN_403_NOT_SELF [label="Return 403\nOnly user can unassign themselves"]
+
+    IS_STAFF [label="Check if request.user.is_staff"]
+    IS_STAFF_YES [label="Yes"]
+    IS_STAFF_NO [label="No"]
+    RETURN_403_NOT_STAFF [label="Return 403\nOnly staff can unassign others"]
+
     DELETE_ASSIGNMENT [label="Delete TaskAssignment"]
-    RETURN_SUCCESS [label="Return 200 OK"]
-    RETURN_NO_STAFF [label="Return 403: Only staff can unassign"]
-    RETURN_NOT_FOUND [label="Return 404: Task/User not found"]
-    RETURN_UNEXPECTED [label="Return 400: Unexpected error"]
+    RETURN_200 [label="Return 200\nTask unassigned successfully"]
+
+    HANDLE_EXCEPTION [label="Catch Exception\nReturn error code and message"]
 
     START -> AUTH
-    AUTH -> GET_PARAMS
-    GET_PARAMS -> VALIDATE_PARAMS
-    VALIDATE_PARAMS -> GET_TASK [label="if valid"]
-    GET_TASK -> GET_USER
-    GET_USER -> CHECK_EVENT
+    AUTH -> RETURN_401 [label="fail"]
+    AUTH -> EXTRACT_IDS [label="ok"]
+    RETURN_401 -> HANDLE_EXCEPTION
 
-    CHECK_EVENT -> SELF_CHECK [label="if Event"]
-    SELF_CHECK -> DELETE_SELF_ASSIGN [label="if requester"]
-    DELETE_SELF_ASSIGN -> RETURN_SUCCESS
+    EXTRACT_IDS -> RETURN_400_MISSING_IDS [label="missing"]
+    EXTRACT_IDS -> FETCH_TASK [label="ok"]
+    RETURN_400_MISSING_IDS -> HANDLE_EXCEPTION
 
-    CHECK_EVENT -> CHECK_STAFF [label="if not Event"]
-    CHECK_STAFF -> DELETE_ASSIGNMENT [label="if staff"]
-    CHECK_STAFF -> RETURN_NO_STAFF [label="if not staff"]
-    DELETE_ASSIGNMENT -> RETURN_SUCCESS
+    FETCH_TASK -> RETURN_404_TASK_NOT_FOUND [label="not found"]
+    FETCH_TASK -> FETCH_USER [label="found"]
+    RETURN_404_TASK_NOT_FOUND -> HANDLE_EXCEPTION
 
-    VALIDATE_PARAMS -> RETURN_UNEXPECTED [label="if missing params"]
-    GET_TASK -> RETURN_NOT_FOUND [label="Task.DoesNotExist"]
-    GET_USER -> RETURN_NOT_FOUND [label="User.DoesNotExist"]
-    DELETE_ASSIGNMENT -> RETURN_UNEXPECTED [label="on error"]
+    FETCH_USER -> RETURN_404_USER_NOT_FOUND [label="not found"]
+    FETCH_USER -> FETCH_ASSIGNMENT [label="found"]
+    RETURN_404_USER_NOT_FOUND -> HANDLE_EXCEPTION
+
+    FETCH_ASSIGNMENT -> RETURN_400_NOT_ASSIGNED [label="not found"]
+    FETCH_ASSIGNMENT -> IS_EVENT [label="found"]
+    RETURN_400_NOT_ASSIGNED -> HANDLE_EXCEPTION
+
+    IS_EVENT -> EVENT_YES [label="yes"]
+    IS_EVENT -> EVENT_NO [label="no"]
+
+    EVENT_YES -> IS_SELF
+    IS_SELF -> IS_SELF_YES [label="yes"]
+    IS_SELF -> IS_SELF_NO [label="no"]
+    IS_SELF_NO -> RETURN_403_NOT_SELF
+    RETURN_403_NOT_SELF -> HANDLE_EXCEPTION
+
+    IS_SELF_YES -> DELETE_ASSIGNMENT
+
+    EVENT_NO -> IS_STAFF
+    IS_STAFF -> IS_STAFF_YES [label="yes"]
+    IS_STAFF -> IS_STAFF_NO [label="no"]
+    IS_STAFF_NO -> RETURN_403_NOT_STAFF
+    RETURN_403_NOT_STAFF -> HANDLE_EXCEPTION
+
+    IS_STAFF_YES -> DELETE_ASSIGNMENT
+
+    DELETE_ASSIGNMENT -> RETURN_200
 }
