@@ -2,29 +2,56 @@ digraph UnassignObjectiveDetailed {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="Start (API Request)"]
-    AUTH [label="JWT Auth + IsAuthenticated"]
-    CHECK_STAFF [label="Is request.user.is_staff?"]
-    EXTRACT_IDS [label="Extract user_id & objective_id"]
-    VALIDATE_IDS [label="Validate both are integers"]
-    GET_USER [label="Get UserProfile by user_id"]
-    CHECK_USER_TYPE [label="Check user.is_staff == False"]
-    GET_OBJECTIVE [label="Get Objective by objective_id"]
-    CHECK_TASKS [label="Check tasks exist for objective"]
-    LOOP_TASKS [label="Loop: Delete TaskAssignments for user"]
-    COUNT_DELETED [label="Track delete count"]
-    RETURN_RESPONSE [label="Return 200 with delete count"]
+    START [label="Start (POST Request)"]
+    AUTH [label="JWTAuthentication + IsAuthenticated"]
+    AUTH_FAIL [label="Return 401 Unauthorized"]
+
+    CHECK_STAFF [label="if not request.user.is_staff"]
+    RETURN_403 [label="Return 403\nOnly staff can unassign"]
+
+    CHECK_PARAMS [label="if not objective_id or not user_id"]
+    RETURN_400_PARAMS [label="Return 400\nMissing parameters"]
+
+    GET_OBJECTIVE [label="Objective.objects.get(pk=objective_id)"]
+    RETURN_404_OBJ [label="Return 404\nObjective not found"]
+
+    GET_USER [label="User.objects.get(pk=user_id)"]
+    RETURN_404_USER [label="Return 404\nUser not found"]
+
+    GET_TASKS [label="objective.tasks.all()"]
+
+    LOOP_TASKS [label="for task in tasks"]
+    UNASSIGN_CALL [label="Call UnassignTaskView\nwith task and auth"]
+    UNASSIGN_FAIL [label="Return error from failed call"]
+
+    RETURN_200 [label="Return 200\nAll tasks unassigned"]
+    HANDLE_EXCEPTION [label="Catch Exception\nReturn error code and message"]
 
     START -> AUTH
-    AUTH -> CHECK_STAFF
-    CHECK_STAFF -> EXTRACT_IDS [label="True"]
-    CHECK_STAFF -> RETURN_RESPONSE [label="False → 403 Forbidden", style=dashed]
-    EXTRACT_IDS -> VALIDATE_IDS
-    VALIDATE_IDS -> GET_USER
-    GET_USER -> CHECK_USER_TYPE
-    CHECK_USER_TYPE -> GET_OBJECTIVE
-    GET_OBJECTIVE -> CHECK_TASKS
-    CHECK_TASKS -> LOOP_TASKS
-    LOOP_TASKS -> COUNT_DELETED
-    COUNT_DELETED -> RETURN_RESPONSE
+    AUTH -> AUTH_FAIL [label="failure"]
+    AUTH -> CHECK_STAFF [label="success"]
+
+    CHECK_STAFF -> RETURN_403 [label="true"]
+    CHECK_STAFF -> CHECK_PARAMS [label="false"]
+
+    CHECK_PARAMS -> RETURN_400_PARAMS [label="true"]
+    CHECK_PARAMS -> GET_OBJECTIVE [label="false"]
+
+    GET_OBJECTIVE -> RETURN_404_OBJ [label="except"]
+    GET_OBJECTIVE -> GET_USER [label="ok"]
+
+    GET_USER -> RETURN_404_USER [label="except"]
+    GET_USER -> GET_TASKS [label="ok"]
+
+    GET_TASKS -> LOOP_TASKS
+    LOOP_TASKS -> UNASSIGN_CALL
+    UNASSIGN_CALL -> UNASSIGN_FAIL [label="failure"]
+    UNASSIGN_CALL -> RETURN_200 [label="all succeed"]
+
+    AUTH_FAIL -> HANDLE_EXCEPTION
+    RETURN_403 -> HANDLE_EXCEPTION
+    RETURN_400_PARAMS -> HANDLE_EXCEPTION
+    RETURN_404_OBJ -> HANDLE_EXCEPTION
+    RETURN_404_USER -> HANDLE_EXCEPTION
+    UNASSIGN_FAIL -> HANDLE_EXCEPTION
 }

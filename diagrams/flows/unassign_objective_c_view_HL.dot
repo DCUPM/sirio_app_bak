@@ -1,0 +1,55 @@
+digraph UnassignObjectiveHighLevel {
+    rankdir=TB;
+    node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
+
+    START [label="Start (POST Request)"]
+    AUTH [label="Authenticate with JWT and IsAuthenticated"]
+    AUTH_FAIL [label="Return 401 Unauthorized"]
+
+    IS_STAFF [label="Is user staff?"]
+    RETURN_403 [label="Return 403\nOnly staff can unassign"]
+
+    VALIDATE_PARAMS [label="Are objective_id and user_id provided?"]
+    RETURN_400_PARAMS [label="Return 400\nMissing parameters"]
+
+    GET_OBJECTIVE [label="Get Objective"]
+    RETURN_404_OBJ [label="Return 404\nObjective not found"]
+
+    GET_USER [label="Get User"]
+    RETURN_404_USER [label="Return 404\nUser not found"]
+
+    GET_TASKS [label="Fetch all tasks of objective"]
+
+    UNASSIGN_TASKS [label="Loop through tasks and call UnassignTaskView"]
+    UNASSIGN_FAILED [label="Return error\nfrom failed unassign"]
+
+    RETURN_SUCCESS [label="Return 200\nAll tasks unassigned"]
+    HANDLE_EXCEPTION [label="Catch Exception\nReturn error code and message"]
+
+    START -> AUTH
+    AUTH -> AUTH_FAIL [label="failure"]
+    AUTH -> IS_STAFF [label="success"]
+
+    IS_STAFF -> RETURN_403 [label="no"]
+    IS_STAFF -> VALIDATE_PARAMS [label="yes"]
+
+    VALIDATE_PARAMS -> RETURN_400_PARAMS [label="no"]
+    VALIDATE_PARAMS -> GET_OBJECTIVE [label="yes"]
+
+    GET_OBJECTIVE -> RETURN_404_OBJ [label="not found"]
+    GET_OBJECTIVE -> GET_USER [label="found"]
+
+    GET_USER -> RETURN_404_USER [label="not found"]
+    GET_USER -> GET_TASKS [label="found"]
+
+    GET_TASKS -> UNASSIGN_TASKS
+    UNASSIGN_TASKS -> UNASSIGN_FAILED [label="any fail"]
+    UNASSIGN_TASKS -> RETURN_SUCCESS [label="all succeed"]
+
+    AUTH_FAIL -> HANDLE_EXCEPTION
+    RETURN_403 -> HANDLE_EXCEPTION
+    RETURN_400_PARAMS -> HANDLE_EXCEPTION
+    RETURN_404_OBJ -> HANDLE_EXCEPTION
+    RETURN_404_USER -> HANDLE_EXCEPTION
+    UNASSIGN_FAILED -> HANDLE_EXCEPTION
+}
