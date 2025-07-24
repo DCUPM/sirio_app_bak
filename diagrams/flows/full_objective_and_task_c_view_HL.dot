@@ -1,20 +1,80 @@
-digraph FullObjectiveAndTaskCViewHLFlow{
+digraph FullObjectiveAndTaskCViewHighLevel {
     rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
-	START [label="Start (API Request)"]
-	AUTH [label="JWT Auth + IsAuthenticated"]
-	CHECK_STAFF [label="Check if user is staff"]
-	PARSE_INPUT [label="Parse objectives & tasks"]
-	PROCESS_OBJS [label="Create/Update Objectives"]
-	PROCESS_TASKS [label="Create/Update Tasks (linked or standalone)"]
-	RETURN_RESPONSE [label="Return Response"]
+    START [label="Start (POST Request)"]
+    AUTH [label="Authenticate with JWT and IsAuthenticated"]
+    AUTH_FAIL [label="Return 401 Unauthorized"]
 
-	START -> AUTH
-	AUTH -> CHECK_STAFF
-	CHECK_STAFF -> PARSE_INPUT [label="if staff"]
-	CHECK_STAFF -> RETURN_RESPONSE [label="if not staff (403)"]
-	PARSE_INPUT -> PROCESS_OBJS
-	PROCESS_OBJS -> PROCESS_TASKS
-	PROCESS_TASKS -> RETURN_RESPONSE
+    CHECK_STAFF [label="Check if user is staff"]
+    RETURN_403 [label="Return 403\nOnly staff can create"]
+
+    PROCESS_OBJECTIVES [label="Loop through objectives"]
+    CHECK_OBJECTIVE_ID [label="Check if objective_id exists"]
+
+    UPDATE_OBJECTIVE [label="Update objective"]
+    CREATE_OBJECTIVE [label="Create objective"]
+
+    CHECK_RESPONSE_OBJECTIVE [label="Check objective response status"]
+    RETURN_400_OBJECTIVE [label="Return 400\nError creating/updating objective"]
+
+    PROCESS_TASKS [label="Loop through nested tasks"]
+    CHECK_TASK_ID [label="Check if task_id exists"]
+
+    UPDATE_TASK [label="Update task"]
+    CREATE_TASK [label="Create task"]
+
+    CHECK_RESPONSE_TASK [label="Check task response status"]
+    RETURN_400_TASK [label="Return 400\nError creating/updating task"]
+
+    PROCESS_STANDALONE_TASKS [label="Loop through standalone tasks"]
+    CHECK_STANDALONE_TASK_ID [label="Check if task_id exists"]
+
+    UPDATE_STANDALONE [label="Update standalone task"]
+    CREATE_STANDALONE [label="Create standalone task"]
+
+    CHECK_RESPONSE_STANDALONE [label="Check standalone task response status"]
+    RETURN_400_STANDALONE [label="Return 400\nError processing standalone task"]
+
+    RETURN_SUCCESS [label="Return 201\nAll objectives and tasks processed"]
+    HANDLE_EXCEPTION [label="Catch Exception\nReturn error code and message"]
+
+    START -> AUTH
+    AUTH -> AUTH_FAIL [label="failure"]
+    AUTH -> CHECK_STAFF [label="success"]
+    AUTH_FAIL -> HANDLE_EXCEPTION
+
+    CHECK_STAFF -> RETURN_403 [label="not staff"]
+    CHECK_STAFF -> PROCESS_OBJECTIVES [label="staff"]
+    RETURN_403 -> HANDLE_EXCEPTION
+
+    PROCESS_OBJECTIVES -> CHECK_OBJECTIVE_ID
+    CHECK_OBJECTIVE_ID -> UPDATE_OBJECTIVE [label="exists"]
+    CHECK_OBJECTIVE_ID -> CREATE_OBJECTIVE [label="missing"]
+
+    UPDATE_OBJECTIVE -> CHECK_RESPONSE_OBJECTIVE
+    CREATE_OBJECTIVE -> CHECK_RESPONSE_OBJECTIVE
+    CHECK_RESPONSE_OBJECTIVE -> RETURN_400_OBJECTIVE [label="error"]
+    CHECK_RESPONSE_OBJECTIVE -> PROCESS_TASKS [label="success"]
+    RETURN_400_OBJECTIVE -> HANDLE_EXCEPTION
+
+    PROCESS_TASKS -> CHECK_TASK_ID
+    CHECK_TASK_ID -> UPDATE_TASK [label="exists"]
+    CHECK_TASK_ID -> CREATE_TASK [label="missing"]
+
+    UPDATE_TASK -> CHECK_RESPONSE_TASK
+    CREATE_TASK -> CHECK_RESPONSE_TASK
+    CHECK_RESPONSE_TASK -> RETURN_400_TASK [label="error"]
+    CHECK_RESPONSE_TASK -> PROCESS_STANDALONE_TASKS [label="success"]
+    RETURN_400_TASK -> HANDLE_EXCEPTION
+
+    PROCESS_STANDALONE_TASKS -> CHECK_STANDALONE_TASK_ID
+    CHECK_STANDALONE_TASK_ID -> UPDATE_STANDALONE [label="exists"]
+    CHECK_STANDALONE_TASK_ID -> CREATE_STANDALONE [label="missing"]
+
+    UPDATE_STANDALONE -> CHECK_RESPONSE_STANDALONE
+    CREATE_STANDALONE -> CHECK_RESPONSE_STANDALONE
+    CHECK_RESPONSE_STANDALONE -> RETURN_400_STANDALONE [label="error"]
+    CHECK_RESPONSE_STANDALONE -> RETURN_SUCCESS [label="success"]
+    RETURN_400_STANDALONE -> HANDLE_EXCEPTION
 }

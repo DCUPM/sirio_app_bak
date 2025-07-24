@@ -1,45 +1,98 @@
-digraph FullObjectiveAndTaskCViewDetFlow {
+digraph FullObjectiveAndTaskCViewDetailed {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    START [label="Start"];
-	AUTH [label="Authenticate User"];
-	CHECK [label="Check request.user.is_staff"];
-	LOOP_OBJS [label="Loop over objectives[]"];
-	UPDATE_OBJ [label="PUT to UpdateObjectiveView"];
-	CREATE_OBJ [label="POST to CreateObjectiveView"];
-	RESP_OBJ [label="Check Response Status"];
-	LOOP_TASKS [label="Loop over tasks[] of objective"];
-	UPDATE_TASK [label="PUT to Update*TaskView"];
-	CREATE_TASK [label="POST to Create*TaskView"];
-	RESP_TASK [label="Check Response Status"];
-	LOOP_STANDALONE [label="Loop over standalone tasks[]"];
-	RESP_STANDALONE [label="Check Response"];
-	DONE [label="Build Final Response & Return"];
+    START [label="POST /full-objective-task"]
+    AUTH [label="Check JWT & IsAuthenticated"]
+    AUTH_FAIL [label="Return 401 Unauthorized"]
 
-	START -> AUTH;
-	AUTH -> CHECK;
-	CHECK -> LOOP_OBJS [label="if staff"];
-	CHECK -> DONE [label="403 Response if not"];
+    IS_STAFF [label="if not request.user.is_staff"]
+    RETURN_403 [label="Return 403\nOnly staff users allowed"]
 
-	LOOP_OBJS -> UPDATE_OBJ [label="if objective_id"];
-	LOOP_OBJS -> CREATE_OBJ [label="else"];
-	UPDATE_OBJ -> RESP_OBJ;
-	CREATE_OBJ -> RESP_OBJ;
-	RESP_OBJ -> LOOP_TASKS;
+    INIT_VARS [label="Initialize lists & views"]
+    LOOP_OBJECTIVES [label="for objective in request.data['objectives']"]
 
-	LOOP_TASKS -> UPDATE_TASK [label="if task_id"];
-	LOOP_TASKS -> CREATE_TASK [label="else"];
-	UPDATE_TASK -> RESP_TASK;
-	CREATE_TASK -> RESP_TASK;
-	RESP_TASK -> LOOP_TASKS [label="next task"];
-	LOOP_TASKS -> LOOP_OBJS [label="next objective"];
+    CHECK_OBJECTIVE_ID [label="if objective_id"]
+    BUILD_UPDATE_REQUEST [label="Build PUT request for UpdateObjectiveView"]
+    CALL_UPDATE [label="Call UpdateObjectiveView"]
+    BUILD_CREATE_REQUEST [label="Build POST request for CreateObjectiveView"]
+    CALL_CREATE [label="Call CreateObjectiveView"]
 
-	LOOP_OBJS -> LOOP_STANDALONE;
-	LOOP_STANDALONE -> UPDATE_TASK [label="if task_id"];
-	LOOP_STANDALONE -> CREATE_TASK [label="else"];
-	UPDATE_TASK -> RESP_STANDALONE;
-	CREATE_TASK -> RESP_STANDALONE;
-	RESP_STANDALONE -> LOOP_STANDALONE [label="next standalone"];
-	LOOP_STANDALONE -> DONE;
+    CHECK_OBJ_RESPONSE [label="if response.status_code not in [200, 201]"]
+    RETURN_400_OBJ [label="Return 400\nObjective creation/update failed"]
+
+    PROCESS_TASKS [label="for task in objective['tasks']"]
+    CHECK_TASK_ID [label="if task_id"]
+
+    BUILD_TASK_UPDATE_REQ [label="Build PUT for task update"]
+    CALL_TASK_UPDATE [label="Call Update<Task>View"]
+    BUILD_TASK_CREATE_REQ [label="Build POST for task create"]
+    CALL_TASK_CREATE [label="Call Create<Task>View"]
+
+    CHECK_TASK_RESPONSE [label="if response.status_code not in [200, 201]"]
+    RETURN_400_TASK [label="Return 400\nTask failed"]
+
+    LOOP_STANDALONE [label="for task in request.data['tasks']"]
+    CHECK_STANDALONE_ID [label="if task_id"]
+
+    BUILD_STAND_UPDATE [label="Build PUT for standalone task"]
+    CALL_STAND_UPDATE [label="Call Update<Task>View"]
+    BUILD_STAND_CREATE [label="Build POST for standalone task"]
+    CALL_STAND_CREATE [label="Call Create<Task>View"]
+
+    CHECK_STAND_RESPONSE [label="if response.status_code not in [200, 201]"]
+    RETURN_400_STAND [label="Return 400\nStandalone task failed"]
+
+    RETURN_201 [label="Return 201\nCreated/Updated objectives and tasks"]
+    HANDLE_EXCEPTION [label="Catch Exception\nReturn error code and message"]
+
+    START -> AUTH
+    AUTH -> AUTH_FAIL [label="fail"]
+    AUTH -> IS_STAFF [label="success"]
+    AUTH_FAIL -> HANDLE_EXCEPTION
+
+    IS_STAFF -> RETURN_403 [label="false"]
+    IS_STAFF -> INIT_VARS [label="true"]
+    RETURN_403 -> HANDLE_EXCEPTION
+
+    INIT_VARS -> LOOP_OBJECTIVES
+    LOOP_OBJECTIVES -> CHECK_OBJECTIVE_ID
+
+    CHECK_OBJECTIVE_ID -> BUILD_UPDATE_REQUEST [label="true"]
+    CHECK_OBJECTIVE_ID -> BUILD_CREATE_REQUEST [label="false"]
+
+    BUILD_UPDATE_REQUEST -> CALL_UPDATE
+    BUILD_CREATE_REQUEST -> CALL_CREATE
+
+    CALL_UPDATE -> CHECK_OBJ_RESPONSE
+    CALL_CREATE -> CHECK_OBJ_RESPONSE
+    CHECK_OBJ_RESPONSE -> RETURN_400_OBJ [label="fail"]
+    CHECK_OBJ_RESPONSE -> PROCESS_TASKS [label="success"]
+    RETURN_400_OBJ -> HANDLE_EXCEPTION
+
+    PROCESS_TASKS -> CHECK_TASK_ID
+    CHECK_TASK_ID -> BUILD_TASK_UPDATE_REQ [label="true"]
+    CHECK_TASK_ID -> BUILD_TASK_CREATE_REQ [label="false"]
+
+    BUILD_TASK_UPDATE_REQ -> CALL_TASK_UPDATE
+    BUILD_TASK_CREATE_REQ -> CALL_TASK_CREATE
+
+    CALL_TASK_UPDATE -> CHECK_TASK_RESPONSE
+    CALL_TASK_CREATE -> CHECK_TASK_RESPONSE
+    CHECK_TASK_RESPONSE -> RETURN_400_TASK [label="fail"]
+    CHECK_TASK_RESPONSE -> LOOP_STANDALONE [label="success"]
+    RETURN_400_TASK -> HANDLE_EXCEPTION
+
+    LOOP_STANDALONE -> CHECK_STANDALONE_ID
+    CHECK_STANDALONE_ID -> BUILD_STAND_UPDATE [label="true"]
+    CHECK_STANDALONE_ID -> BUILD_STAND_CREATE [label="false"]
+
+    BUILD_STAND_UPDATE -> CALL_STAND_UPDATE
+    BUILD_STAND_CREATE -> CALL_STAND_CREATE
+
+    CALL_STAND_UPDATE -> CHECK_STAND_RESPONSE
+    CALL_STAND_CREATE -> CHECK_STAND_RESPONSE
+    CHECK_STAND_RESPONSE -> RETURN_400_STAND [label="fail"]
+    CHECK_STAND_RESPONSE -> RETURN_201 [label="success"]
+    RETURN_400_STAND -> HANDLE_EXCEPTION
 }
