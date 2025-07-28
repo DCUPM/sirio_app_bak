@@ -358,6 +358,44 @@ class CreateNormalTaskView(generics.CreateAPIView):
     queryset = NormalTask.objects.all()
     serializer_class = NormalTaskSerializer
 
+    @extend_schema(
+        request=NormalTaskSerializer,
+        responses={
+            201: NormalTaskSerializer,
+            400: OpenApiTypes.OBJECT,
+            403: OpenApiTypes.OBJECT,
+        },
+        examples=[
+            OpenApiExample(
+                name="Successful creation",
+                summary="Example of a successfully created normal task",
+                value={
+                    "id": 10,
+                    "cabecera": "Daily Standup",
+                    "cuerpo": "Short daily sync with the team",
+                    "puntos": 3,
+                    "estado": 1,  # ACTIVO
+                    "objective": 7,
+                    "periodicidad": 0  # DIARIA
+                },
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Only staff can create",
+                summary="Attempt by non-staff user",
+                value={"error": "Only staff users can create tasks"},
+                status_codes=["403"],
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Validation error",
+                summary="Missing required field",
+                value={"error": "cabecera is required"},
+                status_codes=["400"],
+                response_only=True
+            )
+        ]
+    )
     def create(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
@@ -407,6 +445,46 @@ class CreatePunctualTaskView(generics.CreateAPIView):
     queryset = PunctualTask.objects.all()
     serializer_class = PunctualTaskSerializer
 
+    @extend_schema(
+        request=PunctualTaskSerializer,
+        responses={
+            201: PunctualTaskSerializer,
+            400: OpenApiTypes.OBJECT,
+            403: OpenApiTypes.OBJECT
+        },
+        examples=[
+            OpenApiExample(
+                name="Successful creation",
+                summary="Example of a successfully created punctual task",
+                value={
+                    "id": 12,
+                    "cabecera": "Reunión con el cliente",
+                    "cuerpo": "Presentar avances del sprint",
+                    "puntos": 4,
+                    "estado": 1,
+                    "objective": 3,
+                    "fecha_inicio": "2025-08-01",
+                    "fecha_fin": "2025-08-01",
+                    "ubicacion": "Sala 2B"
+                },
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Only staff can create",
+                summary="Attempt by non-staff user",
+                value={"error": "Only staff users can create tasks"},
+                status_codes=["403"],
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Validation error",
+                summary="Missing required field",
+                value={"error": "fecha_inicio is required"},
+                status_codes=["400"],
+                response_only=True
+            )
+        ]
+    )
     def create(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
@@ -454,6 +532,52 @@ class CreateEventView(generics.CreateAPIView):
     queryset = Event.objects.all()
     serializer_class = EventSerializer
 
+    @extend_schema(
+        request=EventSerializer,
+        responses={
+            201: EventSerializer,
+            400: OpenApiTypes.OBJECT,
+            403: OpenApiTypes.OBJECT
+        },
+        examples=[
+            OpenApiExample(
+                'Successful creation',
+                summary='Example of a successfully created event',
+                value={
+                    'id': 12,
+                    'cabecera': 'Hackathon 2025',
+                    'cuerpo': 'University-wide coding event',
+                    'puntos': 8,
+                    'estado': 1,
+                    'objective': 3,
+                    'fecha_inicio': '2025-09-15',
+                    'fecha_fin': '2025-09-16',
+                    'limite_integrantes': 20,
+                    'ubicacion': 'Campus Auditorium'
+                },
+                response_only=True
+            ),
+            OpenApiExample(
+                'Missing required fields',
+                summary='Error when required fields are missing',
+                value={
+                    'fecha_inicio': ['This field is required.'],
+                    'fecha_fin': ['This field is required.']
+                },
+                response_only=True,
+                status_codes=["400"]
+            ),
+            OpenApiExample(
+                'Not staff user',
+                summary='Error when non-staff user tries to create event',
+                value={
+                    'error': 'Only staff users can create tasks'
+                },
+                response_only=True,
+                status_codes=["403"]
+            ),
+        ]
+    )
     def create(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
@@ -501,6 +625,44 @@ class UpdateNormalTaskView(generics.UpdateAPIView):
     queryset = NormalTask.objects.all()
     serializer_class = NormalTaskSerializer
 
+    @extend_schema(
+        request=NormalTaskSerializer,
+        responses={
+            200: NormalTaskSerializer,
+            400: OpenApiTypes.OBJECT,
+            403: OpenApiTypes.OBJECT,
+        },
+        examples=[
+            OpenApiExample(
+                name="Successful update",
+                summary="Example of a successfully updated normal task",
+                value={
+                    "id": 10,
+                    "cabecera": "Updated Standup",
+                    "cuerpo": "Updated description",
+                    "puntos": 4,
+                    "estado": 1,
+                    "objective": 7,
+                    "periodicidad": 1  # SEMANAL
+                },
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Forbidden",
+                summary="Attempt to update by a non-staff user",
+                value={"error": "Only staff users can update tasks"},
+                status_codes=["403"],
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Validation error",
+                summary="Missing required field",
+                value={"error": "cabecera is required"},
+                status_codes=["400"],
+                response_only=True
+            )
+        ]
+    )
     def update(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
@@ -549,6 +711,44 @@ class UpdatePunctualTaskView(generics.UpdateAPIView):
     queryset = PunctualTask.objects.all()
     serializer_class = PunctualTaskSerializer
 
+    @extend_schema(
+        request=PunctualTaskSerializer,
+        responses={
+            200: PunctualTaskSerializer,
+            400: OpenApiTypes.OBJECT,
+            403: OpenApiTypes.OBJECT,
+        },
+        examples=[
+            OpenApiExample(
+                name="Successful update",
+                summary="Example of a successfully updated punctual task",
+                value={
+                    "id": 21,
+                    "cabecera": "Team Meeting",
+                    "cuerpo": "Monthly planning session",
+                    "puntos": 5,
+                    "estado": 1,  # ACTIVO
+                    "objective": 3,
+                    "fecha": "2025-08-20T14:00:00Z"
+                },
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Forbidden",
+                summary="Attempt to update by a non-staff user",
+                value={"error": "Only staff users can update tasks"},
+                status_codes=["403"],
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Validation error",
+                summary="Missing required field or invalid data",
+                value={"error": "fecha is required"},
+                status_codes=["400"],
+                response_only=True
+            )
+        ]
+    )
     def update(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
@@ -597,6 +797,45 @@ class UpdateEventView(generics.UpdateAPIView):
     queryset = Event.objects.all()
     serializer_class = EventSerializer
 
+    @extend_schema(
+        request=EventSerializer,
+        responses={
+            200: EventSerializer,
+            400: OpenApiTypes.OBJECT,
+            403: OpenApiTypes.OBJECT,
+        },
+        examples=[
+            OpenApiExample(
+                name="Successful update",
+                summary="Example of a successfully updated event",
+                value={
+                    "id": 13,
+                    "cabecera": "Client Demo",
+                    "cuerpo": "Demonstration for the client stakeholders",
+                    "puntos": 4,
+                    "estado": 1,  # ACTIVO
+                    "objective": 6,
+                    "fecha_inicio": "2025-08-15T10:00:00Z",
+                    "fecha_fin": "2025-08-15T11:00:00Z"
+                },
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Forbidden",
+                summary="Attempt to update an event by a non-staff user",
+                value={"error": "Only staff users can update tasks"},
+                status_codes=["403"],
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Validation error",
+                summary="Missing or invalid field during event update",
+                value={"error": "fecha_inicio must be earlier than fecha_fin"},
+                status_codes=["400"],
+                response_only=True
+            )
+        ]
+    )
     def update(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
@@ -644,6 +883,36 @@ class DeleteNormalTaskView(generics.DestroyAPIView):
     permission_classes = [IsAuthenticated]
     queryset = NormalTask.objects.all()
 
+    @extend_schema(
+        responses={
+            204: None,
+            403: OpenApiTypes.OBJECT,
+            400: OpenApiTypes.OBJECT,
+        },
+        examples=[
+            OpenApiExample(
+                name="Successful deletion",
+                summary="Task deleted successfully (no content)",
+                value=None,
+                status_codes=["204"],
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Forbidden",
+                summary="Attempt to delete a task by a non-staff user",
+                value={"error": "Only staff users can delete tasks"},
+                status_codes=["403"],
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Deletion error",
+                summary="Server-side error while deleting a task",
+                value={"error": "Something went wrong"},
+                status_codes=["400"],
+                response_only=True
+            )
+        ]
+    )
     def destroy(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
@@ -691,6 +960,36 @@ class DeletePunctualTaskView(generics.DestroyAPIView):
     permission_classes = [IsAuthenticated]
     queryset = PunctualTask.objects.all()
 
+    @extend_schema(
+        responses={
+            204: None,
+            403: OpenApiTypes.OBJECT,
+            400: OpenApiTypes.OBJECT,
+        },
+        examples=[
+            OpenApiExample(
+                name="Successful deletion",
+                summary="Task deleted successfully (no content)",
+                value=None,
+                status_codes=["204"],
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Forbidden",
+                summary="Attempt to delete a punctual task by a non-staff user",
+                value={"error": "Only staff users can delete tasks"},
+                status_codes=["403"],
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Deletion error",
+                summary="Server-side error while deleting a punctual task",
+                value={"error": "Something went wrong"},
+                status_codes=["400"],
+                response_only=True
+            )
+        ]
+    )
     def destroy(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
