@@ -1,25 +1,81 @@
-digraph FullUserCViewDetFlow {
+digraph FullUserCViewDetailed {
     rankdir=TB;
     node [shape=box, style=filled, color=lightyellow, fontname="Helvetica"];
 
-    Start -> "Is user authenticated and (is_staff or is_superuser)?";
-    "Is user authenticated and (is_staff or is_superuser)?" -> "Return 403 Forbidden" [label="No"];
-    "Is user authenticated and (is_staff or is_superuser)?" -> "Extract list of users from request" [label="Yes"];
+    START [label="POST /wrap-full-user"]
+    AUTH [label="JWTAuthentication + IsAuthenticated"]
+    AUTH_FAILED [label="Return 401\nAuthentication credentials were not provided"]
 
-    "Extract list of users from request" -> "For each user in the list:";
-    "For each user in the list:" -> "Extract username/email/tipo";
-    "Extract username/email/tipo" -> "Determine if user exists";
+    CHECK_IS_STAFF [label="if not request.user.is_staff"]
+    RETURN_403 [label="Return 403\nOnly staff users can perform this operation"]
 
-    "Determine if user exists" -> "If exists, call WrapUpdateUserView" [label="Yes"];
-    "Determine if user exists" -> "If new, call WrapRegisterUserView" [label="No"];
+    CHECK_LIST_INSTANCE [label="not isinstance(request.data, list)"]
+    RETURN_400_LIST [label="Return 400\nRequest body must be a list of users"]
 
-    "If exists, call WrapUpdateUserView" -> "Update profile and store user_id";
-    "If new, call WrapRegisterUserView" -> "Create user and store user_id";
+    FOR_USER [label="for user_data in request.data"]
+    CHECK_REQUIRED [label="Check username and email in user_data"]
+    SKIP_ERROR_LOG [label="Append error and continue"]
 
-    "Create user and store user_id" -> "Optionally assign overseer(s)";
-    "Update profile and store user_id" -> "Optionally assign overseer(s)";
-    "Optionally assign overseer(s)" -> "Optionally assign objective(s)";
+    TRY_GET_USER [label="User.objects.get by username/email"]
+    USER_FOUND [label="user exists\nis_new_user = False"]
+    USER_NOT_FOUND [label="user not found\nis_new_user = True"]
 
-    "Optionally assign objective(s)" -> "Finish loop and compile response";
-    "Finish loop and compile response" -> "Return list of all created/updated users";
+    CALL_UPDATE [label="PATCH /wrap-user\nWrapUpdateUserView"]
+    CALL_REGISTER [label="POST /wrap-user\nWrapRegisterUserView"]
+
+    CHECK_STATUS_CODE [label="response.status_code in [200, 201]?"]
+    ADD_SUCCESS [label="Add user_id and username to created_users"]
+    ADD_FAILURE [label="Append response.data to errors"]
+
+    ASSIGN_OBJECTIVES [label="POST /assign-objective\nAssignObjectiveCView"]
+    ASSIGN_TASKS [label="POST /assign-task\nAssignTaskView"]
+    ASSIGN_OVERSEERS [label="POST /assign-overseer\nAssignOverseerView"]
+
+    RETURN_207 [label="Return 207 with users and errors"]
+    HANDLE_EXCEPTION [label="Catch Exception\nReturn error code and message"]
+
+    START -> AUTH
+    AUTH -> AUTH_FAILED [label="fail"]
+    AUTH -> CHECK_IS_STAFF [label="pass"]
+
+    CHECK_IS_STAFF -> RETURN_403 [label="not staff"]
+    CHECK_IS_STAFF -> CHECK_LIST_INSTANCE [label="staff"]
+
+    CHECK_LIST_INSTANCE -> RETURN_400_LIST [label="not list"]
+    CHECK_LIST_INSTANCE -> FOR_USER [label="is list"]
+
+    FOR_USER -> CHECK_REQUIRED
+    CHECK_REQUIRED -> SKIP_ERROR_LOG [label="missing"]
+    CHECK_REQUIRED -> TRY_GET_USER [label="ok"]
+
+    TRY_GET_USER -> USER_FOUND [label="found"]
+    TRY_GET_USER -> USER_NOT_FOUND [label="not found"]
+
+    USER_FOUND -> CALL_UPDATE
+    USER_NOT_FOUND -> CALL_REGISTER
+
+    CALL_UPDATE -> CHECK_STATUS_CODE
+    CALL_REGISTER -> CHECK_STATUS_CODE
+
+    CHECK_STATUS_CODE -> ADD_SUCCESS [label="yes"]
+    CHECK_STATUS_CODE -> ADD_FAILURE [label="no"]
+
+    ADD_SUCCESS -> ASSIGN_OBJECTIVES
+    ADD_FAILURE -> FOR_USER [label="next"]
+    SKIP_ERROR_LOG -> FOR_USER [label="next"]
+
+    ASSIGN_OBJECTIVES -> ASSIGN_TASKS
+    ASSIGN_TASKS -> ASSIGN_OVERSEERS
+    ASSIGN_OVERSEERS -> FOR_USER [label="next"]
+
+    FOR_USER -> RETURN_207 [label="done"]
+
+    AUTH_FAILED -> HANDLE_EXCEPTION
+    RETURN_403 -> HANDLE_EXCEPTION
+    RETURN_400_LIST -> HANDLE_EXCEPTION
+    CALL_UPDATE -> HANDLE_EXCEPTION [label="exception"]
+    CALL_REGISTER -> HANDLE_EXCEPTION [label="exception"]
+    ASSIGN_OBJECTIVES -> HANDLE_EXCEPTION [label="error"]
+    ASSIGN_TASKS -> HANDLE_EXCEPTION [label="error"]
+    ASSIGN_OVERSEERS -> HANDLE_EXCEPTION [label="error"]
 }

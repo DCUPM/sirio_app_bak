@@ -1,13 +1,80 @@
-digraph FullUserCViewHLFlow {
+digraph FullUserCViewHighLevel {
     rankdir=TB;
     node [shape=box, style=filled, color=lightblue, fontname="Helvetica"];
 
-    Start -> "Is requesting user authenticated and staff or admin?";
-    "Is requesting user authenticated and staff or admin?" -> "Parse input JSON";
-    "Is requesting user authenticated and staff or admin?" -> "Return 403 Forbidden" [label="No"];
+    START [label="Start (POST Request)"]
+    AUTH [label="Authenticate with JWT and IsAuthenticated"]
+    AUTH_FAILED [label="Return 401 Unauthorized"]
 
-    "Parse input JSON" -> "Iterate over user entries";
-    "Iterate over user entries" -> "Call WrapRegisterUserView or WrapUpdateUserView for each user";
-    "Call WrapRegisterUserView or WrapUpdateUserView for each user" -> "Optionally assign objectives and overseers";
-    "Optionally assign objectives and overseers" -> "Return response with all created/updated users";
+    CHECK_STAFF [label="Is user staff?"]
+    RETURN_403 [label="Return 403 Forbidden"]
+
+    CHECK_LIST_BODY [label="Is request body a list?"]
+    RETURN_400_LIST [label="Return 400
+Request body must be a list"]
+
+    ITERATE_USERS [label="Iterate over each user in list"]
+
+    CHECK_USERNAME_EMAIL [label="Check username and email present"]
+    SKIP_INCOMPLETE [label="Skip user,
+log error"]
+
+    FIND_EXISTING_USER [label="Find user by username or email"]
+    USER_FOUND [label="User exists"]
+    USER_NOT_FOUND [label="User does not exist"]
+
+    CALL_UPDATE_VIEW [label="Call WrapUpdateUserView"]
+    CALL_REGISTER_VIEW [label="Call WrapRegisterUserView"]
+
+    RESPONSE_VALID [label="Is response 200 or 201?"]
+    ADD_USER_SUCCESS [label="Add user to success list"]
+    ADD_USER_ERROR [label="Log response error"]
+
+    ASSIGN_OBJECTIVES [label="Assign objectives via AssignObjectiveCView"]
+    ASSIGN_TASKS [label="Assign tasks via AssignTaskView"]
+    ASSIGN_OVERSEERS [label="Assign overseers via AssignOverseerView"]
+
+    RETURN_207 [label="Return 207 Multi-Status with results"]
+
+    HANDLE_EXCEPTION [label="Catch Exception\nReturn error code and message"]
+
+    START -> AUTH
+    AUTH -> AUTH_FAILED [label="failure"]
+    AUTH -> CHECK_STAFF [label="success"]
+
+    CHECK_STAFF -> RETURN_403 [label="not staff"]
+    CHECK_STAFF -> CHECK_LIST_BODY [label="is staff"]
+
+    CHECK_LIST_BODY -> RETURN_400_LIST [label="not a list"]
+    CHECK_LIST_BODY -> ITERATE_USERS [label="valid list"]
+
+    ITERATE_USERS -> CHECK_USERNAME_EMAIL
+    CHECK_USERNAME_EMAIL -> SKIP_INCOMPLETE [label="missing"]
+    CHECK_USERNAME_EMAIL -> FIND_EXISTING_USER [label="present"]
+
+    FIND_EXISTING_USER -> USER_FOUND [label="exists"]
+    FIND_EXISTING_USER -> USER_NOT_FOUND [label="not found"]
+
+    USER_FOUND -> CALL_UPDATE_VIEW
+    USER_NOT_FOUND -> CALL_REGISTER_VIEW
+
+    CALL_UPDATE_VIEW -> RESPONSE_VALID
+    CALL_REGISTER_VIEW -> RESPONSE_VALID
+
+    RESPONSE_VALID -> ADD_USER_SUCCESS [label="valid"]
+    RESPONSE_VALID -> ADD_USER_ERROR [label="invalid"]
+
+    ADD_USER_SUCCESS -> ASSIGN_OBJECTIVES
+    ASSIGN_OBJECTIVES -> ASSIGN_TASKS
+    ASSIGN_TASKS -> ASSIGN_OVERSEERS
+    ASSIGN_OVERSEERS -> ITERATE_USERS [label="next user"]
+
+    SKIP_INCOMPLETE -> ITERATE_USERS [label="next user"]
+    ADD_USER_ERROR -> ITERATE_USERS [label="next user"]
+
+    ITERATE_USERS -> RETURN_207 [label="done"]
+
+    AUTH_FAILED -> HANDLE_EXCEPTION
+    RETURN_403 -> HANDLE_EXCEPTION
+    RETURN_400_LIST -> HANDLE_EXCEPTION
 }
