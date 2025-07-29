@@ -1037,6 +1037,36 @@ class DeleteEventView(generics.DestroyAPIView):
     permission_classes = [IsAuthenticated]
     queryset = Event.objects.all()
 
+    @extend_schema(
+        responses={
+            204: None,
+            403: OpenApiTypes.OBJECT,
+            400: OpenApiTypes.OBJECT,
+        },
+        examples=[
+            OpenApiExample(
+                name="Successful deletion",
+                summary="Event deleted successfully (no content)",
+                value=None,
+                status_codes=["204"],
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Forbidden",
+                summary="Attempt to delete an event by a non-staff user",
+                value={"error": "Only staff users can delete tasks"},
+                status_codes=["403"],
+                response_only=True
+            ),
+            OpenApiExample(
+                name="Deletion error",
+                summary="Server-side error while deleting an event",
+                value={"error": "Something went wrong"},
+                status_codes=["400"],
+                response_only=True
+            )
+        ]
+    )
     def destroy(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
@@ -1083,6 +1113,66 @@ class AssignTaskView(generics.GenericAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        request={
+            "application/json": {
+                "type": "object",
+                "properties": {
+                    "task_id": {"type": "integer"},
+                    "user_id": {"type": "integer"},
+                    "assignment_date": {"type": "string", "format": "date", "nullable": True}
+                },
+                "required": ["task_id", "user_id"]
+            }
+        },
+        responses={
+            200: OpenApiTypes.OBJECT,
+            400: OpenApiTypes.OBJECT,
+            403: OpenApiTypes.OBJECT,
+            404: OpenApiTypes.OBJECT,
+        },
+        examples=[
+            OpenApiExample(
+                name="Assign task to another user (staff only)",
+                request_only=True,
+                value={
+                    "task_id": 12,
+                    "user_id": 5,
+                    "assignment_date": "2025-07-29"
+                },
+            ),
+            OpenApiExample(
+                name="Join an event (non-staff user self-assign)",
+                request_only=True,
+                value={
+                    "task_id": 7,
+                    "user_id": 3
+                }
+            ),
+            OpenApiExample(
+                name="Successful assignment response",
+                response_only=True,
+                value={"message": "Task assigned successfully"}
+            ),
+            OpenApiExample(
+                name="Error: Task already assigned",
+                response_only=True,
+                value={"error": "Task already assigned to this user"}
+            ),
+            OpenApiExample(
+                name="Error: Event is full",
+                response_only=True,
+                value={"error": "Event is full"}
+            ),
+            OpenApiExample(
+                name="Error: Only staff users can assign tasks",
+                response_only=True,
+                value={"error": "Only staff users can assign tasks"}
+            ),
+        ],
+        operation_id="assignTask",
+        description="Assign a task to a user. Only staff can assign tasks to others. Non-staff users can only join events themselves."
+    )
     def post(self, request, *args, **kwargs):
         task_id = request.data.get('task_id')
         user_id = request.data.get('user_id')
@@ -1245,6 +1335,67 @@ class UnassignTaskView(generics.GenericAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        request={
+            "application/json": {
+                "type": "object",
+                "properties": {
+                    "task_id": {"type": "integer"},
+                    "user_id": {"type": "integer"},
+                },
+                "required": ["task_id", "user_id"]
+            }
+        },
+        responses={
+            200: OpenApiTypes.OBJECT,
+            400: OpenApiTypes.OBJECT,
+            403: OpenApiTypes.OBJECT,
+            404: OpenApiTypes.OBJECT,
+        },
+        examples=[
+            OpenApiExample(
+                name="Unassign task (staff only)",
+                request_only=True,
+                value={
+                    "task_id": 12,
+                    "user_id": 5
+                },
+            ),
+            OpenApiExample(
+                name="Leave event (non-staff self-unassign)",
+                request_only=True,
+                value={
+                    "task_id": 7,
+                    "user_id": 3
+                },
+            ),
+            OpenApiExample(
+                name="Successful unassignment response",
+                response_only=True,
+                value={"message": "Task unassigned successfully"},
+            ),
+            OpenApiExample(
+                name="Successful event leave response",
+                response_only=True,
+                value={"message": "You have successfully left the event"},
+            ),
+            OpenApiExample(
+                name="Error: Only staff users can unassign tasks",
+                response_only=True,
+                value={"error": "Only staff users can unassign tasks"},
+            ),
+            OpenApiExample(
+                name="Error: Task or user does not exist",
+                response_only=True,
+                value={"error": "Task with ID 999 does not exist"},
+            ),
+        ],
+        operation_id="unassignTask",
+        description=(
+                "Unassign a task from a user. Staff users can unassign any user from any task. "
+                "Non-staff users can only unassign themselves from events."
+        ),
+    )
     def post(self, request, *args, **kwargs):
         task_id = request.data.get('task_id')
         user_id = request.data.get('user_id')
@@ -1357,6 +1508,59 @@ class DeliverTaskView(generics.GenericAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        request={
+            "application/json": {
+                "type": "object",
+                "properties": {
+                    "task_id": {"type": "integer"}
+                },
+                "required": ["task_id"]
+            }
+        },
+        responses={
+            200: OpenApiTypes.OBJECT,
+            400: OpenApiTypes.OBJECT,
+        },
+        examples=[
+            OpenApiExample(
+                name="Successful task delivery",
+                request_only=True,
+                value={"task_id": 42},
+            ),
+            OpenApiExample(
+                name="Success response",
+                response_only=True,
+                value={"message": "Task delivered successfully"},
+            ),
+            OpenApiExample(
+                name="Error: task_id missing",
+                response_only=True,
+                value={"error": "Task ID is required"},
+            ),
+            OpenApiExample(
+                name="Error: invalid task",
+                response_only=True,
+                value={"error": "Invalid task ID: 999"},
+            ),
+            OpenApiExample(
+                name="Error: no assignment",
+                response_only=True,
+                value={"error": "No task assignment found for user 3 and task 42"},
+            ),
+            OpenApiExample(
+                name="Error: already delivered",
+                response_only=True,
+                value={"error": "Task has already been delivered"},
+            ),
+        ],
+        operation_id="deliverTask",
+        description=(
+                "Mark a task as delivered by the authenticated user. "
+                "Only users assigned to the task may deliver it. "
+                "If the task was previously rejected, this action resets the rejection state."
+        ),
+    )
     def post(self, request, *args, **kwargs):
         task_id = request.data.get('task_id')
 
@@ -1448,6 +1652,85 @@ class CompleteTaskView(generics.GenericAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        request={
+            "application/json": {
+                "type": "object",
+                "properties": {
+                    "task_id": {"type": "integer"},
+                    "user_id": {"type": "integer"},
+                    "completion_date": {"type": "string", "format": "date", "nullable": True},
+                    "rejection_reason": {"type": "string", "nullable": True},
+                },
+                "required": ["task_id", "user_id"]
+            }
+        },
+        responses={
+            200: OpenApiTypes.OBJECT,
+            400: OpenApiTypes.OBJECT,
+            403: OpenApiTypes.OBJECT,
+        },
+        examples=[
+            OpenApiExample(
+                name="Mark task as completed",
+                request_only=True,
+                value={
+                    "task_id": 42,
+                    "user_id": 3
+                }
+            ),
+            OpenApiExample(
+                name="Reject task",
+                request_only=True,
+                value={
+                    "task_id": 42,
+                    "user_id": 3,
+                    "rejection_reason": "Not enough detail"
+                }
+            ),
+            OpenApiExample(
+                name="Success response - completed",
+                response_only=True,
+                value={"message": "Task completed successfully"},
+            ),
+            OpenApiExample(
+                name="Success response - rejected",
+                response_only=True,
+                value={"message": "Task rejected successfully"},
+            ),
+            OpenApiExample(
+                name="Error: missing task_id",
+                response_only=True,
+                value={"error": "Task ID is required"},
+            ),
+            OpenApiExample(
+                name="Error: task does not exist",
+                response_only=True,
+                value={"error": "Invalid task ID: 999"},
+            ),
+            OpenApiExample(
+                name="Error: missing user_id",
+                response_only=True,
+                value={"error": "User ID is required for staff users"},
+            ),
+            OpenApiExample(
+                name="Error: no deliver_date",
+                response_only=True,
+                value={"error": "Task cannot be completed without a deliver_date"},
+            ),
+            OpenApiExample(
+                name="Error: unauthorized user",
+                response_only=True,
+                value={"error": "Only staff users can complete or reject tasks"},
+            ),
+        ],
+        operation_id="completeOrRejectTask",
+        description=(
+                "Marks a task as completed or rejected by a staff user. "
+                "Requires both `task_id` and `user_id`. "
+                "If a `rejection_reason` is provided, the task is rejected, and the user may re-deliver it."
+        )
+    )
     def post(self, request, *args, **kwargs):
         task_id = request.data.get('task_id')
 
