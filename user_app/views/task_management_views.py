@@ -27,53 +27,71 @@ class ListTasksView(ListAPIView):
         return tasks
 
     @extend_schema(
+        summary="List tasks with filters, expansion and user profile enrichment",
+        description=(
+                "Returns tasks grouped by type (normal_tasks, punctual_tasks, events) with optional filters and expansions.\n\n"
+                "**Behavior**:\n"
+                "- If the requester is a non-staff user, results can be restricted to tasks assigned to them (depending on the view logic).\n"
+                "- Staff users can typically list broader datasets.\n\n"
+                "**Parameters**:\n"
+                "- `user_id`: filter tasks assigned to a specific user.\n"
+                "- `objective_id`: filter by objective.\n"
+                "- `include_standalone`: if `true`, include tasks without objective.\n"
+                "- `show_profile`: if `true`, each task's `users` map can include a user profile payload.\n"
+                "- `expand_objective`: if `true`, `objective` is expanded as an object `{id, nombre}` instead of an ID.\n"
+                "- `state`: one of `assigned`, `delivered`, `completed`, `rejected` (when supported by the view).\n"
+                "- `overseer`: filter tasks assigned to users who list this overseer.\n\n"
+                "**Notes**:\n"
+                "- The exact shape of `users` may vary: it can be a map keyed by user_id with assignment details and (optionally) profile data.\n"
+                "- No auditing fields are expected in the request for listings."
+        ),
         parameters=[
             OpenApiParameter(
                 name='user_id',
                 type=OpenApiTypes.INT,
-                location='query', # OpenApiParameter.QUERY to avoid warning
+                location='query',  # OpenApiParameter.QUERY to avoid warning
                 description='Filter tasks assigned to this user ID (optional)',
                 required=False
             ),
             OpenApiParameter(
                 name='objective_id',
                 type=OpenApiTypes.INT,
-                location='query', # OpenApiParameter.QUERY to avoid warning
+                location='query',  # OpenApiParameter.QUERY to avoid warning
                 description='Filter tasks by this objective ID (optional)',
                 required=False
             ),
             OpenApiParameter(
                 name='include_standalone',
                 type=OpenApiTypes.BOOL,
-                location='query', # OpenApiParameter.QUERY to avoid warning
+                location='query',  # OpenApiParameter.QUERY to avoid warning
                 description='If true, include standalone tasks without objective (default: false)',
                 required=False
             ),
             OpenApiParameter(
                 name='show_profile',
                 type=OpenApiTypes.BOOL,
-                location='query', # OpenApiParameter.QUERY to avoid warning
+                location='query',  # OpenApiParameter.QUERY to avoid warning
                 description='If true, include user profiles in the response (default: false)',
                 required=False
             ),
             OpenApiParameter(
                 name='expand_objective',
                 type=OpenApiTypes.BOOL,
-                location='query', # OpenApiParameter.QUERY to avoid warning
+                location='query',  # OpenApiParameter.QUERY to avoid warning
                 description='If true, expand objective field with its data (default: false)',
                 required=False
             ),
             OpenApiParameter(
                 name='state',
                 type=OpenApiTypes.STR,
-                location='query', # OpenApiParameter.QUERY to avoid warning
+                location='query',  # OpenApiParameter.QUERY to avoid warning
                 description='Filter by task assignment state (assigned, delivered, completed, rejected)',
                 required=False
             ),
             OpenApiParameter(
                 name='overseer',
                 type=OpenApiTypes.INT,
-                location='query', # OpenApiParameter.QUERY to avoid warning
+                location='query',  # OpenApiParameter.QUERY to avoid warning
                 description='Filter tasks assigned to users who have this overseer ID in their overseers list (optional)',
                 required=False
             ),
@@ -84,7 +102,7 @@ class ListTasksView(ListAPIView):
                 response=OpenApiTypes.OBJECT
             ),
             400: OpenApiResponse(
-                description='Bad request (e.g., invalid user_id or objective_id).',
+                description='Bad request (e.g., invalid user_id/objective_id, invalid state).',
                 response=OpenApiTypes.OBJECT
             ),
         },
@@ -123,9 +141,11 @@ class ListTasksView(ListAPIView):
                     'punctual_tasks': [],
                     'events': []
                 },
-                response_only=True
+                response_only=True,
+                status_codes=['200']
             )
-        ]
+        ],
+        operation_id="listTasksWithFilters"
     )
     def list(self, request, *args, **kwargs):
         try:
