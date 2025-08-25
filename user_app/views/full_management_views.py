@@ -15,6 +15,8 @@ from django.test.client import RequestFactory
 
 from user_app.utils import *
 
+from drf_spectacular.utils import OpenApiExample, OpenApiResponse, OpenApiParameter, extend_schema
+
 from dj_rest_auth.registration.views import RegisterView
 from user_app.views.user_management_views import UpdateUserProfileView, AssignOverseerView
 from user_app.views.objective_management_views import AssignObjectiveCView, CreateObjectiveView, UpdateObjectiveView
@@ -26,6 +28,110 @@ class WrapRegisterUserView(generics.GenericAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="Register a new user with profile",
+        description=(
+                "Registers a new user and updates their profile in a single step.\n\n"
+                "**Access control:**\n"
+                "- Authentication required (JWT).\n"
+                "- `tipo=0` (normal user): Only staff or admin can create.\n"
+                "- `tipo=1` (staff user): Only superusers can create.\n\n"
+                "**Validation rules:**\n"
+                "- `username` and `email` are required.\n"
+                "- `tipo` must be 0 or 1.\n"
+                "- DNI/NIE/Pasaporte is validated.\n"
+                "- Username and email must be unique."
+        ),
+        request={
+            "application/json": OpenApiExample(
+                name="Register user request",
+                summary="Valid request to create user with profile",
+                value={
+                    "username": "newuser",
+                    "email": "newuser@example.com",
+                    "password1": "StrongPass!123",
+                    "password2": "StrongPass!123",
+                    "profile": {
+                        "dni_nie_pasaporte": "12345678A",
+                        "tipo": 0,
+                        "first_name": "Alice",
+                        "last_name": "Smith"
+                    }
+                },
+                request_only=True
+            )
+        },
+        responses={
+            201: OpenApiResponse(
+                description="User successfully created and profile updated.",
+                examples=[
+                    OpenApiExample(
+                        name="Successful creation",
+                        summary="User created with profile",
+                        value={
+                            "user_id": 42,
+                            "username": "newuser",
+                            "email": "newuser@example.com",
+                            "profile": {
+                                "dni_nie_pasaporte": "12345678A",
+                                "tipo": 0,
+                                "first_name": "Alice",
+                                "last_name": "Smith"
+                            }
+                        },
+                        response_only=True,
+                        status_codes=["201"]
+                    )
+                ]
+            ),
+            400: OpenApiResponse(
+                description="Invalid request data.",
+                examples=[
+                    OpenApiExample(
+                        name="Missing username or email",
+                        summary="Validation error",
+                        value={"error": "Username and email are required"},
+                        response_only=True,
+                        status_codes=["400"]
+                    ),
+                    OpenApiExample(
+                        name="Invalid tipo",
+                        summary="Tipo must be 0 or 1",
+                        value={"error": "Invalid tipo value; must be 0 or 1"},
+                        response_only=True,
+                        status_codes=["400"]
+                    ),
+                    OpenApiExample(
+                        name="NIF/DNI validation error",
+                        summary="Invalid DNI",
+                        value={"error": "Invalid DNI format"},
+                        response_only=True,
+                        status_codes=["400"]
+                    )
+                ]
+            ),
+            403: OpenApiResponse(
+                description="Permission denied.",
+                examples=[
+                    OpenApiExample(
+                        name="Non-staff creating normal user",
+                        summary="Only staff or admin can create tipo=0",
+                        value={"error": "Only staff or admin can register normal users"},
+                        response_only=True,
+                        status_codes=["403"]
+                    ),
+                    OpenApiExample(
+                        name="Non-superuser creating staff",
+                        summary="Only admin can create tipo=1",
+                        value={"error": "Only admin users can register staff users"},
+                        response_only=True,
+                        status_codes=["403"]
+                    )
+                ]
+            )
+        },
+        operation_id="wrapRegisterUser"
+    )
     def post(self, request):
         try:
             data = request.data
@@ -153,6 +259,135 @@ class WrapUpdateUserView(generics.GenericAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="Update a user and profile",
+        description=(
+                "Updates an existing user and their profile in a single step.\n\n"
+                "**Access control:**\n"
+                "- Authentication required (JWT).\n"
+                "- `tipo=0` (normal user): Only staff or admin can update, unless it's the user's own profile.\n"
+                "- `tipo=1` (staff user): Only superusers can update, unless it's the user's own profile.\n\n"
+                "**Validation rules:**\n"
+                "- DNI/NIE/Pasaporte is validated if provided.\n"
+                "- Email must be valid format.\n"
+                "- Password requires confirmation (`password1` & `password2`) and must pass validators."
+        ),
+        parameters=[
+            OpenApiParameter(
+                name="user_id",
+                type=int,
+                location='path', #OpenApiParameter.PATH changed to path to avoid warning,
+                description="ID of the user to update"
+            )
+        ],
+        request={
+            "application/json": OpenApiExample(
+                name="Update user request",
+                summary="Valid request to update user and profile",
+                value={
+                    "email": "updateduser@example.com",
+                    "first_name": "Alice",
+                    "last_name": "Johnson",
+                    "password1": "NewStrongPass!456",
+                    "password2": "NewStrongPass!456",
+                    "profile": {
+                        "dni_nie_pasaporte": "87654321B",
+                        "tipo": 0
+                    }
+                },
+                request_only=True
+            )
+        },
+        responses={
+            200: OpenApiResponse(
+                description="User successfully updated and profile synchronized.",
+                examples=[
+                    OpenApiExample(
+                        name="Successful update",
+                        summary="User updated",
+                        value={
+                            "user_id": 42,
+                            "username": "updateduser",
+                            "email": "updateduser@example.com",
+                            "profile": {
+                                "dni_nie_pasaporte": "87654321B",
+                                "tipo": 0,
+                                "first_name": "Alice",
+                                "last_name": "Johnson"
+                            }
+                        },
+                        response_only=True,
+                        status_codes=["200"]
+                    )
+                ]
+            ),
+            400: OpenApiResponse(
+                description="Invalid request data.",
+                examples=[
+                    OpenApiExample(
+                        name="Invalid DNI",
+                        summary="NIF/DNI validation error",
+                        value={"error": "Invalid DNI format"},
+                        response_only=True,
+                        status_codes=["400"]
+                    ),
+                    OpenApiExample(
+                        name="Invalid email format",
+                        summary="Email validation error",
+                        value={"error": "Invalid email: ['Enter a valid email address.']"},
+                        response_only=True,
+                        status_codes=["400"]
+                    ),
+                    OpenApiExample(
+                        name="Passwords do not match",
+                        summary="Password mismatch",
+                        value={"error": "Passwords do not match"},
+                        response_only=True,
+                        status_codes=["400"]
+                    ),
+                    OpenApiExample(
+                        name="Password confirmation missing",
+                        summary="Missing password2",
+                        value={"error": "Password confirmation is required"},
+                        response_only=True,
+                        status_codes=["400"]
+                    )
+                ]
+            ),
+            403: OpenApiResponse(
+                description="Permission denied.",
+                examples=[
+                    OpenApiExample(
+                        name="Non-staff updating normal user",
+                        summary="Only staff or admin can update tipo=0",
+                        value={"error": "Only staff or admin can update normal users"},
+                        response_only=True,
+                        status_codes=["403"]
+                    ),
+                    OpenApiExample(
+                        name="Non-superuser updating staff user",
+                        summary="Only admin can update tipo=1",
+                        value={"error": "Only admin users can update staff users"},
+                        response_only=True,
+                        status_codes=["403"]
+                    )
+                ]
+            ),
+            404: OpenApiResponse(
+                description="User not found.",
+                examples=[
+                    OpenApiExample(
+                        name="User does not exist",
+                        summary="Invalid user_id",
+                        value={"error": "User not found"},
+                        response_only=True,
+                        status_codes=["404"]
+                    )
+                ]
+            )
+        },
+        operation_id="wrapUpdateUser"
+    )
     def patch(self, request, user_id):
         try:
             data = request.data
@@ -259,6 +494,116 @@ class FullUserCView(generics.GenericAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="Batch create/update users with assignments",
+        description=(
+                "This endpoint allows **staff users** to create or update multiple users at once, "
+                "including assigning objectives, tasks, and overseers.\n\n"
+                "**Access control:**\n"
+                "- Only staff users can perform this operation.\n\n"
+                "**Behavior:**\n"
+                "- If a user with the given `username` or `email` already exists, that user is updated.\n"
+                "- Otherwise, a new user is created.\n"
+                "- Each user can also receive objectives, tasks, and overseers in the same request.\n\n"
+                "**Response:**\n"
+                "- Returns a `207 Multi-Status` response summarizing which users were created/updated "
+                "and any errors encountered."
+        ),
+        request={
+            "application/json": OpenApiExample(
+                name="Batch user creation/update",
+                summary="Valid request with multiple users",
+                value=[
+                    {
+                        "username": "johndoe",
+                        "email": "johndoe@example.com",
+                        "first_name": "John",
+                        "last_name": "Doe",
+                        "password1": "StrongPass123!",
+                        "password2": "StrongPass123!",
+                        "profile": {
+                            "dni_nie_pasaporte": "12345678Z",
+                            "tipo": 0
+                        },
+                        "objectives": [1, 2],
+                        "tasks": [5, 6],
+                        "overseers": [42]
+                    },
+                    {
+                        "username": "alice",
+                        "email": "alice@example.com",
+                        "profile": {
+                            "dni_nie_pasaporte": "87654321B",
+                            "tipo": 1
+                        },
+                        "objectives": [],
+                        "tasks": [7],
+                        "overseers": []
+                    }
+                ],
+                request_only=True
+            )
+        },
+        responses={
+            207: OpenApiResponse(
+                description="Partial success: some users created/updated, some failed.",
+                examples=[
+                    OpenApiExample(
+                        name="Successful batch with some errors",
+                        summary="Mixed results",
+                        value={
+                            "created_or_updated_users": [
+                                {"user_id": 101, "username": "johndoe", "new": True},
+                                {"user_id": 102, "username": "alice", "new": False}
+                            ],
+                            "errors": [
+                                {
+                                    "error": "Username and email are required",
+                                    "data": {"username": "", "email": ""}
+                                },
+                                {
+                                    "error": "Invalid DNI format",
+                                    "task_id": 7
+                                },
+                                {
+                                    "error": "User not found",
+                                    "normal_user_id": 101,
+                                    "staff_user_id": 999
+                                }
+                            ]
+                        },
+                        response_only=True,
+                        status_codes=["207"]
+                    )
+                ]
+            ),
+            400: OpenApiResponse(
+                description="Invalid request format.",
+                examples=[
+                    OpenApiExample(
+                        name="Not a list",
+                        summary="Request body is not a list",
+                        value={"error": "Request body must be a list of users"},
+                        response_only=True,
+                        status_codes=["400"]
+                    )
+                ]
+            ),
+            403: OpenApiResponse(
+                description="Permission denied.",
+                examples=[
+                    OpenApiExample(
+                        name="Forbidden for non-staff",
+                        summary="Only staff can use this endpoint",
+                        value={"error": "Only staff users can perform this operation"},
+                        response_only=True,
+                        status_codes=["403"]
+                    )
+                ]
+            )
+        },
+        operation_id="fullUserBatchCreateUpdate"
+    )
     def post(self, request, *args, **kwargs):
         if not request.user.is_staff:
             return Response({'error': 'Only staff users can perform this operation'}, status=status.HTTP_403_FORBIDDEN)
@@ -397,6 +742,88 @@ class FullObjectiveAndTaskCView(generics.CreateAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        tags=["Objectives & Tasks"],
+        summary="Create or update objectives with tasks",
+        description=(
+                "This endpoint allows staff users to create or update multiple objectives and tasks "
+                "in a single request.\n\n"
+                "- If `objective_id` is provided, the objective will be updated, otherwise a new one is created.\n"
+                "- Each task requires a `task_type` (`normal`, `punctual`, or `event`).\n"
+                "- If `task_id` is provided, the task will be updated, otherwise a new one is created.\n"
+                "- Tasks can be nested inside objectives or provided as standalone tasks."
+        ),
+        request=OpenApiExample(
+            "Request Example",
+            value={
+                "objectives": [
+                    {
+                        "name": "New Marketing Strategy",
+                        "description": "Expand into new regions",
+                        "tasks": [
+                            {
+                                "task_type": "normal",
+                                "title": "Prepare Q4 Campaign",
+                                "description": "Design and launch ads"
+                            },
+                            {
+                                "task_id": 3,
+                                "task_type": "event",
+                                "title": "Annual Meeting",
+                                "description": "Organize client event"
+                            }
+                        ]
+                    },
+                    {
+                        "objective_id": 2,
+                        "name": "Updated Sales Objective",
+                        "description": "Focus on retention"
+                    }
+                ],
+                "tasks": [
+                    {
+                        "task_type": "punctual",
+                        "title": "Send follow-up emails",
+                        "description": "Automated emails after signup"
+                    }
+                ]
+            },
+            request_only=True
+        ),
+        responses={
+            201: OpenApiExample(
+                "Successful creation",
+                value={
+                    "created_objectives": [
+                        {"id": 5, "name": "New Marketing Strategy", "description": "Expand into new regions"}
+                    ],
+                    "updated_objectives": [
+                        {"id": 2, "name": "Updated Sales Objective", "description": "Focus on retention"}
+                    ],
+                    "created_tasks": [
+                        {"id": 10, "title": "Prepare Q4 Campaign", "description": "Design and launch ads"}
+                    ],
+                    "updated_tasks": [
+                        {"id": 3, "title": "Review Leads", "description": "Weekly lead review"}
+                    ]
+                },
+                response_only=True,
+                status_codes=[201],
+            ),
+            400: OpenApiExample(
+                "Bad request",
+                value={"error": "Invalid task_type"},
+                response_only=True,
+                status_codes=[400],
+            ),
+            403: OpenApiExample(
+                "Forbidden - only staff",
+                value={"error": "Only staff users can create objectives and tasks"},
+                response_only=True,
+                status_codes=[403],
+            ),
+        }
+    )
     def create(self, request, *args, **kwargs):
         try:
             if not request.user.is_staff:
