@@ -1,5 +1,5 @@
 // General
-const uriBase = 'http://192.168.1.130:8000/';
+const uriBase = 'http://192.168.1.133:8000/';
 const authHeader = 'Authorization';
 const authTokenType = 'Bearer';
 
@@ -109,6 +109,10 @@ const uriDeleteEvent = '${uriBase}users/tasks/event/delete/';
 //DeleteObjective box and uris
 const deleteObjectiveBoxName = 'DELETEOBJECTIVEBOX';
 const uriDeleteObjective = '${uriBase}users/objectives/delete/';
+
+//CreateObjective box and uris
+const createObjectiveBoxName = 'CREATEOBJECTIVEBOX';
+const uriCreateObjective = '${uriBase}/users/objectives/create/';
 
 //ModifyObjective box and uris
 const modifyObjectiveBoxName = 'MODIFYOBJECTIVEBOX';

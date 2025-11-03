@@ -10,6 +10,7 @@ import 'package:adobe_xd/page_link.dart';
 import 'usuarios/perfil.dart';
 import 'xd_vertareas.dart';
 import 'tareas/creartipotarea.dart';
+import 'package:prueba_adobe/ventanas/tareas/objetivos/crearobjetivos.dart';
 import 'usuarios/gestionusuarios.dart';
 import 'tareas/objetivos/gestionobjetivos.dart';
 
@@ -43,7 +44,7 @@ class XDInicio extends StatelessWidget {
                     ),
                   ),
                 ),
-                Align(
+                const Align(
                   alignment: Alignment(0.0, 0.034),
                   child: SizedBox(
                     width: double.infinity,
@@ -54,7 +55,7 @@ class XDInicio extends StatelessWidget {
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 15,
-                          color: const Color(0xffededed),
+                          color: Color(0xffededed),
                           fontWeight: FontWeight.w300,
                         ),
                         softWrap: false,
@@ -237,49 +238,7 @@ class XDInicio extends StatelessWidget {
               ],
             ),
           ),
-          Pinned.fromPins(
-            Pin(start: 38.0, end: 38.0),
-            Pin(size: 50.0, middle: 0.68),
-            child: Stack(
-              children: <Widget>[
-                PageLink(
-                  links: [
-                    PageLinkInfo(
-                      transition: LinkTransition.Fade,
-                      ease: Curves.easeOut,
-                      duration: 0.3,
-                      pageBuilder: () => GestionObjetivos(),
-                    ),
-                  ],
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xff2d3f69),
-                      borderRadius: BorderRadius.circular(17.0),
-                    ),
-                  ),
-                ),
-                Align(
-                  alignment: Alignment(0.0, 0.034),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: double.infinity,
-                    child: Center(
-                      child: Text(
-                        'Gestión de Objetivos',
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 15,
-                          color: const Color(0xffededed),
-                          fontWeight: FontWeight.w300,
-                        ),
-                        softWrap: false,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+
           Pinned.fromPins(
             Pin(start: 38.0, end: 38.0),
             Pin(size: 50.0, middle: 0.6),
@@ -325,7 +284,93 @@ class XDInicio extends StatelessWidget {
           ),
           Pinned.fromPins(
             Pin(start: 38.0, end: 38.0),
+            Pin(size: 50.0, middle: 0.68),
+            child: Stack(
+              children: <Widget>[
+                PageLink(
+                  links: [
+                    PageLinkInfo(
+                      transition: LinkTransition.Fade,
+                      ease: Curves.easeOut,
+                      duration: 0.3,
+                      pageBuilder: () => CrearObjetivos(),
+                    ),
+                  ],
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xff2d3f69),
+                      borderRadius: BorderRadius.circular(17.0),
+                    ),
+                  ),
+                ),
+                const Align(
+                  alignment: Alignment(0.0, 0.034),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: double.infinity,
+                    child: Center(
+                      child: Text(
+                        'Crear Objetivo',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 15,
+                          color: Color(0xffededed),
+                          fontWeight: FontWeight.w300,
+                        ),
+                        softWrap: false,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Pinned.fromPins(
+            Pin(start: 38.0, end: 38.0),
             Pin(size: 50.0, middle: 0.76),
+            child: Stack(
+              children: <Widget>[
+                PageLink(
+                  links: [
+                    PageLinkInfo(
+                      transition: LinkTransition.Fade,
+                      ease: Curves.easeOut,
+                      duration: 0.3,
+                      pageBuilder: () => GestionObjetivos(),
+                    ),
+                  ],
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xff2d3f69),
+                      borderRadius: BorderRadius.circular(17.0),
+                    ),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment(0.0, 0.034),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: double.infinity,
+                    child: Center(
+                      child: Text(
+                        'Gestión de Objetivos',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 15,
+                          color: const Color(0xffededed),
+                          fontWeight: FontWeight.w300,
+                        ),
+                        softWrap: false,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Pinned.fromPins(
+            Pin(start: 38.0, end: 38.0),
+            Pin(size: 50.0, middle: 0.84),
             child: Stack(
               children: <Widget>[
                 PageLink(
@@ -368,7 +413,7 @@ class XDInicio extends StatelessWidget {
           ),
           Pinned.fromPins(
             Pin(start: 38.0, end: 38.0),
-            Pin(size: 50.0, middle: 0.84),
+            Pin(size: 50.0, middle: 0.92),
             child: Stack(
               children: <Widget>[
                 PageLink(
