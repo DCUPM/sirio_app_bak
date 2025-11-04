@@ -92,7 +92,7 @@ class _CrearObjetivosState extends State<CrearObjetivos> {
         },
       );
     } else {
-      throw Exception('Error: Failed to create task. Status code: '
+      throw Exception('Error: Failed to create objective. Status code: '
           '${response.statusCode}');
     }
   }
