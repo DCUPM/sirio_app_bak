@@ -875,3 +875,65 @@ class AmIAdminView(generics.GenericAPIView):
             )
             return Response({'detail': 'User does not exist.'},
                             status=status.HTTP_404_NOT_FOUND)
+
+
+class AmIStaffView(generics.GenericAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        responses={
+            200: OpenApiResponse(
+                description="User is a superuser.",
+                response=OpenApiTypes.OBJECT
+            ),
+            403: OpenApiResponse(
+                description="User is not a superuser.",
+                response=OpenApiTypes.OBJECT
+            ),
+            404: OpenApiResponse(
+                description="User not found or missing user ID.",
+                response=OpenApiTypes.OBJECT
+            )
+        }
+    )
+    def get(self, request):
+        user_id = getattr(request.user, 'id', None)
+
+        if not user_id:
+            error_logger.error(
+                f'Request user ID not included.',
+                extra={
+                    'user': request.user,
+                    'action': 'assign_overseer',
+                    'view_name': self.__class__.__name__,
+                    'object_type': 'User',
+                    'object_id': user_id
+                }
+            )
+            return Response({'detail': 'Request user ID not included.'},
+                            status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            user_profile = UserProfile.objects.get(id=user_id)
+
+            if user_profile.tipo == 1:
+                return Response({'detail': 'You are a staff user.'},
+                                status=status.HTTP_200_OK)
+            else:
+                return Response({'detail': 'You are not a staff user.'},
+                                status=status.HTTP_403_FORBIDDEN)
+
+        except User.DoesNotExist as e:
+            error_logger.error(
+                f'User ID {str(user_id)} does not exist. Inner exception: {e}',
+                extra={
+                    'user': request.user,
+                    'action': 'assign_overseer',
+                    'view_name': self.__class__.__name__,
+                    'object_type': 'User',
+                    'object_id': user_id
+                }
+            )
+            return Response({'detail': 'User does not exist.'},
+                            status=status.HTTP_404_NOT_FOUND)

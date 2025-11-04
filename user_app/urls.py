@@ -22,6 +22,7 @@ urlpatterns = [
     path('assign-overseer/', AssignOverseerView.as_view(), name='assign_overseer'),
     path('unassign-overseer/', UnassignOverseerView.as_view(), name='unassign_overseer'),
     path('verify_admin/', AmIAdminView.as_view(), name='verify_admin'),
+    path('verify_staff/', AmIStaffView.as_view(), name='verify_staff'),
     # Tasks urls
     path('tasks/list-tasks-events/', ListTasksView.as_view(), name='task-event-list'),
     path('tasks/normal/create/', CreateNormalTaskView.as_view(), name='create-normal-task'),
