@@ -53,7 +53,7 @@ class _ModificarTareaNormalState extends State<ModificarTareaNormal> {
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
         setState(() {
-          _objetivos = data.map((e) => {'id': e['id'], 'name': e['name']}).toList();
+          _objetivos = data.map((e) => {'id': e['id'], 'nombre': e['nombre']}).toList();
 
           final objetivoInicial = widget.task['objective']?['id'];
           if (objetivoInicial != null &&

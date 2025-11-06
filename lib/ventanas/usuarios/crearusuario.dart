@@ -1,3 +1,5 @@
+// dart
+// lib/ventanas/usuarios/crearusuario.dart
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -24,12 +26,50 @@ class _CrearUsuarioState extends State<CrearUsuario> {
   String _hogar = "1";
   String _rol = "Alumno";
 
+  // Tutors
+  List<Map<String, dynamic>> _tutors = [];
+  int? _selectedTutorId;
+  bool _loadingTutors = true;
+
   String _generateRandomUsername() {
     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     final random = Random();
     final threeLetters = List.generate(3, (_) => letters[random.nextInt(letters.length)]).join();
     final twoNumbers = List.generate(2, (_) => random.nextInt(10)).join();
     return '$threeLetters$twoNumbers';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchTutors();
+  }
+
+  Future<void> _fetchTutors() async {
+    try {
+      String token = await hb.getFromBox(boxName: cst.tokenBoxName, key: cst.accessKey);
+      if (token.isEmpty) {
+        throw Exception('Error: Missing access token.');
+      }
+      final uri = Uri.parse('${cst.uriUserProfile}?tipo=1');
+      final response = await http.get(uri, headers: {cst.authHeader: '${cst.authTokenType} $token'});
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data is List) {
+          setState(() {
+            _tutors = data.map<Map<String, dynamic>>((e) => Map<String, dynamic>.from(e)).toList();
+            _loadingTutors = false;
+          });
+        } else {
+          setState(() => _loadingTutors = false);
+        }
+      } else {
+        setState(() => _loadingTutors = false);
+      }
+    } catch (e) {
+      debugPrint('Error fetching tutors: $e');
+      setState(() => _loadingTutors = false);
+    }
   }
 
   Future<void> _selectDate(BuildContext context, TextEditingController controller) async {
@@ -65,12 +105,12 @@ class _CrearUsuarioState extends State<CrearUsuario> {
             : null,
         "hogar": int.parse(_hogar),
         "tipo": _rol == "Alumno" ? 0 : 1,
+        "tutor": _selectedTutorId,
       }
     };
     String jsonBody = jsonEncode(userData);
     try {
-      String token = await hb.getFromBox(
-          boxName: cst.tokenBoxName, key: cst.accessKey);
+      String token = await hb.getFromBox(boxName: cst.tokenBoxName, key: cst.accessKey);
       if (token.isEmpty) {
         throw Exception('Error: Missing access token.');
       }
@@ -86,48 +126,29 @@ class _CrearUsuarioState extends State<CrearUsuario> {
       );
 
       if (response.statusCode == 201) {
-        showDialog(
-          context: context,
-          builder: (BuildContext context) {
-            return AlertDialog(
-              title: Center(
-                child: Text(
-                  'Éxito',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xff2d3f69),
-                  ),
-                ),
-              ),
-              content: Text(
-                'Usuario creado con éxito',
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 16,
-                  fontWeight: FontWeight.w300,
-                  color: Colors.black,
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    Navigator.of(context).pop();
-                  },
-                  child: Text(
-                    'Aceptar',
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      color: Color(0xff2d3f69),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
+        final respData = jsonDecode(response.body);
+        int? createdUserId;
+
+        if (respData is Map) {
+          if (respData.containsKey('profile') && respData['profile'] is Map && respData['profile']['id'] != null) {
+            createdUserId = respData['profile']['id'] is int ? respData['profile']['id'] as int : int.tryParse(respData['profile']['id'].toString());
+          } else if (respData.containsKey('user_id')) {
+            createdUserId = respData['user_id'] is int ? respData['user_id'] as int : int.tryParse(respData['user_id'].toString());
+          } else if (respData.containsKey('profile') && respData['profile'] is Map && respData['profile']['user'] != null) {
+            createdUserId = respData['profile']['user'] is int ? respData['profile']['user'] as int : int.tryParse(respData['profile']['user'].toString());
+          }
+        }
+
+        if (_selectedTutorId != null && createdUserId != null) {
+          final assignOk = await _assignTutor(_selectedTutorId!, createdUserId);
+          if (assignOk) {
+            _showSuccessDialog('Usuario creado y tutor asignado correctamente');
+          } else {
+            _showSuccessDialog('Usuario creado pero no se pudo asignar el tutor');
+          }
+        } else {
+          _showSuccessDialog('Usuario creado con éxito');
+        }
       } else {
         _handleError(response.body);
       }
@@ -140,9 +161,7 @@ class _CrearUsuarioState extends State<CrearUsuario> {
             content: Text('Error: $e'),
             actions: [
               TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
+                onPressed: () => Navigator.of(context).pop(),
                 child: Text('Aceptar'),
               ),
             ],
@@ -150,6 +169,83 @@ class _CrearUsuarioState extends State<CrearUsuario> {
         },
       );
     }
+  }
+
+  Future<bool> _assignTutor(int staffUserId, int normalUserId) async {
+    try {
+      final token = await hb.getFromBox(boxName: cst.tokenBoxName, key: cst.accessKey);
+      if (token.isEmpty) throw Exception('Error: Missing access token.');
+
+      final uri = Uri.parse(cst.uriAssignTutor);
+      final body = jsonEncode({
+        "staff_user_id": staffUserId,
+        "normal_user_id": normalUserId,
+      });
+
+      final response = await http.post(
+        uri,
+        headers: {
+          cst.authHeader: '${cst.authTokenType} $token',
+          'Content-Type': 'application/json',
+        },
+        body: body,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201 || response.statusCode == 204) {
+        return true;
+      } else {
+        debugPrint('Assign tutor failed: ${response.statusCode} ${response.body}');
+        return false;
+      }
+    } catch (e) {
+      debugPrint('Assign tutor error: $e');
+      return false;
+    }
+  }
+
+  void _showSuccessDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Center(
+            child: Text(
+              'Éxito',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Color(0xff2d3f69),
+              ),
+            ),
+          ),
+          content: Text(
+            message,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 16,
+              fontWeight: FontWeight.w300,
+              color: Colors.black,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).pop();
+              },
+              child: Text(
+                'Aceptar',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  color: Color(0xff2d3f69),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   void _handleError(String responseBody) {
@@ -248,6 +344,23 @@ class _CrearUsuarioState extends State<CrearUsuario> {
             },
           );
         }
+      } else {
+        // Si la estructura es distinta, mostrar el contenido bruto
+        showDialog(
+          context: context,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              title: Text('Error'),
+              content: Text(responseBody),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text('Aceptar'),
+                ),
+              ],
+            );
+          },
+        );
       }
     } catch (e) {
       showDialog(
@@ -285,7 +398,7 @@ class _CrearUsuarioState extends State<CrearUsuario> {
         centerTitle: true,
         backgroundColor: const Color(0xff2d3f69),
         iconTheme: IconThemeData(
-        color: Colors.white,
+          color: Colors.white,
         ),
       ),
       body: ListView(
@@ -306,6 +419,7 @@ class _CrearUsuarioState extends State<CrearUsuario> {
                 }),
                 _buildDropdownFieldRol(),
                 _buildTextField("Email", _emailController, true),
+                _buildDropdownFieldTutor(),
                 _buildPasswordField("Contraseña", _passwordController, true),
                 _buildPasswordField("Confirmar contraseña", _confirmPasswordController, true),
                 SizedBox(height: 30),
@@ -436,6 +550,45 @@ class _CrearUsuarioState extends State<CrearUsuario> {
           value: item,
         );
       }).toList(),
+    );
+  }
+
+  Widget _buildDropdownFieldTutor() {
+    if (_loadingTutors) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12.0),
+        child: Row(
+          children: [
+            SizedBox(width: 12),
+            CircularProgressIndicator(),
+            SizedBox(width: 12),
+            Text('Cargando tutores...', style: TextStyle(fontFamily: 'PoppinsLight')),
+          ],
+        ),
+      );
+    }
+
+    return DropdownButtonFormField<int>(
+      value: _selectedTutorId,
+      decoration: InputDecoration(
+        labelText: "Tutor",
+        labelStyle: TextStyle(fontFamily: 'PoppinsLight'),
+      ),
+      onChanged: (int? newValue) {
+        setState(() {
+          _selectedTutorId = newValue;
+        });
+      },
+      items: _tutors.map((tutor) {
+        final display = '${tutor['nombre'] ?? ''} ${tutor['apellidos'] ?? ''}'.trim();
+        return DropdownMenuItem<int>(
+          child: Text(display),
+          value: tutor['id'] is int ? tutor['id'] as int : int.tryParse(tutor['id'].toString()),
+        );
+      }).toList(),
+      validator: (value) {
+        return null;
+      },
     );
   }
 }
