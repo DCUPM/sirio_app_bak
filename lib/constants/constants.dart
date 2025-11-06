@@ -139,3 +139,7 @@ const uriDeleteUser = '${uriBase}users/delete-user/';
 //DeliverTask box and uris
 const deliverTaskBoxName = 'DELIVERTASKBOX';
 const uriDeliverTask = '${uriBase}users/tasks/deliver-task/';
+
+//AssignTutor box and uris
+const assignTutorBoxName = 'ASSIGNTUTORBOX';
+const uriAssignTutor = '${uriBase}/users/assign-overseer/';
