@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:adobe_xd/pinned.dart';
 import 'package:adobe_xd/page_link.dart';
 
 // Import your actual pages
@@ -13,10 +12,8 @@ import 'usuarios/perfil.dart';
 import 'tareas/creartipotarea.dart';
 import 'package:prueba_adobe/ventanas/tareas/objetivos/crearobjetivos.dart';
 import 'usuarios/gestionusuarios.dart';
-import 'tareas/objetivos/gestionobjetivos.dart';
 
 import 'package:http/http.dart' as http;
-import 'dart:convert';
 import 'package:prueba_adobe/constants/constants.dart' as cst;
 import 'package:prueba_adobe/api/hivebox/hive_box_api.dart' as hb;
 
@@ -80,7 +77,7 @@ class _XDInicioState extends State<XDInicio> {
     );
 
     if (response.statusCode == 200) {
-      final taskData = jsonDecode(response.body);
+      // final taskData = jsonDecode(response.body);
       // Mostrar el popup de éxito
       result = true;
     }
