@@ -74,6 +74,8 @@ INSTALLED_APPS = [
     'django_extensions',
     # Yaml generators
     'drf_spectacular',
+    # Scheduler Celery
+    'django_celery_beat',
 ]
 
 SITE_ID = 1
@@ -167,6 +169,25 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
+
+# Celery scheduler
+from celery.schedules import crontab
+CELERY_BEAT_SCHEDULE = {
+    "weekly_recalculation": {
+        "task": "user_app.tasks.weekly_recalculation",
+        "schedule": crontab(day_of_week=1, hour=3, minute=0),  # every Monday
+    },
+
+    "monthly_cleanup": {
+        "task": "user_app.tasks.monthly_cleanup",
+        "schedule": crontab(day_of_month="1", hour=4, minute=0),  # 1st day of month
+    },
+
+    "delete_old_resources_daily": {
+        "task": "user_app.tasks.delete_old_resources_task",
+        "schedule": crontab(hour=2, minute=0),  # every day at 02:00
+    },
+}
 
 # Internationalization
 # https://docs.djangoproject.com/en/4.2/topics/i18n/
