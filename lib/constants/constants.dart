@@ -1,5 +1,5 @@
 // General
-const uriBase = 'http://192.168.1.133:8000/';
+const uriBase = 'http://192.168.1.130:8000/';
 const authHeader = 'Authorization';
 const authTokenType = 'Bearer';
 
@@ -143,3 +143,7 @@ const uriDeliverTask = '${uriBase}users/tasks/deliver-task/';
 //AssignTutor box and uris
 const assignTutorBoxName = 'ASSIGNTUTORBOX';
 const uriAssignTutor = '${uriBase}/users/assign-overseer/';
+
+//CompleteTask box and uris
+const completeTaskBoxName = 'COMPLETETASKBOX';
+const uriCompleteTask = '${uriBase}users/tasks/complete-user-task/';

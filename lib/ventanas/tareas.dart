@@ -58,10 +58,11 @@ class _TareasScreenState extends State<TareasScreen> {
     );
 
     if (response.statusCode == 200) {
-      setState(() {
-        // Actualizar el estado de la tarea en la lista
-        _objectivesFuture = _getListObjectivesTasks();
-      });
+      if (mounted) {
+        setState(() {
+          _objectivesFuture = _getListObjectivesTasks();
+        });
+      }
     } else {
       throw Exception('Error: Failed to deliver task. Status code: ${response.statusCode}');
     }
@@ -70,7 +71,7 @@ class _TareasScreenState extends State<TareasScreen> {
   void _showConfirmationDialog(BuildContext context, Map<String, dynamic> task) {
     showDialog(
       context: context,
-      builder: (BuildContext context) {
+      builder: (BuildContext dialogContext) {
         return AlertDialog(
           title: Center(
             child: Text(
@@ -83,14 +84,16 @@ class _TareasScreenState extends State<TareasScreen> {
               ),
             ),
           ),
-          content: Text(
-            '¿Está seguro de que desea completar la tarea ${task['cabecera']}?',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Poppins',
-              fontSize: 16,
-              fontWeight: FontWeight.w300,
-              color: Colors.black,
+          content: SingleChildScrollView(
+            child: Text(
+              '¿Está seguro de que desea completar la tarea ${task['cabecera'] ?? ''}?',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 16,
+                fontWeight: FontWeight.w300,
+                color: Colors.black,
+              ),
             ),
           ),
           actions: [
@@ -99,7 +102,7 @@ class _TareasScreenState extends State<TareasScreen> {
               children: [
                 TextButton(
                   onPressed: () {
-                    Navigator.of(context).pop();
+                    Navigator.of(dialogContext).pop();
                   },
                   child: Text(
                     'Cancelar',
@@ -108,8 +111,10 @@ class _TareasScreenState extends State<TareasScreen> {
                 ),
                 TextButton(
                   onPressed: () {
-                    Navigator.of(context).pop();
-                    _deliverTask(task['id']);
+                    Navigator.of(dialogContext).pop();
+                    final rawId = task['id'];
+                    final id = (rawId is int) ? rawId : int.tryParse(rawId?.toString() ?? '') ?? 0;
+                    if (id > 0) _deliverTask(id);
                   },
                   child: Text(
                     'Confirmar',
@@ -131,13 +136,70 @@ class _TareasScreenState extends State<TareasScreen> {
   }
 
   void _showTaskDetails(BuildContext context, Map<String, dynamic> task) {
+    final userData = task['users']?['24'];
+
+    final hasDeliver = userData != null &&
+        userData['deliver_date'] != null &&
+        userData['deliver_date'].toString().isNotEmpty;
+    final hasCompletion = userData != null &&
+        userData['completion_date'] != null &&
+        userData['completion_date'].toString().isNotEmpty;
+    final hasRejection = userData != null &&
+        (userData['rejection_reason'] != null && userData['rejection_reason'].toString().isNotEmpty ||
+            userData['reason'] != null && userData['reason'].toString().isNotEmpty);
+
+    final isRejected = !hasDeliver && hasCompletion && hasRejection;
+    final isCompleted = hasDeliver && hasCompletion && !hasRejection;
+    final isPending = hasDeliver && !hasCompletion && !hasRejection;
+
     showDialog(
       context: context,
-      builder: (BuildContext context) {
+      builder: (BuildContext dialogContext) {
+        final List<Widget> contentChildren = [
+          Text(
+            'Descripción: ${task['cuerpo'] ?? ''}',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 16,
+              fontWeight: FontWeight.w300,
+              color: Colors.black,
+            ),
+          ),
+          SizedBox(height: 10),
+          Text(
+            'Puntos: ${task['puntos'] ?? ''}',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 16,
+              fontWeight: FontWeight.w300,
+              color: Colors.black,
+            ),
+          ),
+        ];
+
+        if (isRejected) {
+          final reason = userData != null
+              ? (userData['reason'] ?? userData['rejection_reason'] ?? '')
+              : '';
+          contentChildren.add(SizedBox(height: 12));
+          contentChildren.add(Text(
+            'Motivo de rechazo: ${reason.toString()}',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 15,
+              fontWeight: FontWeight.w300,
+              color: Colors.red,
+            ),
+          ));
+        }
+
         return AlertDialog(
           title: Center(
             child: Text(
-              task['cabecera'],
+              task['cabecera'] ?? '',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -146,40 +208,72 @@ class _TareasScreenState extends State<TareasScreen> {
               ),
             ),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                'Descripción: ${task['cuerpo']}',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 16,
-                  fontWeight: FontWeight.w300,
-                  color: Colors.black,
-                ),
-              ),
-              SizedBox(height: 10),
-              Text(
-                'Puntos: ${task['puntos']}',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 16,
-                  fontWeight: FontWeight.w300,
-                  color: Colors.black,
-                ),
-              ),
-            ],
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: contentChildren,
+            ),
           ),
-          actions: [
+          actions: isPending || isCompleted
+              ? [
+            SizedBox(
+              width: double.infinity,
+              child: Center(
+                child: TextButton(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
+                  },
+                  child: Text(
+                    'Cerrar',
+                    style: TextStyle(fontFamily: 'Poppins'),
+                  ),
+                ),
+              ),
+            ),
+          ]
+              : isRejected
+              ? [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 TextButton(
                   onPressed: () {
-                    Navigator.of(context).pop();
+                    Navigator.of(dialogContext).pop();
+                  },
+                  child: Text(
+                    'Cerrar',
+                    style: TextStyle(fontFamily: 'Poppins'),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
+                    // Mismo comportamiento que el botón "Completar" de tareas sin estado:
+                    // muestra el diálogo de confirmación y, si se confirma, llama a _deliverTask.
+                    _showConfirmationDialog(context, task);
+                  },
+                  child: Text(
+                    'Completar',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      color: Colors.white,
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    backgroundColor: const Color(0xff2d3f69),
+                  ),
+                ),
+              ],
+            ),
+          ]
+              : [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
                   },
                   child: Text(
                     'Cancelar',
@@ -188,7 +282,7 @@ class _TareasScreenState extends State<TareasScreen> {
                 ),
                 TextButton(
                   onPressed: () {
-                    Navigator.of(context).pop();
+                    Navigator.of(dialogContext).pop();
                     _showConfirmationDialog(context, task);
                   },
                   child: Text(
@@ -212,96 +306,110 @@ class _TareasScreenState extends State<TareasScreen> {
 
   Widget _buildTaskTile(Map<String, dynamic> task) {
     final userData = task['users']?['24'];
-    final isPending = userData != null &&
+
+    final hasDeliver = userData != null &&
         userData['deliver_date'] != null &&
-        userData['completion_date'] == null;
+        userData['deliver_date'].toString().isNotEmpty;
+    final hasCompletion = userData != null &&
+        userData['completion_date'] != null &&
+        userData['completion_date'].toString().isNotEmpty;
+    final hasRejection = userData != null &&
+        userData['rejection_reason'] != null &&
+        userData['rejection_reason'].toString().isNotEmpty;
+
+    final isRejected = !hasDeliver && hasCompletion && hasRejection;
+    final isCompleted = hasDeliver && hasCompletion && !hasRejection;
+    final isPending = hasDeliver && !hasCompletion && !hasRejection;
+
+    Icon? statusIcon;
+    if (isRejected) {
+      statusIcon = Icon(Icons.cancel, color: Colors.red);
+    } else if (isCompleted) {
+      statusIcon = Icon(Icons.check_circle, color: Colors.green);
+    } else if (isPending) {
+      statusIcon = Icon(Icons.hourglass_empty, color: Colors.orange);
+    } else {
+      statusIcon = null;
+    }
 
     return ListTile(
       title: Text(
-        task['cabecera']!,
+        task['cabecera'] ?? '',
         style: TextStyle(
           fontFamily: 'Poppins',
           color: Color(0xff2d3f69),
         ),
       ),
       subtitle: Text(
-        task['cuerpo']!,
+        task['cuerpo'] ?? '',
         style: TextStyle(
           fontFamily: 'Poppins',
         ),
       ),
-      trailing: isPending
-          ? Icon(Icons.hourglass_empty, color: Colors.orange)
-          : null,
-      onTap: () => _showTaskDetails(context, task),
+      trailing: statusIcon,
+      onTap: () => _showTaskDetails(context, Map<String, dynamic>.from(task)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      theme: ThemeData(
-        fontFamily: 'Poppins',
-      ),
-      debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(
-          title: Text(
-            'Objetivos y tareas',
-            style: TextStyle(
-              fontFamily: 'Poppins',
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          centerTitle: true,
-          backgroundColor: const Color(0xff2d3f69),
-          iconTheme: IconThemeData(
-            color: Colors.white, // Flecha de retroceso en blanco
-          ),
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: () {
-              Navigator.pop(context);
-            },
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        title: Text(
+          'Objetivos y tareas',
+          style: TextStyle(
+            fontFamily: 'Poppins',
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
           ),
         ),
-        body: FutureBuilder<List<Map<String, dynamic>>>(
-          future: _objectivesFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return Center(child: CircularProgressIndicator());
-            } else if (snapshot.hasError) {
-              return Center(child: Text('Error: ${snapshot.error}'));
-            } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-              return Center(child: Text('No objectives available'));
-            } else {
-              final objectives = snapshot.data!;
-              return ListView.builder(
-                itemCount: objectives.length,
-                itemBuilder: (context, index) {
-                  final objective = objectives[index];
-                  final tasks = objective['tasks'] as List<dynamic>;
-                  return ExpansionTile(
-                    title: Text(
-                      objective['nombre']!,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'Poppins',
-                        color: Color(0xff2d3f69),
-                      ),
-                    ),
-                    children: tasks.map((task) {
-                      return _buildTaskTile(task);
-                    }).toList(),
-                  );
-                },
-              );
-            }
+        centerTitle: true,
+        backgroundColor: const Color(0xff2d3f69),
+        iconTheme: IconThemeData(
+          color: Colors.white,
+        ),
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () {
+            Navigator.pop(context);
           },
         ),
+      ),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _objectivesFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return Center(child: CircularProgressIndicator());
+          } else if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return Center(child: Text('No objectives available'));
+          } else {
+            final objectives = snapshot.data!;
+            return ListView.builder(
+              itemCount: objectives.length,
+              itemBuilder: (context, index) {
+                final objective = objectives[index];
+                final tasks = (objective['tasks'] as List<dynamic>? ) ?? [];
+                return ExpansionTile(
+                  title: Text(
+                    objective['nombre'] ?? '',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Poppins',
+                      color: Color(0xff2d3f69),
+                    ),
+                  ),
+                  children: tasks.map((task) {
+                    return _buildTaskTile(Map<String, dynamic>.from(task as Map));
+                  }).toList(),
+                );
+              },
+            );
+          }
+        },
       ),
     );
   }
