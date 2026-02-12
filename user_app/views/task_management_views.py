@@ -13,6 +13,10 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from user_app.serializers import *
 from user_app.utils import *
 
+from django.db import transaction
+from django.db.models import F
+CLOSE_MARGIN = 3
+
 class ListTasksView(ListAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
@@ -1140,16 +1144,21 @@ class AssignTaskView(generics.GenericAPIView):
                 "properties": {
                     "task_id": {"type": "integer"},
                     "user_id": {"type": "integer"},
-                    "assignment_date": {"type": "string", "format": "date", "nullable": True}
+                    "assignment_date": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": True
+                    }
                 },
                 "required": ["task_id", "user_id"]
             }
         },
         responses={
-            200: OpenApiTypes.OBJECT,
+            201: OpenApiTypes.OBJECT,
             400: OpenApiTypes.OBJECT,
             403: OpenApiTypes.OBJECT,
             404: OpenApiTypes.OBJECT,
+            500: OpenApiTypes.OBJECT,
         },
         examples=[
             OpenApiExample(
@@ -1189,166 +1198,206 @@ class AssignTaskView(generics.GenericAPIView):
                 response_only=True,
                 value={"error": "Only staff users can assign tasks"}
             ),
+            OpenApiExample(
+                name="Error: Non-staff can only join events",
+                response_only=True,
+                value={"error": "Non-staff users can only join events"}
+            ),
+            OpenApiExample(
+                name="Error: Task not found",
+                response_only=True,
+                value={"error": "Task not found"}
+            ),
+            OpenApiExample(
+                name="Error: Unexpected server error",
+                response_only=True,
+                value={"error": "Error assigning task"}
+            ),
         ],
         operation_id="assignTask",
-        description="Assign a task to a user. Only staff can assign tasks to others. Non-staff users can only join events themselves."
+        description=(
+                "Assign a task to a user.\n\n"
+                "- Staff users can assign any task to any user.\n"
+                "- Non-staff users can only assign themselves to events.\n"
+                "- Event capacity is enforced.\n"
+                "- Duplicate assignments are prevented."
+        )
     )
     def post(self, request, *args, **kwargs):
-        task_id = request.data.get('task_id')
-        user_id = request.data.get('user_id')
+
+        task_id = request.data.get("task_id")
+        user_id = request.data.get("user_id")
 
         try:
-            task = Task.objects.get(pk=task_id)
-            objective_id = task.objective.id if task.objective else None
-            assignment_date = request.data.get('assignment_date') or date.today()
-
+            # ---------- BASIC VALIDATION ----------
             if not task_id or not user_id:
-                error_message = 'Task ID and User ID are required'
-                error_logger.error(
-                    error_message,
-                    extra={
-                        'user': request.user,
-                        'action': 'assign',
-                        'object_id': task_id,
-                        'object_type': 'Task',
-                        'view_name': self.__class__.__name__,
-                    }
-                )
-                return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+                error_message = "Task ID and User ID are required"
+                error_logger.error(error_message, extra={
+                    "user": request.user,
+                    "action": "assign",
+                    "object_id": task_id,
+                    "object_type": "Task",
+                    "view_name": self.__class__.__name__,
+                })
+                return Response({"error": error_message}, status=status.HTTP_400_BAD_REQUEST)
 
-            user = User.objects.get(id=user_id)
+            task = Task.objects.get(pk=task_id)
+            user = User.objects.get(pk=user_id)
 
-            # For tasks without objectives, objective_id can be None
-            objective = Objective.objects.get(id=objective_id) if objective_id else None
+            assignment_date = request.data.get("assignment_date") or date.today()
+            objective = task.objective if task.objective else None
 
-            if isinstance(task, Event):
-                if TaskAssignment.objects.filter(task=task).count() >= task.limite_integrantes:
-                    error_message = 'Event is full'
-                    error_logger.error(
-                        error_message,
-                        extra={
-                            'user': request.user,
-                            'action': 'assign',
-                            'object_id': task_id,
-                            'object_type': 'Event',
-                            'view_name': self.__class__.__name__,
-                        }
-                    )
-                    return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+            # ---------- EVENT DETECTION ----------
+            try:
+                event_task = task.event
+            except Event.DoesNotExist:
+                event_task = None
 
-                if request.user == user:
-                    if not TaskAssignment.objects.filter(task=task, user=user).exists():
-                        TaskAssignment.objects.create(task=task, user=user, objective=objective,
-                                                      assignment_date=assignment_date)
-                        info_logger.info(
-                            f"User {request.user.id} joined event {task_id} successfully",
-                            extra={
-                                'user': request.user,
-                                'action': 'join',
-                                'object_id': task_id,
-                                'object_type': 'Event',
-                                'view_name': self.__class__.__name__,
-                            }
-                        )
-                        return Response({'message': 'You have successfully joined the event'},
-                                        status=status.HTTP_200_OK)
+            is_event = event_task is not None
+
+            # ---------- PERMISSION CHECK ----------
+            if not is_event and not request.user.is_staff:
+                error_message = "Only staff users can assign tasks"
+                error_logger.error(error_message, extra={
+                    "user": request.user,
+                    "action": "assign",
+                    "object_id": task_id,
+                    "object_type": "Task",
+                    "view_name": self.__class__.__name__,
+                })
+                return Response({"error": error_message}, status=status.HTTP_403_FORBIDDEN)
+
+            if is_event and not (request.user == user or request.user.is_staff):
+                error_message = "Only staff users can assign tasks"
+                error_logger.error(error_message, extra={
+                    "user": request.user,
+                    "action": "assign",
+                    "object_id": task_id,
+                    "object_type": "Task",
+                    "view_name": self.__class__.__name__,
+                })
+                return Response({"error": error_message}, status=status.HTTP_403_FORBIDDEN)
+
+            # ---------- TRANSACTION BLOCK ----------
+            with transaction.atomic():
+
+                # ---------- EVENT CAPACITY + LOCK ----------
+                if is_event:
+                    event_locked = Event.objects.select_for_update().get(pk=task.pk)
+
+                    # Close-to-limit drift repair
+                    close_threshold = max(0, event_locked.limite_integrantes - CLOSE_MARGIN)
+
+                    if event_locked.numero_integrantes >= close_threshold:
+                        real_count = TaskAssignment.objects.filter(task=task).count()
+                        if real_count != event_locked.numero_integrantes:
+                            event_locked.numero_integrantes = real_count
+                            event_locked.save(update_fields=["numero_integrantes"])
+
+                    # Hard limit enforcement (NOW RACE SAFE)
+                    if event_locked.numero_integrantes >= event_locked.limite_integrantes:
+                        error_message = "Event is full"
+                        error_logger.error(error_message, extra={
+                            "user": request.user,
+                            "action": "assign",
+                            "object_id": task_id,
+                            "object_type": "Event",
+                            "view_name": self.__class__.__name__,
+                        })
+                        return Response({"error": error_message}, status=status.HTTP_400_BAD_REQUEST)
+
+                # ---------- DUPLICATE CHECK (FINAL AUTHORITY) ----------
+                if TaskAssignment.objects.filter(task=task, user=user).exists():
+
+                    if request.user == user:
+                        error_message = "You have already joined this event"
+                        action_type = "join"
+                        object_type = "Event"
                     else:
-                        error_message = 'You have already joined this event'
-                        error_logger.error(
-                            error_message,
-                            extra={
-                                'user': request.user,
-                                'action': 'join',
-                                'object_id': task_id,
-                                'object_type': 'Event',
-                                'view_name': self.__class__.__name__,
-                            }
-                        )
-                        return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+                        error_message = "Task already assigned to this user"
+                        action_type = "assign"
+                        object_type = "Task"
 
-            if not request.user.is_staff:
-                error_message = 'Only staff users can assign tasks'
-                error_logger.error(
-                    error_message,
-                    extra={
-                        'user': request.user,
-                        'action': 'assign',
-                        'object_id': task_id,
-                        'object_type': 'Task',
-                        'view_name': self.__class__.__name__,
-                    }
+                    error_logger.error(error_message, extra={
+                        "user": request.user,
+                        "action": action_type,
+                        "object_id": task_id,
+                        "object_type": object_type,
+                        "view_name": self.__class__.__name__,
+                    })
+
+                    return Response({"error": error_message}, status=status.HTTP_400_BAD_REQUEST)
+
+                # ---------- CREATE ASSIGNMENT ----------
+                TaskAssignment.objects.create(
+                    task=task,
+                    user=user,
+                    objective=objective,
+                    assignment_date=assignment_date
                 )
-                return Response({'error': error_message}, status=status.HTTP_403_FORBIDDEN)
 
-            if not TaskAssignment.objects.filter(task=task, user=user).exists():
-                TaskAssignment.objects.create(task=task, user=user, objective=objective, assignment_date=assignment_date)
+                # ---------- UPDATE EVENT COUNTER ----------
+                if is_event:
+                    Event.objects.filter(pk=task.pk).update(
+                        numero_integrantes=F("numero_integrantes") + 1
+                    )
+
+                # ---------- SUCCESS LOG ----------
+                if request.user == user:
+                    success_message = "You have successfully joined the event"
+                    log_action = "join"
+                    object_type = "Event"
+                else:
+                    success_message = "Task assigned successfully"
+                    log_action = "assign"
+                    object_type = "Task"
+
                 info_logger.info(
-                    f"Task {task_id} assigned to User {user_id} successfully by Staff {request.user.id}",
+                    f"Task {task_id} processed successfully by user {request.user.id}",
                     extra={
-                        'user': request.user,
-                        'action': 'assign',
-                        'object_id': task_id,
-                        'object_type': 'Task',
-                        'view_name': self.__class__.__name__,
+                        "user": request.user,
+                        "action": log_action,
+                        "object_id": task_id,
+                        "object_type": object_type,
+                        "view_name": self.__class__.__name__,
                     }
                 )
-                return Response({'message': 'Task assigned successfully'}, status=status.HTTP_200_OK)
-            else:
-                error_message = 'Task already assigned to this user'
-                error_logger.error(
-                    error_message,
-                    extra={
-                        'user': request.user,
-                        'action': 'assign',
-                        'object_id': task_id,
-                        'object_type': 'Task',
-                        'view_name': self.__class__.__name__,
-                    }
-                )
-                return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
 
+                return Response({"message": success_message}, status=status.HTTP_200_OK)
+
+        # ---------- EXCEPTIONS ----------
         except Task.DoesNotExist:
-            error_message = f'Task with ID {task_id} does not exist'
-            error_logger.error(
-                error_message,
-                extra={
-                    'user': request.user,
-                    'action': 'assign',
-                    'object_id': task_id,
-                    'object_type': 'Task',
-                    'view_name': self.__class__.__name__,
-                }
-            )
-            return Response({'error': error_message}, status=status.HTTP_404_NOT_FOUND)
+            error_message = f"Task with ID {task_id} does not exist"
+            error_logger.error(error_message, extra={
+                "user": request.user,
+                "action": "assign",
+                "object_id": task_id,
+                "object_type": "Task",
+                "view_name": self.__class__.__name__,
+            })
+            return Response({"error": error_message}, status=status.HTTP_404_NOT_FOUND)
 
         except User.DoesNotExist:
-            error_message = f'User with ID {user_id} does not exist'
-            error_logger.error(
-                error_message,
-                extra={
-                    'user': request.user,
-                    'action': 'assign',
-                    'object_id': task_id,
-                    'object_type': 'Task',
-                    'view_name': self.__class__.__name__,
-                }
-            )
-            return Response({'error': error_message}, status=status.HTTP_404_NOT_FOUND)
+            error_message = f"User with ID {user_id} does not exist"
+            error_logger.error(error_message, extra={
+                "user": request.user,
+                "action": "assign",
+                "object_id": task_id,
+                "object_type": "Task",
+                "view_name": self.__class__.__name__,
+            })
+            return Response({"error": error_message}, status=status.HTTP_404_NOT_FOUND)
 
         except Exception as e:
             error_message = f"Unexpected error assigning task: {str(e)}"
-            error_logger.error(
-                error_message,
-                extra={
-                    'user': request.user,
-                    'action': 'assign',
-                    'object_id': task_id,
-                    'object_type': 'Task',
-                    'view_name': self.__class__.__name__,
-                    'stack_trace': traceback.format_exc(),
-                }
-            )
-            return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
+            error_logger.error(error_message, extra={
+                "user": request.user,
+                "action": "assign",
+                "object_id": task_id,
+                "object_type": "Task",
+                "view_name": self.__class__.__name__,
+            })
+            return Response({"error": error_message}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class UnassignTaskView(generics.GenericAPIView):
@@ -1417,30 +1466,48 @@ class UnassignTaskView(generics.GenericAPIView):
         ),
     )
     def post(self, request, *args, **kwargs):
+
         task_id = request.data.get('task_id')
         user_id = request.data.get('user_id')
 
         try:
+
             if not task_id or not user_id:
                 error_message = 'Task ID and User ID are required'
-                error_logger.error(
-                    error_message,
-                    extra={
-                        'user': request.user,
-                        'action': 'unassign',
-                        'object_id': task_id,
-                        'object_type': 'Task',
-                        'view_name': self.__class__.__name__,
-                    }
-                )
+                error_logger.error(error_message, extra={
+                    'user': request.user,
+                    'action': 'unassign',
+                    'object_id': task_id,
+                    'object_type': 'Task',
+                    'view_name': self.__class__.__name__,
+                })
                 return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
 
             task = Task.objects.get(id=task_id)
             user = User.objects.get(id=user_id)
 
-            if isinstance(task, Event):
-                if request.user == user:
-                    TaskAssignment.objects.filter(task=task, user=user).delete()
+            # ---------- EVENT DETECTION ----------
+            try:
+                event_task = task.event
+            except Event.DoesNotExist:
+                event_task = None
+
+            is_event = event_task is not None
+
+            with transaction.atomic():
+
+                assignment_qs = TaskAssignment.objects.filter(task=task, user=user)
+
+                # ========= NON STAFF EVENT SELF LEAVE =========
+                if is_event and request.user == user and not request.user.is_staff:
+
+                    deleted_count, _ = assignment_qs.delete()
+
+                    if deleted_count > 0:
+                        Event.objects.filter(pk=task.pk).update(
+                            numero_integrantes=F("numero_integrantes") - 1
+                        )
+
                     info_logger.info(
                         f"User {request.user.id} successfully left event {task_id}",
                         extra={
@@ -1451,12 +1518,34 @@ class UnassignTaskView(generics.GenericAPIView):
                             'view_name': self.__class__.__name__,
                         }
                     )
-                    return Response({'message': 'You have successfully left the event'}, status=status.HTTP_200_OK)
 
-            if not request.user.is_staff:
-                error_message = 'Only staff users can unassign tasks'
-                error_logger.error(
-                    error_message,
+                    return Response(
+                        {'message': 'You have successfully left the event'},
+                        status=status.HTTP_200_OK
+                    )
+
+                # ========= PERMISSION CHECK =========
+                if not request.user.is_staff:
+                    error_message = 'Only staff users can unassign tasks'
+                    error_logger.error(error_message, extra={
+                        'user': request.user,
+                        'action': 'unassign',
+                        'object_id': task_id,
+                        'object_type': 'Task',
+                        'view_name': self.__class__.__name__,
+                    })
+                    return Response({'error': error_message}, status=status.HTTP_403_FORBIDDEN)
+
+                # ========= STAFF UNASSIGN =========
+                deleted_count, _ = assignment_qs.delete()
+
+                if is_event and deleted_count > 0:
+                    Event.objects.filter(pk=task.pk).update(
+                        numero_integrantes=F("numero_integrantes") - 1
+                    )
+
+                info_logger.info(
+                    f"Task {task_id} unassigned from User {user_id} by Staff {request.user.id}",
                     extra={
                         'user': request.user,
                         'action': 'unassign',
@@ -1465,62 +1554,44 @@ class UnassignTaskView(generics.GenericAPIView):
                         'view_name': self.__class__.__name__,
                     }
                 )
-                return Response({'error': error_message}, status=status.HTTP_403_FORBIDDEN)
 
-            TaskAssignment.objects.filter(task=task, user=user).delete()
-            info_logger.info(
-                f"Task {task_id} unassigned from User {user_id} by Staff {request.user.id}",
-                extra={
-                    'user': request.user,
-                    'action': 'unassign',
-                    'object_id': task_id,
-                    'object_type': 'Task',
-                    'view_name': self.__class__.__name__,
-                }
-            )
-            return Response({'message': 'Task unassigned successfully'}, status=status.HTTP_200_OK)
+                return Response(
+                    {'message': 'Task unassigned successfully'},
+                    status=status.HTTP_200_OK
+                )
 
         except Task.DoesNotExist:
             error_message = f'Task with ID {task_id} does not exist'
-            error_logger.error(
-                error_message,
-                extra={
-                    'user': request.user,
-                    'action': 'unassign',
-                    'object_id': task_id,
-                    'object_type': 'Task',
-                    'view_name': self.__class__.__name__,
-                }
-            )
+            error_logger.error(error_message, extra={
+                'user': request.user,
+                'action': 'unassign',
+                'object_id': task_id,
+                'object_type': 'Task',
+                'view_name': self.__class__.__name__,
+            })
             return Response({'error': error_message}, status=status.HTTP_404_NOT_FOUND)
 
         except User.DoesNotExist:
             error_message = f'User with ID {user_id} does not exist'
-            error_logger.error(
-                error_message,
-                extra={
-                    'user': request.user,
-                    'action': 'unassign',
-                    'object_id': task_id,
-                    'object_type': 'Task',
-                    'view_name': self.__class__.__name__,
-                }
-            )
+            error_logger.error(error_message, extra={
+                'user': request.user,
+                'action': 'unassign',
+                'object_id': task_id,
+                'object_type': 'Task',
+                'view_name': self.__class__.__name__,
+            })
             return Response({'error': error_message}, status=status.HTTP_404_NOT_FOUND)
 
         except Exception as e:
             error_message = f"Unexpected error unassigning task: {str(e)}"
-            error_logger.error(
-                error_message,
-                extra={
-                    'user': request.user,
-                    'action': 'unassign',
-                    'object_id': task_id,
-                    'object_type': 'Task',
-                    'view_name': self.__class__.__name__,
-                    'stack_trace': traceback.format_exc(),
-                }
-            )
+            error_logger.error(error_message, extra={
+                'user': request.user,
+                'action': 'unassign',
+                'object_id': task_id,
+                'object_type': 'Task',
+                'view_name': self.__class__.__name__,
+                'stack_trace': traceback.format_exc(),
+            })
             return Response({'error': error_message}, status=status.HTTP_400_BAD_REQUEST)
 
 

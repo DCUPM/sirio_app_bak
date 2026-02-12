@@ -185,6 +185,7 @@ class Event(Task):
     fecha_inicio = models.DateField()
     fecha_fin = models.DateField()  # end date for events
     limite_integrantes = models.SmallIntegerField(null=True, default=1)  # limit of participants
+    numero_integrantes = models.IntegerField(null=True, default=0) # current number of users who joined the event
     ubicacion = models.CharField(max_length=100, null=True, blank=True)  # location for events
     objects = models.Manager()
 

@@ -94,8 +94,8 @@ class EventSerializer(TaskSerializer):
     class Meta:
         model = Event
         fields = ['id', 'objective', 'cabecera', 'cuerpo', 'fecha_inicio', 'puntos', 'estado', 'users', 'fecha_fin',
-                  'limite_integrantes', 'ubicacion', 'creation_date', 'creation_user', 'modification_date',
-                  'modification_user']
+                  'limite_integrantes', 'numero_integrantes', 'ubicacion', 'creation_date', 'creation_user',
+                  'modification_date', 'modification_user']
 
 
 class UserSerializer(UserDetailsSerializer):
