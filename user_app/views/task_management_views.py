@@ -1154,7 +1154,7 @@ class AssignTaskView(generics.GenericAPIView):
             }
         },
         responses={
-            201: OpenApiTypes.OBJECT,
+            200: OpenApiTypes.OBJECT,
             400: OpenApiTypes.OBJECT,
             403: OpenApiTypes.OBJECT,
             404: OpenApiTypes.OBJECT,
@@ -1216,11 +1216,11 @@ class AssignTaskView(generics.GenericAPIView):
         ],
         operation_id="assignTask",
         description=(
-                "Assign a task to a user.\n\n"
-                "- Staff users can assign any task to any user.\n"
-                "- Non-staff users can only assign themselves to events.\n"
-                "- Event capacity is enforced.\n"
-                "- Duplicate assignments are prevented."
+            "Assign a task to a user.\n\n"
+            "- Staff users can assign any task to any user.\n"
+            "- Non-staff users can only assign themselves to events.\n"
+            "- Event capacity is enforced.\n"
+            "- Duplicate assignments are prevented."
         )
     )
     def post(self, request, *args, **kwargs):
@@ -1281,32 +1281,7 @@ class AssignTaskView(generics.GenericAPIView):
             # ---------- TRANSACTION BLOCK ----------
             with transaction.atomic():
 
-                # ---------- EVENT CAPACITY + LOCK ----------
-                if is_event:
-                    event_locked = Event.objects.select_for_update().get(pk=task.pk)
-
-                    # Close-to-limit drift repair
-                    close_threshold = max(0, event_locked.limite_integrantes - CLOSE_MARGIN)
-
-                    if event_locked.numero_integrantes >= close_threshold:
-                        real_count = TaskAssignment.objects.filter(task=task).count()
-                        if real_count != event_locked.numero_integrantes:
-                            event_locked.numero_integrantes = real_count
-                            event_locked.save(update_fields=["numero_integrantes"])
-
-                    # Hard limit enforcement (NOW RACE SAFE)
-                    if event_locked.numero_integrantes >= event_locked.limite_integrantes:
-                        error_message = "Event is full"
-                        error_logger.error(error_message, extra={
-                            "user": request.user,
-                            "action": "assign",
-                            "object_id": task_id,
-                            "object_type": "Event",
-                            "view_name": self.__class__.__name__,
-                        })
-                        return Response({"error": error_message}, status=status.HTTP_400_BAD_REQUEST)
-
-                # ---------- DUPLICATE CHECK (FINAL AUTHORITY) ----------
+                # ---------- DUPLICATE CHECK (FIRST AUTHORITY) ----------
                 if TaskAssignment.objects.filter(task=task, user=user).exists():
 
                     if request.user == user:
@@ -1327,6 +1302,32 @@ class AssignTaskView(generics.GenericAPIView):
                     })
 
                     return Response({"error": error_message}, status=status.HTTP_400_BAD_REQUEST)
+
+                # ---------- EVENT CAPACITY + LOCK ----------
+                if is_event:
+                    event_locked = Event.objects.select_for_update().get(pk=task.pk)
+
+                    close_threshold = max(
+                        0,
+                        event_locked.limite_integrantes - CLOSE_MARGIN
+                    )
+
+                    if event_locked.numero_integrantes >= close_threshold:
+                        real_count = TaskAssignment.objects.filter(task=task).count()
+                        if real_count != event_locked.numero_integrantes:
+                            event_locked.numero_integrantes = real_count
+                            event_locked.save(update_fields=["numero_integrantes"])
+
+                    if event_locked.numero_integrantes >= event_locked.limite_integrantes:
+                        error_message = "Event is full"
+                        error_logger.error(error_message, extra={
+                            "user": request.user,
+                            "action": "assign",
+                            "object_id": task_id,
+                            "object_type": "Event",
+                            "view_name": self.__class__.__name__,
+                        })
+                        return Response({"error": error_message}, status=status.HTTP_400_BAD_REQUEST)
 
                 # ---------- CREATE ASSIGNMENT ----------
                 TaskAssignment.objects.create(
@@ -1492,41 +1493,33 @@ class UnassignTaskView(generics.GenericAPIView):
             except Event.DoesNotExist:
                 event_task = None
 
-            is_event = event_task is not None
-
             with transaction.atomic():
 
-                assignment_qs = TaskAssignment.objects.filter(task=task, user=user)
-
-                # ========= NON STAFF EVENT SELF LEAVE =========
-                if is_event and request.user == user and not request.user.is_staff:
-
-                    deleted_count, _ = assignment_qs.delete()
-
-                    if deleted_count > 0:
-                        Event.objects.filter(pk=task.pk).update(
-                            numero_integrantes=F("numero_integrantes") - 1
-                        )
-
-                    info_logger.info(
-                        f"User {request.user.id} successfully left event {task_id}",
-                        extra={
+                # ---------- PERMISSION LOGIC ----------
+                if event_task and request.user == user:
+                    # Non-staff can only self-unassign from events
+                    if not request.user.is_staff:
+                        pass  # allowed
+                else:
+                    if not request.user.is_staff:
+                        error_message = 'Only staff users can unassign tasks'
+                        error_logger.error(error_message, extra={
                             'user': request.user,
-                            'action': 'leave',
+                            'action': 'unassign',
                             'object_id': task_id,
-                            'object_type': 'Event',
+                            'object_type': 'Task',
                             'view_name': self.__class__.__name__,
-                        }
-                    )
+                        })
+                        return Response({'error': error_message}, status=status.HTTP_403_FORBIDDEN)
 
-                    return Response(
-                        {'message': 'You have successfully left the event'},
-                        status=status.HTTP_200_OK
+                # ---------- ENSURE ASSIGNMENT EXISTS ----------
+                try:
+                    assignment = TaskAssignment.objects.select_for_update().get(
+                        task=task,
+                        user=user
                     )
-
-                # ========= PERMISSION CHECK =========
-                if not request.user.is_staff:
-                    error_message = 'Only staff users can unassign tasks'
+                except TaskAssignment.DoesNotExist:
+                    error_message = 'User is not assigned to this task'
                     error_logger.error(error_message, extra={
                         'user': request.user,
                         'action': 'unassign',
@@ -1534,18 +1527,28 @@ class UnassignTaskView(generics.GenericAPIView):
                         'object_type': 'Task',
                         'view_name': self.__class__.__name__,
                     })
-                    return Response({'error': error_message}, status=status.HTTP_403_FORBIDDEN)
+                    return Response({'error': error_message}, status=status.HTTP_404_NOT_FOUND)
 
-                # ========= STAFF UNASSIGN =========
-                deleted_count, _ = assignment_qs.delete()
+                # ---------- DELETE ASSIGNMENT ----------
+                assignment.delete()
 
-                if is_event and deleted_count > 0:
-                    Event.objects.filter(pk=task.pk).update(
+                # ---------- DECREMENT EVENT COUNTER SAFELY ----------
+                if event_task:
+                    Event.objects.filter(
+                        pk=event_task.pk,
+                        numero_integrantes__gt=0
+                    ).update(
                         numero_integrantes=F("numero_integrantes") - 1
                     )
 
+                # ---------- SUCCESS RESPONSE ----------
+                if event_task and request.user == user and not request.user.is_staff:
+                    message = 'You have successfully left the event'
+                else:
+                    message = 'Task unassigned successfully'
+
                 info_logger.info(
-                    f"Task {task_id} unassigned from User {user_id} by Staff {request.user.id}",
+                    f"Task {task_id} unassigned from User {user_id} by User {request.user.id}",
                     extra={
                         'user': request.user,
                         'action': 'unassign',
@@ -1555,10 +1558,7 @@ class UnassignTaskView(generics.GenericAPIView):
                     }
                 )
 
-                return Response(
-                    {'message': 'Task unassigned successfully'},
-                    status=status.HTTP_200_OK
-                )
+                return Response({'message': message}, status=status.HTTP_200_OK)
 
         except Task.DoesNotExist:
             error_message = f'Task with ID {task_id} does not exist'
