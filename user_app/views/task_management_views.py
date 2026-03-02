@@ -25,10 +25,12 @@ class ListTasksView(ListAPIView):
         user = self.request.user
         tasks = Task.objects.all().exclude(estado=Task.Estado.INACTIVO)
 
-        if not user.is_staff:
-            return tasks.filter(assignments__user=user)
+        if user.is_staff:
+            return tasks
 
-        return tasks
+        return tasks.filter(
+            Q(assignments__user=user) | Q(event__isnull=False)
+        ).distinct()
 
     @extend_schema(
         summary="List tasks with filters, expansion and user profile enrichment",
