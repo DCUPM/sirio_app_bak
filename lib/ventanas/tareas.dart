@@ -4,6 +4,7 @@ import '../constants/constants.dart' as cst;
 import '../api/hivebox/hive_box_api.dart' as hb;
 import 'package:http/http.dart' as http;
 
+
 class TareasScreen extends StatefulWidget {
   @override
   _TareasScreenState createState() => _TareasScreenState();
@@ -11,11 +12,14 @@ class TareasScreen extends StatefulWidget {
 
 class _TareasScreenState extends State<TareasScreen> {
   late Future<List<Map<String, dynamic>>> _objectivesFuture;
+  Map<String, dynamic>? user;
+  bool isLoading = true;
 
   @override
   void initState() {
     super.initState();
     _objectivesFuture = _getListObjectivesTasks();
+    fetchUserData();
   }
 
   Future<List<Map<String, dynamic>>> _getListObjectivesTasks() async {
@@ -304,8 +308,41 @@ class _TareasScreenState extends State<TareasScreen> {
     );
   }
 
+  Future<void> fetchUserData() async {
+    try {
+      final response = await http.get(
+        Uri.parse(cst.uriUser),
+        headers: {cst.authHeader: '${cst.authTokenType} ${await _getToken()}'},
+      );
+
+      if (response.statusCode == 200) {
+        setState(() {
+          user = json.decode(response.body);
+          isLoading = false;
+        });
+      } else {
+        throw Exception('Error al cargar los datos del usuario');
+      }
+    } catch (e) {
+      print(e);
+      setState(() {
+        isLoading = false;
+      });
+    }
+  }
+
+  Future<String> _getToken() async {
+    String token = await hb.getFromBox(
+        boxName: cst.tokenBoxName, key: cst.accessKey);
+    if (token.isEmpty) {
+      throw Exception('Error: Missing access token.');
+    }
+    return token;
+  }
+
   Widget _buildTaskTile(Map<String, dynamic> task) {
-    final userData = task['users']?['24'];
+    int id = user!['pk'];
+    final userData = task['users']?[id.toString()];
 
     final hasDeliver = userData != null &&
         userData['deliver_date'] != null &&

@@ -46,7 +46,7 @@ class _CrearTareasState extends State<CrearTareas> {
       if (data is List) {
         setState(() {
           _objetivos = [{"id": null, "name": "Sin objetivo asociado"}] +
-              data.map((objective) => {"id": objective['id'].toString(), "name": '${objective['id']} - ${objective['name']}'}).toList();
+              data.map((objective) => {"id": objective['id'].toString(), "name": '${objective['id']} - ${objective['nombre']}'}).toList();
         });
       } else {
         throw Exception('Error: Unexpected response format.');

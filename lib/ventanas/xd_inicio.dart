@@ -7,6 +7,7 @@ import 'package:prueba_adobe/ventanas/tareas/completartareas.dart';
 import 'package:prueba_adobe/ventanas/tareas/objetivos/gestionobjetivos.dart';
 import 'package:prueba_adobe/ventanas/usuarios/crearusuario.dart';
 import 'package:prueba_adobe/ventanas/tareas/gestiontareas.dart';
+import 'package:prueba_adobe/ventanas/eventos.dart';
 import 'xd_login.dart';
 import 'usuarios/perfil.dart';
 import 'tareas/creartipotarea.dart';
@@ -133,7 +134,7 @@ class _XDInicioState extends State<XDInicio> {
     {
       'label': 'Añadir usuario',
       'page': CrearUsuario(),
-      'isVisible': (bool isStaff) => true,
+      'isVisible': (bool isStaff) => isStaff,
     },
     {
       'label': 'Gestión de Usuarios',
@@ -148,12 +149,17 @@ class _XDInicioState extends State<XDInicio> {
     {
       'label': 'Tareas',
       'page': TareasScreen(),
-      'isVisible': (bool isStaff) => true,
+      'isVisible': (bool isStaff) => !isStaff,
+    },
+    {
+      'label': 'Eventos',
+      'page': EventosScreen(),
+      'isVisible': (bool isStaff) => !isStaff,
     },
     {
       'label': 'Crear Tarea',
       'page': CrearTipoTarea(),
-      'isVisible': (bool isStaff) => true,
+      'isVisible': (bool isStaff) => isStaff,
     },
     {
       'label': 'Gestión de Tareas',
@@ -163,7 +169,7 @@ class _XDInicioState extends State<XDInicio> {
     {
       'label': 'Crear Objetivo',
       'page': CrearObjetivos(),
-      'isVisible': (bool isStaff) => true,
+      'isVisible': (bool isStaff) => isStaff,
     },
     {
       'label': 'Gestión de Objetivos',
@@ -173,7 +179,7 @@ class _XDInicioState extends State<XDInicio> {
     {
       'label': 'Completar tareas',
       'page': CompletarTareasScreen(),
-      'isVisible': (bool isStaff) => true,
+      'isVisible': (bool isStaff) => isStaff,
     },
     {
       'label': 'Volver',

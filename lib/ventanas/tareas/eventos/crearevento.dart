@@ -13,8 +13,8 @@ class CrearEvento extends StatefulWidget {
 
 class _CrearEventoState extends State<CrearEvento> {
   final _formKey = GlobalKey<FormState>();
-  final TextEditingController _tituloController = TextEditingController();
-  final TextEditingController _descripcionController = TextEditingController();
+  final TextEditingController _cabeceraController = TextEditingController();
+  final TextEditingController _cuerpoController = TextEditingController();
   final TextEditingController _ubicacionController = TextEditingController();
   final TextEditingController _fechaInicioController = TextEditingController();
   final TextEditingController _fechaFinController = TextEditingController();
@@ -23,8 +23,8 @@ class _CrearEventoState extends State<CrearEvento> {
 
   @override
   void dispose() {
-    _tituloController.dispose();
-    _descripcionController.dispose();
+    _cabeceraController.dispose();
+    _cuerpoController.dispose();
     _ubicacionController.dispose();
     _fechaInicioController.dispose();
     _fechaFinController.dispose();
@@ -65,11 +65,12 @@ class _CrearEventoState extends State<CrearEvento> {
         'Content-Type': 'application/json',
       },
       body: jsonEncode({
-        "titulo": _tituloController.text,
-        "descripcion": _descripcionController.text,
+        "cabecera": _cabeceraController.text,
+        "cuerpo": _cuerpoController.text,
         "ubicacion": _ubicacionController.text,
         "fecha_inicio": _fechaInicioController.text,
         "fecha_fin": _fechaFinController.text,
+        "estado": 1,
       }),
     );
 
@@ -145,8 +146,8 @@ class _CrearEventoState extends State<CrearEvento> {
           key: _formKey,
           child: ListView(
             children: <Widget>[
-              _buildTextField("Título  *", _tituloController, true),
-              _buildTextField("Descripción  *", _descripcionController, true),
+              _buildTextField("Título  *", _cabeceraController, true),
+              _buildTextField("Descripción  *", _cuerpoController, true),
               _buildTextField("Ubicación  *", _ubicacionController, true),
               _buildDateField("Fecha de inicio  *", _fechaInicioController, true),
               _buildDateField("Fecha de fin  *", _fechaFinController, true),
