@@ -103,7 +103,7 @@ class _CrearUsuarioState extends State<CrearUsuario> {
         "fecha_nacimiento": _fechaNacimientoController.text.isNotEmpty
             ? _fechaNacimientoController.text
             : null,
-        "hogar": int.parse(_hogar),
+        "hogar": int.tryParse(_hogar) ?? _hogar,
         "tipo": _rol == "Alumno" ? 0 : 1,
         "tutor": _selectedTutorId,
       }
@@ -412,11 +412,7 @@ class _CrearUsuarioState extends State<CrearUsuario> {
                 _buildTextField("Apellidos", _apellidosController, true),
                 _buildTextField("DNI/NIF", _dniController, true),
                 _buildDateField("Fecha de nacimiento", _fechaNacimientoController, true),
-                _buildDropdownField("Hogar", _hogar, ["1"], (value) {
-                  setState(() {
-                    _hogar = value!;
-                  });
-                }),
+                _buildDropdownFieldHogar(),
                 _buildDropdownFieldRol(),
                 _buildTextField("Email", _emailController, true),
                 _buildDropdownFieldTutor(),
@@ -568,7 +564,7 @@ class _CrearUsuarioState extends State<CrearUsuario> {
       );
     }
 
-    return DropdownButtonFormField<int>(
+    return DropdownButtonFormField<int?>(
       value: _selectedTutorId,
       decoration: InputDecoration(
         labelText: "Tutor",
@@ -579,16 +575,48 @@ class _CrearUsuarioState extends State<CrearUsuario> {
           _selectedTutorId = newValue;
         });
       },
-      items: _tutors.map((tutor) {
-        final display = '${tutor['nombre'] ?? ''} ${tutor['apellidos'] ?? ''}'.trim();
-        return DropdownMenuItem<int>(
-          child: Text(display),
-          value: tutor['id'] is int ? tutor['id'] as int : int.tryParse(tutor['id'].toString()),
-        );
-      }).toList(),
+      items: [
+        DropdownMenuItem<int?>(
+          child: Text('Sin tutor'),
+          value: null,
+        ),
+        ..._tutors.map((tutor) {
+          final display = '${tutor['nombre'] ?? ''} ${tutor['apellidos'] ?? ''}'.trim();
+          final id = tutor['id'] is int ? tutor['id'] as int : int.tryParse(tutor['id'].toString());
+          return DropdownMenuItem<int?>(
+            child: Text(display),
+            value: id,
+          );
+        }).toList(),
+      ],
       validator: (value) {
         return null;
       },
+    );
+  }
+
+  Widget _buildDropdownFieldHogar() {
+    return DropdownButtonFormField<String>(
+      value: _hogar,
+      decoration: InputDecoration(
+        labelText: "Hogar",
+        labelStyle: TextStyle(fontFamily: 'PoppinsLight'),
+      ),
+      onChanged: (String? newValue) {
+        setState(() {
+          _hogar = newValue ?? '0';
+        });
+      },
+      items: [
+        DropdownMenuItem(
+          child: Text('Pili Bergé'),
+          value: '0',
+        ),
+        DropdownMenuItem(
+          child: Text('Mechu Herrero'),
+          value: '1',
+        ),
+      ],
     );
   }
 }

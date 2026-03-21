@@ -357,8 +357,6 @@ class _EventosScreenState extends State<EventosScreen> {
         title,
         style: TextStyle(
           fontFamily: 'Poppins',
-          fontSize: 16,
-          fontWeight: FontWeight.w300,
           color: Color(0xff2d3f69),
         ),
       ),
@@ -410,55 +408,73 @@ class _EventosScreenState extends State<EventosScreen> {
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Wrap(
-                      children: [
-                        Text('Descripción: ', style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.black)),
-                        Text(cuerpo, style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black)),
-                      ],
+                    RichText(
+                      textAlign: TextAlign.center,
+                      text: TextSpan(
+                        children: [
+                          TextSpan(text: 'Descripción: ', style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.black)),
+                          TextSpan(text: cuerpo, style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black)),
+                        ],
+                      ),
                     ),
                     SizedBox(height: 10),
-                    Wrap(
-                      children: [
-                        Text('Ubicación: ', style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.black)),
-                        Text(ubicacion, style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black)),
-                      ],
+                    RichText(
+                      textAlign: TextAlign.center,
+                      text: TextSpan(
+                        children: [
+                          TextSpan(text: 'Ubicación: ', style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.black)),
+                          TextSpan(text: ubicacion, style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black)),
+                        ],
+                      ),
                     ),
                     SizedBox(height: 10),
-                    Wrap(
-                      children: [
-                        Text('Fecha de inicio: ', style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.black)),
-                        Text(fechaInicio, style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black)),
-                      ],
+                    RichText(
+                      textAlign: TextAlign.center,
+                      text: TextSpan(
+                        children: [
+                          TextSpan(text: 'Fecha de inicio: ', style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.black)),
+                          TextSpan(text: fechaInicio, style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black)),
+                        ],
+                      ),
                     ),
                     SizedBox(height: 10),
-                    Wrap(
-                      children: [
-                        Text('Fecha de fin: ', style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.black)),
-                        Text(fechaFin, style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black)),
-                      ],
+                    RichText(
+                      textAlign: TextAlign.center,
+                      text: TextSpan(
+                        children: [
+                          TextSpan(text: 'Fecha de fin: ', style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.black)),
+                          TextSpan(text: fechaFin, style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black)),
+                        ],
+                      ),
                     ),
                     SizedBox(height: 10),
-                    Wrap(
-                      children: [
-                        Text('Integrantes: ', style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.black)),
-                        Text(integrantesDisplay, style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: isFull ? Colors.red : Colors.black)),
-                      ],
+                    RichText(
+                      textAlign: TextAlign.center,
+                      text: TextSpan(
+                        children: [
+                          TextSpan(text: 'Integrantes: ', style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.black)),
+                          TextSpan(text: integrantesDisplay, style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: isFull ? Colors.red : Colors.black)),
+                        ],
+                      ),
                     ),
                     SizedBox(height: 10),
-                    Wrap(
-                      children: [
-                        Text('Puntos: ', style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.black)),
-                        Text(puntos, style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black)),
-                      ],
+                    RichText(
+                      textAlign: TextAlign.center,
+                      text: TextSpan(
+                        children: [
+                          TextSpan(text: 'Puntos: ', style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.black)),
+                          TextSpan(text: puntos, style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black)),
+                        ],
+                      ),
                     ),
                     SizedBox(height: 10),
                     if (isRejected && rejectionReason != null) ...[
                       SizedBox(height: 8),
-                      Text('Motivo de rechazo:', style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.red)),
+                      Text('Motivo de rechazo:', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.red)),
                       SizedBox(height: 4),
-                      Text(rejectionReason!, style: TextStyle(fontFamily: 'Poppins', fontSize: 14, color: Colors.red)),
+                      Text(rejectionReason!, textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Poppins', fontSize: 14, color: Colors.red)),
                     ],
                   ],
                 ),
@@ -539,7 +555,7 @@ class _EventosScreenState extends State<EventosScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        TextButton(
+                        ElevatedButton(
                           onPressed: () async {
                             Navigator.of(context).pop(); // cerrar info
                             final ok = await _assignUserToEvent(event['id'] is int ? event['id'] : int.parse(event['id'].toString()));
@@ -548,7 +564,11 @@ class _EventosScreenState extends State<EventosScreen> {
                               ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content: Text('Evento asignado')));
                             }
                           },
-                          child: Text('Asignar', style: TextStyle(fontFamily: 'Poppins', color: Color(0xff2d3f69))),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xff2d3f69),
+                            foregroundColor: Colors.white,
+                          ),
+                          child: Text('Asignar', style: TextStyle(fontFamily: 'Poppins')),
                         ),
                         TextButton(
                           onPressed: () => Navigator.of(context).pop(),

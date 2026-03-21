@@ -303,13 +303,23 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
             IconButton(
               icon: Icon(Icons.edit, color: Color(0xff2d3f69)),
               onPressed: () {
-                _navigateToEditUser(item);
+                // Si estamos en la sección Profesores, mostrar error directo
+                if (title == 'Profesores') {
+                  _mostrarError('Los usuarios Profesor solo pueden ser editados por usuarios Administrador.');
+                } else {
+                  _navigateToEditUser(item);
+                }
               },
             ),
             IconButton(
               icon: Icon(Icons.delete, color: Color(0xff2d3f69)),
               onPressed: () {
-                _showDeleteConfirmation(context, item);
+                // Si estamos en la sección Profesores, mostrar error directo
+                if (title == 'Profesores') {
+                  _mostrarError('Los usuarios Profesor solo pueden ser eliminados por usuarios Administrador.');
+                } else {
+                  _showDeleteConfirmation(context, item);
+                }
               },
             ),
           ],
@@ -332,6 +342,49 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
       setState(() {
         _fetchUsuarios(); // Método para recargar la lista
       });
+      // Si el usuario editado es un alumno, mostrar popup de éxito
+      try {
+        if (user['tipo'] == 0) {
+          showDialog(
+            context: context,
+            builder: (BuildContext context) {
+              return AlertDialog(
+                title: Center(
+                  child: Text(
+                    'Éxito',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xff2d3f69),
+                    ),
+                  ),
+                ),
+                content: Text(
+                  'El usuario se ha editado correctamente.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w300,
+                    color: Colors.black,
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                    },
+                    child: Text('Aceptar'),
+                  ),
+                ],
+              );
+            },
+          );
+        }
+      } catch (e) {
+        // en caso de que user['tipo'] no exista o sea otro tipo, no hacer nada
+      }
     }
   }
 
@@ -409,7 +462,7 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
           builder: (BuildContext context) {
             return AlertDialog(
               title: Text(
-                'Usuario eliminado',
+                'Éxito',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                 fontSize: 18,

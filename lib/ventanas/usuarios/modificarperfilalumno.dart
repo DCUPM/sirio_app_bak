@@ -72,7 +72,7 @@ class _ModificarAlumnoState extends State<ModificarAlumno> {
                   ),
                 ),
                 content: Text(
-                  'El usuario se ha modificado correctamente.',
+                  'El email se ha modificado correctamente.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: 'Poppins',
@@ -94,7 +94,7 @@ class _ModificarAlumnoState extends State<ModificarAlumno> {
             },
           );
         } else {
-          print('Error al actualizar usuario: ${response.body}');
+          print('Error al actualizar email: ${response.body}');
         }
       } catch (e) {
         print('Error de red: $e');
@@ -172,7 +172,7 @@ class _ModificarAlumnoState extends State<ModificarAlumno> {
                           ),
                         ),
                         content: Text(
-                          '¿Está seguro de que quiere modificar el usuario?',
+                          '¿Está seguro de que quiere modificar el email?',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontFamily: 'Poppins',
@@ -209,7 +209,7 @@ class _ModificarAlumnoState extends State<ModificarAlumno> {
                     },
                   );
                 },
-                child: Text('Modificar Usuario'),
+                child: Text('Modificar email'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xff2d3f69),
                   foregroundColor: Colors.white,

@@ -132,7 +132,7 @@ class _XDInicioState extends State<XDInicio> {
   // ==============================
   List<Map<String, dynamic>> get _buttonConfigs => [
     {
-      'label': 'Añadir usuario',
+      'label': 'Añadir Usuario',
       'page': CrearUsuario(),
       'isVisible': (bool isStaff) => isStaff,
     },
@@ -142,7 +142,7 @@ class _XDInicioState extends State<XDInicio> {
       'isVisible': (bool isStaff) => isStaff,
     },
     {
-      'label': 'Ver perfil',
+      'label': 'Ver Perfil',
       'page': ProfileScreen(),
       'isVisible': (bool isStaff) => true,
     },
@@ -162,7 +162,7 @@ class _XDInicioState extends State<XDInicio> {
       'isVisible': (bool isStaff) => isStaff,
     },
     {
-      'label': 'Gestión de Tareas',
+      'label': 'Gestión de Actividades',
       'page': GestionTareas(),
       'isVisible': (bool isStaff) => isStaff,
     },
@@ -177,12 +177,12 @@ class _XDInicioState extends State<XDInicio> {
       'isVisible': (bool isStaff) => isStaff,
     },
     {
-      'label': 'Completar tareas',
+      'label': 'Completar Tareas',
       'page': CompletarTareasScreen(),
       'isVisible': (bool isStaff) => isStaff,
     },
     {
-      'label': 'Volver',
+      'label': 'Cerrar sesión',
       'page': LoginScreen(),
       'isVisible': (bool isStaff) => true,
     },

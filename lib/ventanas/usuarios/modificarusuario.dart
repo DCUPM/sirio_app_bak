@@ -277,6 +277,43 @@ class _ModificarUsuarioState extends State<ModificarUsuario> {
     );
   }
 
+  Widget _buildDropdownFieldHogar(TextEditingController controller) {
+    int currentValue = 0;
+    try {
+      currentValue = int.parse(controller.text);
+    } catch (_) {
+      currentValue = 0;
+    }
+
+    return DropdownButtonFormField<int>(
+      value: currentValue,
+      decoration: InputDecoration(
+        labelText: 'Hogar',
+        labelStyle: TextStyle(
+          fontFamily: 'Poppins',
+          color: Color(0xff2d3f69),
+          fontSize: 22,
+          fontWeight: FontWeight.w400,
+        ),
+      ),
+      onChanged: (int? newValue) {
+        setState(() {
+          controller.text = (newValue ?? 0).toString();
+        });
+      },
+      items: [
+        DropdownMenuItem(
+          child: Text('Pili Bergé', style: TextStyle(color: Colors.black, fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300)),
+          value: 0,
+        ),
+        DropdownMenuItem(
+          child: Text('Mechu Herrero', style: TextStyle(color: Colors.black, fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300)),
+          value: 1,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -311,7 +348,7 @@ class _ModificarUsuarioState extends State<ModificarUsuario> {
               SizedBox(height: 10),
               _buildTextField("Email", _emailController, true),
               SizedBox(height: 10),
-              _buildTextField("Hogar", _hogarController, true),
+              _buildDropdownFieldHogar(_hogarController),
               SizedBox(height: 10),
               _buildDropdownField(
                 "Tipo",

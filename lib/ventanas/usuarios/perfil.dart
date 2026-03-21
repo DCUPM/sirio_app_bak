@@ -165,7 +165,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Icon(Icons.location_on, size: 20, color: Colors.black),
                       SizedBox(width: 10),
                       Text(
-                        userData!['profile']['hogar'].toString() ?? 'Dato Hogar',
+                        formatHogar(userData!['profile']['hogar']),
                         style: TextStyle(
                           fontSize: 16,
                           fontFamily: 'PoppinsLight',
@@ -231,5 +231,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (e) {
       return 'Fecha inválida';
     }
+  }
+
+  // Devuelve texto formateado para el campo "hogar".
+  // Si el valor es 0 devuelve "'Pili Bergé'", si es 1 devuelve "'Mechu Herrero",
+  // si es nulo devuelve 'Dato Hogar', en otro caso devuelve la representación en cadena.
+  String formatHogar(dynamic hogar) {
+    if (hogar == null) return 'Dato Hogar';
+    final s = hogar.toString();
+    if (s == '0') return 'Pili Bergé';
+    if (s == '1') return 'Mechu Herrero';
+    return s;
   }
 }

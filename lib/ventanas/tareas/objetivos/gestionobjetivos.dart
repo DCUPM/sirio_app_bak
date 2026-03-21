@@ -137,10 +137,11 @@ class _GestionObjetivosState extends State<GestionObjetivos> {
     ));
     content.add(SizedBox(height: 10));
 
-    content.add(Wrap(
+    content.add(Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Tareas Asociadas: ',
+          'Tareas Asociadas:',
           style: TextStyle(
             fontFamily: 'Poppins',
             fontSize: 16,
@@ -148,6 +149,7 @@ class _GestionObjetivosState extends State<GestionObjetivos> {
             color: Colors.black,
           ),
         ),
+        SizedBox(height: 6),
         if (objective['tasks'] != null && objective['tasks'].isNotEmpty)
           ...objective['tasks'].map<Widget>((task) {
             return Text(

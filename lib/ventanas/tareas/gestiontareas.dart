@@ -575,6 +575,10 @@ class _GestionTareasState extends State<GestionTareas> {
       deleteUri = '${cst.uriDeleteEvent}${task['id']}/';
     }
 
+    // elegir artículo correcto: 'el' para evento, 'la' para tareas
+    final articleLower = (category == 'Eventos') ? 'el' : 'la';
+    final article = articleLower; // nombre histórico usado en el resto del código
+
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -589,7 +593,7 @@ class _GestionTareasState extends State<GestionTareas> {
             ),
           ),
           content: Text(
-            '¿Estás seguro de que quieres eliminar la $taskType "${task['cabecera']}"?',
+            '¿Estás seguro de que quieres eliminar $article $taskType "${task['cabecera']}"?',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Poppins',
@@ -604,9 +608,21 @@ class _GestionTareasState extends State<GestionTareas> {
               children: [
                 TextButton(
                   onPressed: () async {
-                    await _deleteTask(deleteUri);
+                    // Cerrar el diálogo de confirmación antes de realizar la petición
                     Navigator.of(context).pop();
+                    final success = await _deleteTask(deleteUri);
+                    if (success) {
+                      // en el popup de éxito usamos la capitalización inicial
+                      _showDeletionSuccess(article, taskType, task['cabecera']);
+                    } else {
+                      // mostrar mensaje de error usando artículo en minúscula (en medio de la frase)
+                      _showError('Error al eliminar $articleLower $taskType "${task['cabecera']}".');
+                    }
                   },
+                  style: TextButton.styleFrom(
+                    backgroundColor: const Color(0xff2d3f69),
+                    foregroundColor: Colors.white,
+                  ),
                   child: Text('Eliminar'),
                 ),
                 TextButton(
@@ -623,7 +639,7 @@ class _GestionTareasState extends State<GestionTareas> {
     );
   }
 
-  Future<void> _deleteTask(String uri) async {
+  Future<bool> _deleteTask(String uri) async {
     try {
       String token = await hb.getFromBox(
           boxName: cst.tokenBoxName, key: cst.accessKey);
@@ -634,12 +650,81 @@ class _GestionTareasState extends State<GestionTareas> {
           Uri.parse(uri), headers: {cst.authHeader: '${cst.authTokenType} $token'});
       if (response.statusCode == 204) {
         _fetchTasks();
+        return true;
       } else {
-        throw Exception('Error: Failed to delete task.');
+        print('Delete failed: ${response.statusCode} ${response.body}');
+        return false;
       }
     } catch (e) {
       print(e);
+      return false;
     }
+  }
+
+  void _showDeletionSuccess(String article, String taskType, String cabecera) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'Éxito',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Color(0xff2d3f69),
+            ),
+          ),
+          content: Text(
+            '${article[0].toUpperCase() + article.substring(1)} $taskType "$cabecera" se ha eliminado correctamente.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 16,
+              fontWeight: FontWeight.w300,
+              color: Colors.black,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text('Aceptar'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showError(String mensaje) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'Error',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Poppins',
+              color: Colors.red,
+            ),
+          ),
+          content: Text(mensaje),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text('Aceptar'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<void> _navigateToModifyNormalTask(Map<String, dynamic> task) async {

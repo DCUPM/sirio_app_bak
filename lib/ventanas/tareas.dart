@@ -12,13 +12,16 @@ class TareasScreen extends StatefulWidget {
 
 class _TareasScreenState extends State<TareasScreen> {
   late Future<List<Map<String, dynamic>>> _objectivesFuture;
+  late Future<List<Map<String, dynamic>>> _punctualTasksFuture;
   Map<String, dynamic>? user;
   bool isLoading = true;
+  bool _punctualExpanded = false;
 
   @override
   void initState() {
     super.initState();
     _objectivesFuture = _getListObjectivesTasks();
+    _punctualTasksFuture = _getPunctualTasks();
     fetchUserData();
   }
 
@@ -44,6 +47,29 @@ class _TareasScreenState extends State<TareasScreen> {
     }
   }
 
+  Future<List<Map<String, dynamic>>> _getPunctualTasks() async {
+    // Llama a uriTasksList y devuelve punctual_tasks
+    String token = await hb.getFromBox(
+        boxName: cst.tokenBoxName, key: cst.accessKey);
+    if (token.isEmpty) {
+      throw Exception('Error: Missing access token.');
+    }
+
+    final url = Uri.parse(cst.uriTasksList);
+    final response = await http.get(
+      url,
+      headers: {cst.authHeader: '${cst.authTokenType} $token'},
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      final List<dynamic> punctual = (data['punctual_tasks'] as List<dynamic>?) ?? [];
+      return punctual.map((t) => Map<String, dynamic>.from(t as Map)).toList();
+    } else {
+      throw Exception('Error: Failed to fetch tasks. Status code: ${response.statusCode}');
+    }
+  }
+
   void _deliverTask(int taskId) async {
     String token = await hb.getFromBox(
         boxName: cst.tokenBoxName, key: cst.accessKey);
@@ -65,6 +91,7 @@ class _TareasScreenState extends State<TareasScreen> {
       if (mounted) {
         setState(() {
           _objectivesFuture = _getListObjectivesTasks();
+          _punctualTasksFuture = _getPunctualTasks();
         });
       }
     } else {
@@ -109,7 +136,7 @@ class _TareasScreenState extends State<TareasScreen> {
                     Navigator.of(dialogContext).pop();
                   },
                   child: Text(
-                    'Cancelar',
+                    'Cerrar',
                     style: TextStyle(fontFamily: 'Poppins'),
                   ),
                 ),
@@ -159,26 +186,40 @@ class _TareasScreenState extends State<TareasScreen> {
     showDialog(
       context: context,
       builder: (BuildContext dialogContext) {
+        final cuerpo = task['cuerpo'] ?? '';
+        final puntos = task['puntos']?.toString() ?? '';
+
+        final labelStyle = TextStyle(
+          fontFamily: 'Poppins',
+          fontSize: 16,
+          fontWeight: FontWeight.w400,
+          color: Colors.black,
+        );
+        final valueStyle = TextStyle(
+          fontFamily: 'Poppins',
+          fontSize: 16,
+          fontWeight: FontWeight.w300,
+          color: Colors.black,
+        );
+
         final List<Widget> contentChildren = [
-          Text(
-            'Descripción: ${task['cuerpo'] ?? ''}',
+          RichText(
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Poppins',
-              fontSize: 16,
-              fontWeight: FontWeight.w300,
-              color: Colors.black,
+            text: TextSpan(
+              children: [
+                TextSpan(text: 'Descripción: ', style: labelStyle),
+                TextSpan(text: cuerpo, style: valueStyle),
+              ],
             ),
           ),
           SizedBox(height: 10),
-          Text(
-            'Puntos: ${task['puntos'] ?? ''}',
+          RichText(
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Poppins',
-              fontSize: 16,
-              fontWeight: FontWeight.w300,
-              color: Colors.black,
+            text: TextSpan(
+              children: [
+                TextSpan(text: 'Puntos: ', style: labelStyle),
+                TextSpan(text: puntos, style: valueStyle),
+              ],
             ),
           ),
         ];
@@ -235,21 +276,12 @@ class _TareasScreenState extends State<TareasScreen> {
                 ),
               ),
             ),
-          ]
+            ]
               : isRejected
               ? [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(dialogContext).pop();
-                  },
-                  child: Text(
-                    'Cerrar',
-                    style: TextStyle(fontFamily: 'Poppins'),
-                  ),
-                ),
                 TextButton(
                   onPressed: () {
                     Navigator.of(dialogContext).pop();
@@ -268,6 +300,15 @@ class _TareasScreenState extends State<TareasScreen> {
                     backgroundColor: const Color(0xff2d3f69),
                   ),
                 ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
+                  },
+                  child: Text(
+                    'Cerrar',
+                    style: TextStyle(fontFamily: 'Poppins'),
+                  ),
+                ),
               ],
             ),
           ]
@@ -275,15 +316,6 @@ class _TareasScreenState extends State<TareasScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(dialogContext).pop();
-                  },
-                  child: Text(
-                    'Cancelar',
-                    style: TextStyle(fontFamily: 'Poppins'),
-                  ),
-                ),
                 TextButton(
                   onPressed: () {
                     Navigator.of(dialogContext).pop();
@@ -298,6 +330,15 @@ class _TareasScreenState extends State<TareasScreen> {
                   ),
                   style: TextButton.styleFrom(
                     backgroundColor: const Color(0xff2d3f69),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
+                  },
+                  child: Text(
+                    'Cerrar',
+                    style: TextStyle(fontFamily: 'Poppins'),
                   ),
                 ),
               ],
@@ -377,12 +418,6 @@ class _TareasScreenState extends State<TareasScreen> {
           color: Color(0xff2d3f69),
         ),
       ),
-      subtitle: Text(
-        task['cuerpo'] ?? '',
-        style: TextStyle(
-          fontFamily: 'Poppins',
-        ),
-      ),
       trailing: statusIcon,
       onTap: () => _showTaskDetails(context, Map<String, dynamic>.from(task)),
     );
@@ -424,26 +459,82 @@ class _TareasScreenState extends State<TareasScreen> {
             return Center(child: Text('No objectives available'));
           } else {
             final objectives = snapshot.data!;
-            return ListView.builder(
-              itemCount: objectives.length,
-              itemBuilder: (context, index) {
-                final objective = objectives[index];
-                final tasks = (objective['tasks'] as List<dynamic>? ) ?? [];
-                return ExpansionTile(
-                  title: Text(
-                    objective['nombre'] ?? '',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Poppins',
-                      color: Color(0xff2d3f69),
+            return ListView(
+              children: [
+                ...objectives.map((objective) {
+                  final tasks = (objective['tasks'] as List<dynamic>?) ?? [];
+                  return ExpansionTile(
+                    title: Text(
+                      objective['nombre'] ?? '',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Poppins',
+                        color: Color(0xff2d3f69),
+                      ),
                     ),
+                    children: tasks.map((task) => _buildTaskTile(Map<String, dynamic>.from(task as Map))).toList(),
+                  );
+                }).toList(),
+                SizedBox(height: 20),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 0.0),
+                  child: ExpansionTile(
+                    key: PageStorageKey('punctual_tasks_expansion'),
+                    title: Text(
+                      'Tareas Puntuales',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Poppins',
+                        color: Color(0xff2d3f69),
+                      ),
+                    ),
+                    initiallyExpanded: _punctualExpanded,
+                    onExpansionChanged: (v) {
+                      setState(() {
+                        _punctualExpanded = v;
+                      });
+                    },
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 1.0, vertical: 8.0),
+                        child: FutureBuilder<List<Map<String, dynamic>>>(
+                          future: _punctualTasksFuture,
+                          builder: (context, psnapshot) {
+                            if (psnapshot.connectionState == ConnectionState.waiting) {
+                              return Center(child: Padding(
+                                padding: const EdgeInsets.all(8.0),
+                                child: CircularProgressIndicator(),
+                              ));
+                            } else if (psnapshot.hasError) {
+                              return Padding(
+                                padding: const EdgeInsets.all(8.0),
+                                child: Text('Error: ${psnapshot.error}', style: TextStyle(fontFamily: 'Poppins')),
+                              );
+                            } else if (!psnapshot.hasData || psnapshot.data!.isEmpty) {
+                              return Padding(
+                                padding: const EdgeInsets.all(8.0),
+                                child: Text('No punctual tasks available', style: TextStyle(fontFamily: 'Poppins')),
+                              );
+                            } else {
+                              final punctuals = psnapshot.data!;
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: punctuals.map((t) => ListTile(
+                                  title: Text(t['cabecera'] ?? '', style: TextStyle(fontFamily: 'Poppins', color: Color(0xff2d3f69))),
+                                  onTap: () => _showTaskDetails(context, Map<String, dynamic>.from(t)),
+                                )).toList(),
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                  children: tasks.map((task) {
-                    return _buildTaskTile(Map<String, dynamic>.from(task as Map));
-                  }).toList(),
-                );
-              },
+                ),
+                SizedBox(height: 30),
+              ],
             );
           }
         },

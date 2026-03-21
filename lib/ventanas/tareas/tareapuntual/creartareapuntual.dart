@@ -53,11 +53,14 @@ class _CrearTareaPuntualState extends State<CrearTareaPuntual> {
       final dynamic data = jsonDecode(response.body);
       if (data is List) {
         setState(() {
-          _alumnos = [{"id": null, "name": "Sin alumno asignado"}] +
-              data.map((alumno) => {
-                "id": alumno['pk'].toString(),
-                "name": '(${alumno['pk']}) ${alumno['profile']['nombre'] ?? ''} ${alumno['profile']['apellidos'] ?? ''}'
-              }).toList();
+          _alumnos = <Map<String, dynamic>>[
+            {"id": null, "name": "Sin alumno asignado"}
+          ] +
+              data.map<Map<String, dynamic>>((alumno) => {
+                    "id": alumno['pk'].toString(),
+                    // Mostrar nombre y apellidos del alumno (sin pk)
+                    "name": ('${alumno['profile']['nombre'] ?? ''} ${alumno['profile']['apellidos'] ?? ''}').trim()
+                  }).toList();
         });
       } else {
         throw Exception('Error: Unexpected response format.');

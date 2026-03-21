@@ -237,10 +237,11 @@ class _ModificarTareaNormalState extends State<ModificarTareaNormal> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Modificar Tarea Normal',
+          'Modificar Tarea asociada a un Objetivo',
           style: TextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.bold,
+            fontSize: 16,
             color: Colors.white,
           ),
         ),
@@ -297,7 +298,7 @@ class _ModificarTareaNormalState extends State<ModificarTareaNormal> {
                 backgroundColor: Color(0xff2d3f69),
                 foregroundColor: Colors.white,
               ),
-              child: Text('Modificar tarea normal'),
+              child: Text('Modificar Tarea asociada a un Objetivo'),
             ),
           ],
         ),

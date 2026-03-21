@@ -102,7 +102,7 @@ class _CrearObjetivosState extends State<CrearObjetivos> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'Crear Tarea Asociada a un Objetivo',
+          'Crear Objetivo',
           style: TextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
@@ -141,7 +141,7 @@ class _CrearObjetivosState extends State<CrearObjetivos> {
                     minimumSize: Size(double.infinity, 50),
                   ),
                   child: const Text(
-                    'Crear tarea',
+                    'Crear Objetivo',
                     style: TextStyle(
                       fontFamily: 'PoppinsLight',
                       color: Colors.white,
