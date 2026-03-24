@@ -114,7 +114,7 @@ class ListUsersProfileView(RetrieveUpdateAPIView):
                 tipo = int(tipo) if int(tipo) in [0, 1] else None
                 profiles = profiles.filter(tipo=tipo)
 
-            serializer = UserProfileSerializer(profiles, many=True)
+            serializer = UserProfileSerializer(profiles, many=request.user.is_staff)
 
             # Log successful profile retrieval
             info_logger.info(
