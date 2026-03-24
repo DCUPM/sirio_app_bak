@@ -428,6 +428,13 @@ class WrapUpdateUserView(generics.GenericAPIView):
                 except DjangoValidationError as e:
                     return Response({'error': f'Invalid email: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
 
+                try:
+                    user_with_email = User.objects.get(email=new_email)
+                    if user_with_email and user_with_email.id != user.id:
+                        return Response({'error': f'Email already exists for another user.'}, status=status.HTTP_400_BAD_REQUEST)
+                except ObjectDoesNotExist:
+                    pass
+
             # Password validation
             new_password = data.get("password1")
             rep_new_password = data.get("password2")
