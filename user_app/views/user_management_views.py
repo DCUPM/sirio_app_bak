@@ -239,8 +239,12 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
             user_id = request.query_params.get('user_id', None)
             tipo = request.query_params.get('tipo', None)
             include_overseer_name = request.query_params.get('include_overseer_name', 'false').lower() == 'true'
+            mine_only = request.query_params.get('mine_only', 'false').lower() == 'true'
 
-            if user_id is not None:
+            if mine_only is True:
+                users = users.filter(id=request.user.id)
+
+            if user_id is not None and mine_only is False:
                 users = users.filter(id=user_id)
 
             if tipo is not None:
