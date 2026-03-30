@@ -114,7 +114,20 @@ class ListUsersProfileView(RetrieveUpdateAPIView):
                 tipo = int(tipo) if int(tipo) in [0, 1] else None
                 profiles = profiles.filter(tipo=tipo)
 
-            serializer = UserProfileSerializer(profiles, many=request.user.is_staff)
+            if profiles.count() < 1:
+                error_logger.error(
+                    f"User not found.",
+                    extra={
+                        'user': request.user,
+                        'action': 'retrieve',
+                        'object_type': 'UserProfile',
+                        'view_name': self.__class__.__name__,
+                        'stack_trace': traceback.format_exc(),  # Include stack trace for debugging
+                    }
+                )
+                return Response({'error': "User not found."}, status=status.HTTP_404_NOT_FOUND)
+
+            serializer = UserProfileSerializer(profiles, many=(request.user.is_staff and user_id is None))
 
             # Log successful profile retrieval
             info_logger.info(
@@ -225,6 +238,7 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
 
             user_id = request.query_params.get('user_id', None)
             tipo = request.query_params.get('tipo', None)
+            include_overseer_name = request.query_params.get('include_overseer_name', 'false').lower() == 'true'
 
             if user_id is not None:
                 users = users.filter(id=user_id)
@@ -234,6 +248,26 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
                 users = users.filter(userprofile__tipo=tipo)
 
             serializer = self.get_serializer(users, many=True)
+            data = serializer.data
+
+            if include_overseer_name and include_overseer_name is True:
+                for user in data:
+                    profile = user.get('profile', {})
+                    overseers = profile.get('overseers', [])
+
+                    if overseers:
+                        # Fetch all overseer users in one query (efficient)
+                        overseer_users = User.objects.filter(id__in=overseers).select_related('userprofile')
+
+                        overseer_map = {
+                            o.id: f"{o.id} - {o.userprofile.nombre or ''} {o.userprofile.apellidos or ''}".strip()
+                            for o in overseer_users
+                        }
+
+                        # Replace IDs with formatted strings
+                        profile['overseers'] = [
+                            overseer_map.get(o_id, str(o_id)) for o_id in overseers
+                        ]
 
             # Log successful retrieval
             info_logger.info(
@@ -245,7 +279,7 @@ class ListUsersAndProfileView(RetrieveUpdateAPIView):
                     'view_name': self.__class__.__name__,
                 }
             )
-            return Response(serializer.data)
+            return Response(data)
 
         except TypeError as e:
             error_message = f"tipo value is not filled"
