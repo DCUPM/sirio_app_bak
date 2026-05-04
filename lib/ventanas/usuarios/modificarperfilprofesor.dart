@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../../constants/constants.dart' as cst;
-import 'package:intl/intl.dart';
 import '../../api/hivebox/hive_box_api.dart' as hb;
 
 

@@ -265,7 +265,7 @@ class _GestionObjetivosState extends State<GestionObjetivos> {
               children: [
                 TextButton(
                   style: ButtonStyle(
-                    backgroundColor: MaterialStateProperty.all(Color(0xff2d3f69)),
+                    backgroundColor: WidgetStateProperty.all(Color(0xff2d3f69)),
                   ),
                   onPressed: () async {
                     Navigator.of(context).pop();

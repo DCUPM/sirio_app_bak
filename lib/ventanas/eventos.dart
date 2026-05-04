@@ -470,7 +470,7 @@ class _EventosState extends State<Eventos> {
                       SizedBox(height: 8),
                       Text('Motivo de rechazo:', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.red)),
                       SizedBox(height: 4),
-                      Text(rejectionReason!, textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Poppins', fontSize: 14, color: Colors.red)),
+                      Text(rejectionReason, textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Poppins', fontSize: 14, color: Colors.red)),
                     ],
                   ],
                 ),
