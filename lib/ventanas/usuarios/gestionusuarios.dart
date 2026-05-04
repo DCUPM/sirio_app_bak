@@ -303,7 +303,6 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
             IconButton(
               icon: Icon(Icons.edit, color: Color(0xff2d3f69)),
               onPressed: () {
-                // Si estamos en la sección Profesores, mostrar error directo
                 if (title == 'Profesores') {
                   _mostrarError('Los usuarios Profesor solo pueden ser editados por usuarios Administrador.');
                 } else {
@@ -314,7 +313,6 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
             IconButton(
               icon: Icon(Icons.delete, color: Color(0xff2d3f69)),
               onPressed: () {
-                // Si estamos en la sección Profesores, mostrar error directo
                 if (title == 'Profesores') {
                   _mostrarError('Los usuarios Profesor solo pueden ser eliminados por usuarios Administrador.');
                 } else {
@@ -340,9 +338,9 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
 
     if (result == true) {
       setState(() {
-        _fetchUsuarios(); // Método para recargar la lista
+        _fetchUsuarios();
       });
-      // Si el usuario editado es un alumno, mostrar popup de éxito
+
       try {
         if (user['tipo'] == 0) {
           showDialog(
@@ -453,7 +451,7 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
 
       if (response.statusCode == 204) {
         setState(() {
-          _fetchUsuarios(); // Recarga la lista de usuarios
+          _fetchUsuarios();
         });
 
         // Muestra el pop-up de éxito
@@ -484,7 +482,7 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
               actions: [
                 TextButton(
                   onPressed: () {
-                    Navigator.of(context).pop(); // Cierra el pop-up
+                    Navigator.of(context).pop();
                   },
                   child: Text('Aceptar'),
                 ),
@@ -503,7 +501,6 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
         }
       }
     } catch (e) {
-      // Muestra el pop-up de error
       _mostrarError('Error de red: $e');
     }
   }
@@ -536,7 +533,7 @@ class _GestionUsuariosState extends State<GestionUsuarios> {
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.of(context).pop(); // Cierra el pop-up
+                Navigator.of(context).pop();
               },
               child: Text('Aceptar'),
             ),

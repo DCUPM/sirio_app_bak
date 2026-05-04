@@ -1,5 +1,3 @@
-// dart
-// lib/ventanas/usuarios/crearusuario.dart
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -26,7 +24,6 @@ class _CrearUsuarioState extends State<CrearUsuario> {
   String _hogar = "1";
   String _rol = "Alumno";
 
-  // Tutors
   List<Map<String, dynamic>> _tutors = [];
   int? _selectedTutorId;
   bool _loadingTutors = true;
@@ -345,7 +342,6 @@ class _CrearUsuarioState extends State<CrearUsuario> {
           );
         }
       } else {
-        // Si la estructura es distinta, mostrar el contenido bruto
         showDialog(
           context: context,
           builder: (BuildContext context) {
@@ -508,23 +504,6 @@ class _CrearUsuarioState extends State<CrearUsuario> {
         }
         return null;
       },
-    );
-  }
-
-  Widget _buildDropdownField(String label, String value, List<String> items, void Function(String?)? onChanged) {
-    return DropdownButtonFormField<String>(
-      value: value,
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(fontFamily: 'PoppinsLight'),
-      ),
-      onChanged: onChanged,
-      items: items.map((item) {
-        return DropdownMenuItem(
-          child: Text(item),
-          value: item,
-        );
-      }).toList(),
     );
   }
 

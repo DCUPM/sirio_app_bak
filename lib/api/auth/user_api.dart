@@ -41,30 +41,9 @@ Future<int> userLogin(String email, String password) async {
         value: refreshToken
     );
 
-    /*UserHive user = UserHive.fromJson(json);
-    UserHive userWI = await downloadAndSaveUserProfilePicture(
-         json['user']['profile']['profile_picture'], user, accessToken);
-
-    await putInBox(
-        boxName: cst.userBoxName,
-        key: cst.primaryUserKey,
-        value: userWI
-    );
-
-    // See inside box
-    UserHive userX = await getFromBox(boxName: cst.userBoxName, key: cst.primaryUserKey);
-    if (kDebugMode) {
-      print(userX.profile.nombre);
-    }*/
-
-    // Deal with default images
     await downloadAndSaveImages(cst.uriDefaultImages, accessToken);
-    /*await fetchAndSaveNormalTasks();
-    await fetchAndSavePunctualTasks();
-    await fetchAndSaveEvents();*/
-  } /*else {
-    throw http.ClientException('Error ${res.statusCode}: ${res.body}');
-  }*/
+
+  }
   statusCode = res.statusCode;
   return statusCode;
 }

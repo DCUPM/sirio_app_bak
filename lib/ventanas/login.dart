@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import '../api/auth/user_api.dart' as login_api;
 
-class LoginScreen extends StatefulWidget {
+class Login extends StatefulWidget {
   @override
-  _LoginScreenState createState() => _LoginScreenState();
+  _LoginState createState() => _LoginState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginState extends State<Login> {
   final _formKey = GlobalKey<FormState>();
   late String _username, _password;
-  String? _errorMessage; // Variable para el mensaje de error
-  bool _obscureText = true; // Control de visibilidad de la contraseña
+  String? _errorMessage;
+  bool _obscureText = true;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +56,7 @@ class _LoginScreenState extends State<LoginScreen> {
           _buildUsernameField(),
           SizedBox(height: 20),
           _buildPasswordField(),
-          if (_errorMessage != null) // Mostrar mensaje de error si existe
+          if (_errorMessage != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Text(
@@ -171,19 +171,16 @@ class _LoginScreenState extends State<LoginScreen> {
       try {
         statusCode = await login_api.userLogin(_username, _password) as int;
         if (statusCode == 200) {
-          // Credenciales correctas
           Navigator.pushNamed(context, '/inicio');
           setState(() {
-            _errorMessage = null; // Limpiar mensaje de error
+            _errorMessage = null;
           });
         } else {
-          // Credenciales incorrectas
           setState(() {
             _errorMessage = 'Usuario o contraseña incorrectos.';
           });
         }
       } catch (e) {
-        // Error en la solicitud
         setState(() {
           _errorMessage = 'Error al conectar con el servidor.';
         });

@@ -5,12 +5,12 @@ import '../api/hivebox/hive_box_api.dart' as hb;
 import 'package:http/http.dart' as http;
 
 
-class TareasScreen extends StatefulWidget {
+class Tareas extends StatefulWidget {
   @override
-  _TareasScreenState createState() => _TareasScreenState();
+  _TareasState createState() => _TareasState();
 }
 
-class _TareasScreenState extends State<TareasScreen> {
+class _TareasState extends State<Tareas> {
   late Future<List<Map<String, dynamic>>> _objectivesFuture;
   late Future<List<Map<String, dynamic>>> _punctualTasksFuture;
   Map<String, dynamic>? user;
@@ -48,7 +48,6 @@ class _TareasScreenState extends State<TareasScreen> {
   }
 
   Future<List<Map<String, dynamic>>> _getPunctualTasks() async {
-    // Llama a uriTasksList y devuelve punctual_tasks
     String token = await hb.getFromBox(
         boxName: cst.tokenBoxName, key: cst.accessKey);
     if (token.isEmpty) {
@@ -204,7 +203,7 @@ class _TareasScreenState extends State<TareasScreen> {
 
         final List<Widget> contentChildren = [
           RichText(
-            textAlign: TextAlign.center,
+            textAlign: TextAlign.left,
             text: TextSpan(
               children: [
                 TextSpan(text: 'Descripción: ', style: labelStyle),
@@ -214,7 +213,7 @@ class _TareasScreenState extends State<TareasScreen> {
           ),
           SizedBox(height: 10),
           RichText(
-            textAlign: TextAlign.center,
+            textAlign: TextAlign.left,
             text: TextSpan(
               children: [
                 TextSpan(text: 'Puntos: ', style: labelStyle),
@@ -231,7 +230,7 @@ class _TareasScreenState extends State<TareasScreen> {
           contentChildren.add(SizedBox(height: 12));
           contentChildren.add(Text(
             'Motivo de rechazo: ${reason.toString()}',
-            textAlign: TextAlign.center,
+            textAlign: TextAlign.left,
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 15,
@@ -256,7 +255,7 @@ class _TareasScreenState extends State<TareasScreen> {
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: contentChildren,
             ),
           ),
@@ -285,8 +284,6 @@ class _TareasScreenState extends State<TareasScreen> {
                 TextButton(
                   onPressed: () {
                     Navigator.of(dialogContext).pop();
-                    // Mismo comportamiento que el botón "Completar" de tareas sin estado:
-                    // muestra el diálogo de confirmación y, si se confirma, llama a _deliverTask.
                     _showConfirmationDialog(context, task);
                   },
                   child: Text(

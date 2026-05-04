@@ -300,9 +300,7 @@ class _GestionObjetivosState extends State<GestionObjetivos> {
       final response = await http.delete(
           Uri.parse(uri), headers: {cst.authHeader: '${cst.authTokenType} $token'});
       if (response.statusCode == 204) {
-        _fetchObjectives(); // Recarga la lista de objetivos
-
-        // Muestra el pop-up de éxito
+        _fetchObjectives();
         showDialog(
           context: context,
           builder: (BuildContext context) {
@@ -330,7 +328,7 @@ class _GestionObjetivosState extends State<GestionObjetivos> {
               actions: [
                 TextButton(
                   onPressed: () {
-                    Navigator.of(context).pop(); // Cierra el pop-up
+                    Navigator.of(context).pop();
                   },
                   child: Text('Aceptar'),
                 ),
@@ -414,8 +412,7 @@ class _GestionObjetivosState extends State<GestionObjetivos> {
                         );
                         if (result == true) {
                           setState(() {
-                            // Actualiza la lista de objetivos o la vista
-                            _fetchObjectives(); // Método para recargar los datos
+                            _fetchObjectives();
                           });
                         }
                       },

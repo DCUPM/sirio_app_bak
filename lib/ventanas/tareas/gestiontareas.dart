@@ -1,4 +1,3 @@
-// lib/gestiontareas.dart
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -69,7 +68,7 @@ class _GestionTareasState extends State<GestionTareas> {
         centerTitle: true,
         backgroundColor: const Color(0xff2d3f69),
         iconTheme: IconThemeData(
-          color: Colors.white, // Flecha de retroceso en blanco
+          color: Colors.white,
         ),
       ),
       body: _isLoading
@@ -575,9 +574,8 @@ class _GestionTareasState extends State<GestionTareas> {
       deleteUri = '${cst.uriDeleteEvent}${task['id']}/';
     }
 
-    // elegir artículo correcto: 'el' para evento, 'la' para tareas
     final articleLower = (category == 'Eventos') ? 'el' : 'la';
-    final article = articleLower; // nombre histórico usado en el resto del código
+    final article = articleLower;
 
     showDialog(
       context: context,
@@ -608,14 +606,11 @@ class _GestionTareasState extends State<GestionTareas> {
               children: [
                 TextButton(
                   onPressed: () async {
-                    // Cerrar el diálogo de confirmación antes de realizar la petición
                     Navigator.of(context).pop();
                     final success = await _deleteTask(deleteUri);
                     if (success) {
-                      // en el popup de éxito usamos la capitalización inicial
                       _showDeletionSuccess(article, taskType, task['cabecera']);
                     } else {
-                      // mostrar mensaje de error usando artículo en minúscula (en medio de la frase)
                       _showError('Error al eliminar $articleLower $taskType "${task['cabecera']}".');
                     }
                   },

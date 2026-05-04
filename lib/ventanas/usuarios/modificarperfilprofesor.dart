@@ -4,7 +4,7 @@ import 'dart:convert';
 import '../../constants/constants.dart' as cst;
 import 'package:intl/intl.dart';
 import '../../api/hivebox/hive_box_api.dart' as hb;
-import 'perfil.dart';
+
 
 class ModificarProfesor extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -22,7 +22,7 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
   late TextEditingController _dniController;
   late TextEditingController _fechaNacimientoController;
   late TextEditingController _emailController;
-  late TextEditingController _hogarController;
+  late int _hogarSelected;
   late int _tipo;
 
   @override
@@ -33,7 +33,7 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
     _dniController = TextEditingController(text: widget.user['profile']['dni_nie_pasaporte']);
     _fechaNacimientoController = TextEditingController(text: widget.user['profile']['fecha_nacimiento']);
     _emailController = TextEditingController(text: widget.user['email']);
-    _hogarController = TextEditingController(text: widget.user['profile']['hogar'].toString());
+    _hogarSelected = int.tryParse(widget.user['profile']['hogar'].toString()) ?? 0;
     _tipo = widget.user['profile']['tipo'];
   }
 
@@ -44,23 +44,9 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
     _dniController.dispose();
     _fechaNacimientoController.dispose();
     _emailController.dispose();
-    _hogarController.dispose();
     super.dispose();
   }
 
-  Future<void> _selectDate(BuildContext context, TextEditingController controller) async {
-    DateTime? pickedDate = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(1900),
-      lastDate: DateTime(2100),
-    );
-    if (pickedDate != null) {
-      setState(() {
-        controller.text = DateFormat('yyyy-MM-dd').format(pickedDate);
-      });
-    }
-  }
 
   Future<void> _guardarCambios() async {
     if (_formKey.currentState!.validate()) {
@@ -80,12 +66,12 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
       final uri = '${cst.uriUpdateUser}$userId/';
       final body = jsonEncode({
         "email": _emailController.text,
-        "profile": {
+          "profile": {
           "nombre": _nombreController.text,
           "apellidos": _apellidosController.text,
           "dni_nie_pasaporte": _dniController.text,
           "fecha_nacimiento": _fechaNacimientoController.text,
-          "hogar": int.parse(_hogarController.text),
+          "hogar": _hogarSelected,
           "tipo": _tipo,
         }
       });
@@ -101,7 +87,6 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
         );
 
         if (response.statusCode == 200) {
-          // Mostrar pop-up de éxito
           showDialog(
             context: context,
             builder: (BuildContext context) {
@@ -130,7 +115,7 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
                   TextButton(
                     onPressed: () {
                       Navigator.of(context).pop();
-                      Navigator.of(context).pop(true); // Cerrar el diálogo
+                      Navigator.of(context).pop(true);
                     },
                     child: Text('Aceptar'),
                   ),
@@ -302,7 +287,55 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
               SizedBox(height: 10),
               _buildTextField("Email", _emailController, true),
               SizedBox(height: 10),
-              _buildTextField("Hogar", _hogarController, true),
+              DropdownButtonFormField<int>(
+                value: _hogarSelected,
+                decoration: InputDecoration(
+                  labelText: "Hogar",
+                  labelStyle: TextStyle(
+                    fontFamily: 'Poppins',
+                    color: Color(0xff2d3f69),
+                    fontSize: 22,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: 0,
+                    child: Text(
+                      "Pili Bergé",
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w300,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: 1,
+                    child: Text(
+                      "Mechu Herrero",
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w300,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                ],
+                onChanged: (value) {
+                  setState(() {
+                    _hogarSelected = value!;
+                  });
+                },
+                validator: (value) {
+                  if (value == null) {
+                    return 'Por favor, seleccione un hogar';
+                  }
+                  return null;
+                },
+              ),
               SizedBox(height: 10),
               DropdownButtonFormField<int>(
                 value: _tipo,
@@ -399,7 +432,6 @@ class _ModificarProfesorState extends State<ModificarProfesor> {
                             children: [
                               ElevatedButton(
                                 onPressed: () {
-                                  // Lógica para validar y guardar la nueva contraseña
                                   print('Contraseña modificada');
                                   Navigator.of(context).pop();
                                 },

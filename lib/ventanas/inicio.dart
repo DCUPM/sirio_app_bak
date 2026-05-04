@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:adobe_xd/page_link.dart';
-
-// Import your actual pages
 import 'package:prueba_adobe/ventanas/tareas.dart';
 import 'package:prueba_adobe/ventanas/tareas/completartareas.dart';
 import 'package:prueba_adobe/ventanas/tareas/objetivos/gestionobjetivos.dart';
 import 'package:prueba_adobe/ventanas/usuarios/crearusuario.dart';
 import 'package:prueba_adobe/ventanas/tareas/gestiontareas.dart';
 import 'package:prueba_adobe/ventanas/eventos.dart';
-import 'xd_login.dart';
+import 'login.dart';
 import 'usuarios/perfil.dart';
 import 'tareas/creartipotarea.dart';
 import 'package:prueba_adobe/ventanas/tareas/objetivos/crearobjetivos.dart';
@@ -18,25 +16,18 @@ import 'package:http/http.dart' as http;
 import 'package:prueba_adobe/constants/constants.dart' as cst;
 import 'package:prueba_adobe/api/hivebox/hive_box_api.dart' as hb;
 
-class XDInicio extends StatefulWidget {
-  const XDInicio({super.key});
+class inicio extends StatefulWidget {
+  const inicio({super.key});
 
   @override
-  State<XDInicio> createState() => _XDInicioState();
+  State<inicio> createState() => _inicioState();
 }
 
-class _XDInicioState extends State<XDInicio> {
-  // ==============================
-  // Layout variables
-  // ==============================
+class _inicioState extends State<inicio> {
   final double buttonHeight = 50.0;
   final double spacing = 12.0;
   final double topMargin = 0.25;
-
-  // ==============================
-  // State variables
-  // ==============================
-  bool? isStaff; // Nullable because it's loaded asynchronously
+  bool? isStaff;
   bool isLoading = true;
 
   @override
@@ -44,12 +35,8 @@ class _XDInicioState extends State<XDInicio> {
     super.initState();
     _loadUserRole();
   }
-
-  // Simulated async fetch for isStaff (replace with your API or local DB call)
   Future<void> _loadUserRole() async {
-    await Future.delayed(const Duration(seconds: 1)); // Simulate loading delay
-
-    // Example: Fetch from API or Hive/Isar DB
+    await Future.delayed(const Duration(seconds: 1));
     bool staffFlag = await fetchIsStaffFromServer();
 
     setState(() {
@@ -58,7 +45,6 @@ class _XDInicioState extends State<XDInicio> {
     });
   }
 
-  // Example async method (you will replace this with your actual API call)
   Future<bool> fetchIsStaffFromServer() async {
     bool result = false;
 
@@ -78,8 +64,6 @@ class _XDInicioState extends State<XDInicio> {
     );
 
     if (response.statusCode == 200) {
-      // final taskData = jsonDecode(response.body);
-      // Mostrar el popup de éxito
       result = true;
     }
     else if (response.statusCode == 403) {
@@ -89,7 +73,7 @@ class _XDInicioState extends State<XDInicio> {
           '${response.statusCode}');
     }
 
-    return Future.value(result); // Change to false to test layout
+    return Future.value(result);
   }
 
   @override
@@ -100,10 +84,8 @@ class _XDInicioState extends State<XDInicio> {
       );
     }
 
-    // Filter buttons based on role
     final visibleButtons = _buttonConfigs.where((btn) => btn['isVisible'](isStaff!)).toList();
 
-    // Calculate centered layout dynamically
     final totalHeight = visibleButtons.length * (buttonHeight + spacing) - spacing;
     final screenHeight = MediaQuery.of(context).size.height;
     final startY = (screenHeight - totalHeight) / 2;
@@ -127,9 +109,7 @@ class _XDInicioState extends State<XDInicio> {
     );
   }
 
-  // ==============================
-  // Button configuration
-  // ==============================
+
   List<Map<String, dynamic>> get _buttonConfigs => [
     {
       'label': 'Añadir Usuario',
@@ -148,12 +128,12 @@ class _XDInicioState extends State<XDInicio> {
     },
     {
       'label': 'Tareas',
-      'page': TareasScreen(),
+      'page': Tareas(),
       'isVisible': (bool isStaff) => !isStaff,
     },
     {
       'label': 'Eventos',
-      'page': EventosScreen(),
+      'page': Eventos(),
       'isVisible': (bool isStaff) => !isStaff,
     },
     {
@@ -183,18 +163,105 @@ class _XDInicioState extends State<XDInicio> {
     },
     {
       'label': 'Cerrar sesión',
-      'page': LoginScreen(),
+      'page': Login(),
       'isVisible': (bool isStaff) => true,
     },
   ];
 
-  // ==============================
-  // Button builder widget
-  // ==============================
   Widget _buildButton({
     required String label,
     required Widget page,
   }) {
+    if (label == 'Cerrar sesión') {
+      return GestureDetector(
+        onTap: () async {
+          final confirmed = await showDialog<bool>(
+            context: context,
+            builder: (ctx) {
+              return AlertDialog(
+                title: Text(
+                  'Cerrar sesión',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xff2d3f69),
+                  ),
+                ),
+                content: Text(
+                  '¿Está seguro de que desea cerrar sesión?',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w300,
+                    color: Colors.black,
+                  ),
+                ),
+                actionsPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+                actions: [
+                  SizedBox(
+                    width: double.infinity,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(true),
+                          style: TextButton.styleFrom(
+                            backgroundColor: const Color(0xff2d3f69),
+                            foregroundColor: Colors.white,
+                          ),
+                          child: Text('Aceptar', style: TextStyle(fontFamily: 'Poppins')),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(false),
+                          child: Text('Cancelar', style: TextStyle(fontFamily: 'Poppins', color: const Color(0xff2d3f69))),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
+
+          if (confirmed == true) {
+            try {
+              // Limpiar tokens
+              await hb.putInBox(boxName: cst.tokenBoxName, key: cst.accessKey, value: '');
+              await hb.putInBox(boxName: cst.tokenBoxName, key: cst.refreshKey, value: '');
+            } catch (e) {
+              // Si hay error al limpiar, al menos proceder a la pantalla de login
+            }
+
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => Login()),
+              (route) => false,
+            );
+          }
+        },
+        child: Container(
+          height: buttonHeight,
+          decoration: BoxDecoration(
+            color: const Color(0xff2d3f69),
+            borderRadius: BorderRadius.circular(17.0),
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 15,
+                color: Color(0xffededed),
+                fontWeight: FontWeight.w300,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return PageLink(
       links: [
         PageLinkInfo(

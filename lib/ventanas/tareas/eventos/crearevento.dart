@@ -1,4 +1,3 @@
-// lib/crearevento.dart
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -75,7 +74,6 @@ class _CrearEventoState extends State<CrearEvento> {
     );
 
     if (response.statusCode == 201) {
-      // Mostrar el popup de éxito
       showDialog(
         context: context,
         builder: (BuildContext context) {
@@ -137,7 +135,7 @@ class _CrearEventoState extends State<CrearEvento> {
         centerTitle: true,
         backgroundColor: const Color(0xff2d3f69),
         iconTheme: IconThemeData(
-          color: Colors.white, // Flecha de retroceso en blanco
+          color: Colors.white,
         ),
       ),
       body: Padding(

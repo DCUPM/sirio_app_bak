@@ -1,4 +1,3 @@
-// lib/ventanas/tareas/completartareas.dart
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -12,7 +11,7 @@ class CompletarTareasScreen extends StatefulWidget {
 
 class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
   List<dynamic> normalTasks = [];
-  List<dynamic> events = []; // nueva lista para eventos
+  List<dynamic> events = [];
   bool isLoading = true;
 
   TextEditingController? _rejectReasonController;
@@ -97,13 +96,12 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
     }
   }
 
-  // Retorna true si se envió el rechazo correctamente, false si fallo, null si se cerró sin enviar
   Future<bool?> _showRejectReasonDialog(BuildContext parentContext, int taskId, int userId, String kind, String itemTitle, String studentName) async {
     _rejectReasonController ??= TextEditingController();
     String? errorText;
     final controller = _rejectReasonController!;
 
-    final result = await showDialog<bool>(
+    final dynamic result = await showDialog(
       context: parentContext,
       useRootNavigator: true,
       builder: (dialogContext) {
@@ -150,7 +148,7 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
                 Padding(
                   padding: const EdgeInsets.only(left: 8.0),
                   child: ElevatedButton(
-                    onPressed: () async {
+                    onPressed: () {
                       if (controller.text.trim().isEmpty) {
                         setState(() {
                           errorText = 'Es obligatorio rellenar el motivo';
@@ -158,96 +156,10 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
                         return;
                       }
 
-                      // Confirmación antes de enviar el rechazo con mensaje detallado
-                      final articleLower = (kind.toLowerCase() == 'evento') ? 'el' : 'la';
-                      final confirm = await showDialog<bool>(
-                        context: dialogContext,
-                        builder: (confirmCtx) {
-                          return AlertDialog(
-                            title: Text(
-                              'Confirmar rechazo',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'Poppins',
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xff2d3f69),
-                              ),
-                            ),
-                            content: Text(
-                              '¿Está seguro de que desea rechazar $articleLower $kind "$itemTitle" del alumno $studentName con el motivo de rechazo "${controller.text}"?',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black),
-                            ),
-                            actionsPadding: const EdgeInsets.fromLTRB(0.0, 8.0, 12.0, 8.0),
-                            actionsAlignment: MainAxisAlignment.spaceBetween,
-                            actions: [
-                              Padding(
-                                padding: const EdgeInsets.only(left: 8.0),
-                                child: TextButton(
-                                  onPressed: () => Navigator.of(confirmCtx).pop(true),
-                                  style: TextButton.styleFrom(
-                                    backgroundColor: const Color(0xff2d3f69),
-                                    foregroundColor: Colors.white,
-                                  ),
-                                  child: Text('Confirmar'),
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: () => Navigator.of(confirmCtx).pop(false),
-                                child: Text('Cancelar', style: TextStyle(color: Colors.grey[700])),
-                              ),
-                            ],
-                          );
-                        },
-                      );
-
-                      if (confirm != true) return;
-
-                      final success = await _completeOrRejectTask(
-                        taskId,
-                        userId,
-                        rejectionReason: controller.text,
-                      );
-
-                      if (success) {
-                        // Mostrar popup de éxito con mensaje detallado
-                        final articleCap = articleLower[0].toUpperCase() + articleLower.substring(1);
-                        await showDialog(
-                          context: dialogContext,
-                          builder: (succCtx) {
-                            return AlertDialog(
-                              title: Text(
-                                'Éxito',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: 'Poppins',
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xff2d3f69),
-                                ),
-                              ),
-                              content: Text(
-                                '$articleCap $kind "$itemTitle" del alumno $studentName se ha rechazado correctamente.',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.of(succCtx).pop(),
-                                  child: Text('Aceptar'),
-                                ),
-                              ],
-                            );
-                          },
-                        );
-
-                        Navigator.of(dialogContext, rootNavigator: true).pop(true);
-                      } else {
-                        // Mostrar error y cerrar devolviendo false
-                        Navigator.of(dialogContext, rootNavigator: true).pop(false);
-                        ScaffoldMessenger.of(parentContext).showSnackBar(
-                          SnackBar(content: Text('Error al enviar el rechazo')),
-                        );
-                      }
+                      Navigator.of(dialogContext, rootNavigator: true).pop({
+                        'action': 'confirm',
+                        'text': controller.text.trim(),
+                      });
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xff2d3f69),
@@ -280,115 +192,111 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
       },
     );
 
-    if (!mounted) return result;
+    if (!mounted) return null;
+
+    if (result == null) {
+      controller.clear();
+      return null;
+    }
+
+    if (result is Map && result['action'] == 'confirm') {
+      final String text = result['text'] ?? '';
+      final articleLower = (kind.toLowerCase() == 'evento') ? 'el' : 'la';
+      final confirm = await showDialog<bool>(
+        context: parentContext,
+        builder: (confirmCtx) {
+          return AlertDialog(
+            title: Text(
+              'Confirmar rechazo',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontWeight: FontWeight.bold,
+                color: Color(0xff2d3f69),
+              ),
+            ),
+            content: Text(
+              '¿Está seguro de que desea rechazar $articleLower $kind "$itemTitle" del alumno $studentName con el motivo de rechazo "$text"?',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black),
+            ),
+            actionsPadding: const EdgeInsets.fromLTRB(0.0, 8.0, 12.0, 8.0),
+            actionsAlignment: MainAxisAlignment.spaceBetween,
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(left: 8.0),
+                child: TextButton(
+                  onPressed: () => Navigator.of(confirmCtx).pop(true),
+                  style: TextButton.styleFrom(
+                    backgroundColor: const Color(0xff2d3f69),
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text('Confirmar'),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(confirmCtx).pop(false),
+                child: Text('Cancelar', style: TextStyle(color: Colors.grey[700])),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (confirm != true) {
+        controller.clear();
+        return null;
+      }
+
+      final success = await _completeOrRejectTask(
+        taskId,
+        userId,
+        rejectionReason: text,
+      );
+
+      if (success) {
+        final articleCap = articleLower[0].toUpperCase() + articleLower.substring(1);
+        await showDialog(
+          context: parentContext,
+          builder: (succCtx) {
+            return AlertDialog(
+              title: Text(
+                'Éxito',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xff2d3f69),
+                ),
+              ),
+              content: Text(
+                '$articleCap $kind "$itemTitle" del alumno $studentName se ha rechazado correctamente.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(succCtx).pop(),
+                  child: Text('Aceptar'),
+                ),
+              ],
+            );
+          },
+        );
+
+        controller.clear();
+        return true;
+      } else {
+        ScaffoldMessenger.of(parentContext).showSnackBar(
+          SnackBar(content: Text('Error al enviar el rechazo')),
+        );
+        controller.clear();
+        return false;
+      }
+    }
 
     controller.clear();
-    return result;
-  }
-
-  // Nuevo: diálogo para tareas que ya están en estado rechazado.
-  // Muestra "Cerrar" y "Completar". "Completar" pide confirmación y realiza la llamada para cambiar a pendiente.
-  Future<void> _showRejectedStateDialog(BuildContext parentContext, int taskId, int userId) async {
-    final res = await showDialog<bool>(
-      context: parentContext,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(
-            'Tarea rechazada',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Poppins',
-              fontWeight: FontWeight.bold,
-              color: Color(0xff2d3f69),
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('¿Deseas marcar la tarea como pendiente?', style: TextStyle(fontFamily: 'Poppins')),
-            ],
-          ),
-          actionsPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop(false);
-              },
-              child: Text(
-                'Cerrar',
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  color: Colors.grey[700],
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                // Mostrar confirmación adicional
-                final confirmed = await showDialog<bool>(
-                  context: parentContext,
-                  builder: (confirmContext) {
-                    return AlertDialog(
-                      title: Text(
-                        'Confirmar',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xff2d3f69),
-                        ),
-                      ),
-                      content: Text('¿Confirmas completar la tarea y pasarla a pendiente?', style: TextStyle(fontFamily: 'Poppins')),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(confirmContext).pop(false),
-                          child: Text('Cancelar', style: TextStyle(color: Colors.grey[700])),
-                        ),
-                        ElevatedButton(
-                          onPressed: () => Navigator.of(confirmContext).pop(true),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xff2d3f69),
-                          ),
-                          child: Text('Confirmar'),
-                        ),
-                      ],
-                    );
-                  },
-                );
-
-                if (confirmed == true) {
-                  final success = await _completeOrRejectTask(taskId, userId);
-                  Navigator.of(dialogContext).pop(success == true);
-                } else {
-                  Navigator.of(dialogContext).pop(false);
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xff2d3f69),
-              ),
-              child: Text(
-                'Completar',
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (!mounted) return;
-    if (res == true) {
-      setState(() {
-        normalTasks.removeWhere((t) => t['id'] == taskId);
-      });
-    } else if (res == false) {
-      // si res == false no hacer nada; si hubo error, mostrar mensaje
-      // (si se quiere distinguir error/close se puede adaptar el retorno)
-    }
+    return null;
   }
 
   Widget _buildTaskExpansion(Map<String, dynamic> task) {
@@ -437,7 +345,6 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // --- Fila Alumno ---
                           Wrap(
                             children: [
                               const Text(
@@ -451,8 +358,6 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
                             ],
                           ),
                           const SizedBox(height: 8),
-
-                          // --- Fila Tarea ---
                           Wrap(
                             children: [
                               const Text(
@@ -466,8 +371,6 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
                             ],
                           ),
                           const SizedBox(height: 8),
-
-                          // --- Fila Descripción ---
                           Wrap(
                             children: [
                               const Text(
@@ -490,101 +393,17 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
                             Padding(
                               padding: const EdgeInsets.only(left: 12.0),
                                 child: ElevatedButton(
-                                    onPressed: () async {
-                                      // Confirmación antes de completar la tarea
-                                      final studentFullName = '${profile?['nombre'] ?? ''} ${profile?['apellidos'] ?? ''}'.trim();
-                                      final itemTitle = task['cabecera'] ?? '';
-                                      final confirm = await showDialog<bool>(
-                                        context: dialogContext,
-                                        builder: (confirmCtx) {
-                                          return AlertDialog(
-                                            title: Text(
-                                              'Confirmar',
-                                              textAlign: TextAlign.center,
-                                              style: TextStyle(
-                                                fontFamily: 'Poppins',
-                                                fontWeight: FontWeight.bold,
-                                                color: Color(0xff2d3f69),
-                                              ),
-                                            ),
-                                            content: Text(
-                                              '¿Está seguro de que desea completar la tarea "$itemTitle" del alumno $studentFullName?',
-                                              textAlign: TextAlign.center,
-                                              style: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black),
-                                            ),
-                                            actionsPadding: const EdgeInsets.fromLTRB(0.0, 8.0, 12.0, 8.0),
-                                            actionsAlignment: MainAxisAlignment.spaceBetween,
-                                            actions: [
-                                              Padding(
-                                                padding: const EdgeInsets.only(left: 8.0),
-                                                child: TextButton(
-                                                  onPressed: () => Navigator.of(confirmCtx).pop(true),
-                                                  style: TextButton.styleFrom(
-                                                    backgroundColor: const Color(0xff2d3f69),
-                                                    foregroundColor: Colors.white,
-                                                  ),
-                                                  child: Text('Confirmar'),
-                                                ),
-                                              ),
-                                              TextButton(
-                                                onPressed: () => Navigator.of(confirmCtx).pop(false),
-                                                child: Text('Cancelar', style: TextStyle(color: Colors.grey[700])),
-                                              ),
-                                            ],
-                                          );
-                                        },
-                                      );
-
-                                      if (confirm != true) return;
-
-                                      final success = await _completeOrRejectTask(taskId, userId);
-                                                    if (success) {
-                                                                    // Mostrar popup de éxito
-                                                                    await showDialog(
-                                                                      context: dialogContext,
-                                                                      builder: (succCtx) {
-                                                                        return AlertDialog(
-                                                                          title: Text(
-                                                                            'Éxito',
-                                                                            textAlign: TextAlign.center,
-                                                                            style: TextStyle(
-                                                                              fontFamily: 'Poppins',
-                                                                              fontWeight: FontWeight.bold,
-                                                                              color: Color(0xff2d3f69),
-                                                                            ),
-                                                                          ),
-                                                                          content: Text(
-                                                                            'La tarea "$itemTitle" del alumno $studentFullName se ha completado correctamente.',
-                                                                            textAlign: TextAlign.center,
-                                                                            style: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black),
-                                                                          ),
-                                                                          actions: [
-                                                                            TextButton(
-                                                                              onPressed: () => Navigator.of(succCtx).pop(),
-                                                                              child: Text('Aceptar'),
-                                                                            ),
-                                                                          ],
-                                                                        );
-                                                                      },
-                                                                    );
-                                                                  } else {
-                                                                    // Mostrar diálogo de error en caso de fallo
-                                                                    await showDialog(
-                                                                      context: dialogContext,
-                                                                      builder: (errCtx) {
-                                                                        return AlertDialog(
-                                                                          title: Text('Error', style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.bold, color: Color(0xff2d3f69))),
-                                                                          content: Text('Error al completar la tarea', style: TextStyle(fontFamily: 'Poppins')),
-                                                                          actions: [
-                                                                            TextButton(onPressed: () => Navigator.of(errCtx).pop(), child: Text('Aceptar')),
-                                                                          ],
-                                                                        );
-                                                                      },
-                                                                    );
-                                                                  }
-
-                                      Navigator.of(dialogContext).pop({'accept': success});
-                                    },
+                                        onPressed: () async {
+                                              final studentFullName = '${profile?['nombre'] ?? ''} ${profile?['apellidos'] ?? ''}'.trim();
+                                              final itemTitle = task['cabecera'] ?? '';
+                                              Navigator.of(dialogContext).pop({
+                                                'action': 'request_accept',
+                                                'taskId': taskId,
+                                                'userId': userId,
+                                                'itemTitle': itemTitle,
+                                                'studentFullName': studentFullName,
+                                              });
+                                            },
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: const Color(0xff2d3f69),
                                     ),
@@ -615,7 +434,7 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
 
                 if (!mounted) return;
 
-                  if (result == 'reject') {
+                if (result == 'reject') {
                   final studentFullName = '${profile?['nombre'] ?? ''} ${profile?['apellidos'] ?? ''}'.trim();
                   final sent = await _showRejectReasonDialog(context, taskId, userId, 'tarea', task['cabecera'] ?? '', studentFullName);
                   if (sent == true && mounted) {
@@ -623,12 +442,100 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
                       normalTasks.removeWhere((t) => t['id'] == taskId);
                     });
                   }
-                } else if (result is Map && result.containsKey('accept')) {
-                  final success = result['accept'] as bool;
-                  if (success && mounted) {
-                    setState(() {
-                      normalTasks.removeWhere((t) => t['id'] == taskId);
-                    });
+                } else if (result is Map && result['action'] == 'request_accept') {
+                  final String itemTitle = result['itemTitle'] ?? '';
+                  final String studentFullName = result['studentFullName'] ?? '';
+                  final confirm = await showDialog<bool>(
+                    context: context,
+                    builder: (confirmCtx) {
+                      return AlertDialog(
+                        title: Text(
+                          'Confirmar',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xff2d3f69),
+                          ),
+                        ),
+                        content: Text(
+                          '¿Está seguro de que desea completar la tarea "$itemTitle" del alumno $studentFullName?',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black),
+                        ),
+                        actionsPadding: const EdgeInsets.fromLTRB(0.0, 8.0, 12.0, 8.0),
+                        actionsAlignment: MainAxisAlignment.spaceBetween,
+                        actions: [
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8.0),
+                            child: TextButton(
+                              onPressed: () => Navigator.of(confirmCtx).pop(true),
+                              style: TextButton.styleFrom(
+                                backgroundColor: const Color(0xff2d3f69),
+                                foregroundColor: Colors.white,
+                              ),
+                              child: Text('Confirmar'),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.of(confirmCtx).pop(false),
+                            child: Text('Cancelar', style: TextStyle(color: Colors.grey[700])),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+
+                  if (confirm != true) return;
+
+                  final success = await _completeOrRejectTask(result['taskId'], result['userId']);
+                  if (success) {
+                    await showDialog(
+                      context: context,
+                      builder: (succCtx) {
+                        return AlertDialog(
+                          title: Text(
+                            'Éxito',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xff2d3f69),
+                            ),
+                          ),
+                          content: Text(
+                            'La tarea "$itemTitle" del alumno $studentFullName se ha completado correctamente.',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(succCtx).pop(),
+                              child: Text('Aceptar'),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+
+                    if (mounted) {
+                      setState(() {
+                        normalTasks.removeWhere((t) => t['id'] == result['taskId']);
+                      });
+                    }
+                  } else {
+                    await showDialog(
+                      context: context,
+                      builder: (errCtx) {
+                        return AlertDialog(
+                          title: Text('Error', style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.bold, color: Color(0xff2d3f69))),
+                          content: Text('Error al completar la tarea', style: TextStyle(fontFamily: 'Poppins')),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.of(errCtx).pop(), child: Text('Aceptar')),
+                          ],
+                        );
+                      },
+                    );
                   }
                 }
               },
@@ -649,7 +556,6 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
 
   Widget _buildEventExpansion(Map<String, dynamic> event) {
     final usersMap = (event['users'] is Map) ? (event['users'] as Map) : {};
-    // prefer number from users map first user's profile
     Map? firstUserProfile;
     if (usersMap.isNotEmpty) {
       try {
@@ -700,7 +606,6 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // --- Alumno ---
                           Wrap(
                             children: [
                               const Text(
@@ -713,9 +618,7 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8), // Espaciado entre filas
-
-                          // --- Evento ---
+                          const SizedBox(height: 8),
                           Wrap(
                             children: [
                               const Text(
@@ -729,8 +632,6 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
                             ],
                           ),
                           const SizedBox(height: 8),
-
-                          // --- Descripción ---
                           Wrap(
                             children: [
                               const Text(
@@ -751,7 +652,6 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
                           padding: const EdgeInsets.only(left: 12.0),
                           child: ElevatedButton(
                             onPressed: () async {
-                              // Confirmación antes de completar el evento
                               final studentFullName = '${firstUserProfile?['nombre'] ?? ''} ${firstUserProfile?['apellidos'] ?? ''}'.trim();
                               final itemTitle = event['cabecera'] ?? '';
                               final confirm = await showDialog<bool>(
@@ -879,12 +779,100 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
                       events.removeWhere((t) => t['id'] == eventId);
                     });
                   }
-                } else if (result is Map && result.containsKey('accept')) {
-                  final success = result['accept'] as bool;
-                  if (success && mounted) {
-                    setState(() {
-                      events.removeWhere((t) => t['id'] == eventId);
-                    });
+                } else if (result is Map && result['action'] == 'request_accept') {
+                  final String itemTitle = result['itemTitle'] ?? '';
+                  final String studentFullName = result['studentFullName'] ?? '';
+                  final confirm = await showDialog<bool>(
+                    context: context,
+                    builder: (confirmCtx) {
+                      return AlertDialog(
+                        title: Text(
+                          'Confirmar',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xff2d3f69),
+                          ),
+                        ),
+                        content: Text(
+                          '¿Está seguro de que desea completar el evento "$itemTitle" del alumno $studentFullName?',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black),
+                        ),
+                        actionsPadding: const EdgeInsets.fromLTRB(0.0, 8.0, 12.0, 8.0),
+                        actionsAlignment: MainAxisAlignment.spaceBetween,
+                        actions: [
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8.0),
+                            child: TextButton(
+                              onPressed: () => Navigator.of(confirmCtx).pop(true),
+                              style: TextButton.styleFrom(
+                                backgroundColor: const Color(0xff2d3f69),
+                                foregroundColor: Colors.white,
+                              ),
+                              child: Text('Confirmar'),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.of(confirmCtx).pop(false),
+                            child: Text('Cancelar', style: TextStyle(color: Colors.grey[700])),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+
+                  if (confirm != true) return;
+
+                  final success = await _completeOrRejectTask(result['taskId'], result['userId']);
+                  if (success) {
+                    await showDialog(
+                      context: context,
+                      builder: (succCtx) {
+                        return AlertDialog(
+                          title: Text(
+                            'Éxito',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xff2d3f69),
+                            ),
+                          ),
+                          content: Text(
+                            'El evento "$itemTitle" del alumno $studentFullName se ha completado correctamente.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontFamily: 'Poppins'),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(succCtx).pop(),
+                              child: Text('Aceptar'),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+
+                    if (mounted) {
+                      setState(() {
+                        events.removeWhere((t) => t['id'] == result['taskId']);
+                      });
+                    }
+                  } else {
+                    await showDialog(
+                      context: context,
+                      builder: (errCtx) {
+                        return AlertDialog(
+                          title: Text('Error', style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.bold, color: Color(0xff2d3f69))),
+                          content: Text('Error al completar el evento', style: TextStyle(fontFamily: 'Poppins')),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.of(errCtx).pop(), child: Text('Aceptar')),
+                          ],
+                        );
+                      },
+                    );
                   }
                 }
               },

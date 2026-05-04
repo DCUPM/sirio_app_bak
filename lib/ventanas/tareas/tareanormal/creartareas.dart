@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../../../constants/constants.dart' as cst;
 import '../../../api/hivebox/hive_box_api.dart' as hb;
-import 'package:intl/intl.dart'; // Importa intl para formatear la fecha
+import 'package:intl/intl.dart';
 
 class CrearTareas extends StatefulWidget {
   @override
@@ -14,7 +14,7 @@ class _CrearTareasState extends State<CrearTareas> {
   final _formKey = GlobalKey<FormState>();
   String _periodicidad = "Diaria";
   String _objetivo = "Sin objetivo asociado";
-  String _puntos = "1"; // Variable para almacenar el valor seleccionado del desplegable
+  String _puntos = "1";
   final TextEditingController _tituloController = TextEditingController();
   final TextEditingController _descripcionController = TextEditingController();
   List<Map<String, dynamic>> _objetivos = [{"id": null, "name": "Sin objetivo asociado"}];
@@ -46,7 +46,7 @@ class _CrearTareasState extends State<CrearTareas> {
       if (data is List) {
         setState(() {
           _objetivos = [{"id": null, "name": "Sin objetivo asociado"}] +
-              data.map((objective) => {"id": objective['id'].toString(), "name": '${objective['id']} - ${objective['nombre']}'}).toList();
+              data.map((objective) => {"id": objective['id'].toString(), "name": objective['nombre'].toString()}).toList();
         });
       } else {
         throw Exception('Error: Unexpected response format.');
@@ -78,10 +78,10 @@ class _CrearTareasState extends State<CrearTareas> {
       body: jsonEncode({
         "cabecera": _tituloController.text,
         "cuerpo": _descripcionController.text,
-        "fecha": DateFormat('yyyy-MM-dd').format(DateTime.now()), // Incluye la fecha actual en el formato YYYY-MM-DD
+        "fecha": DateFormat('yyyy-MM-dd').format(DateTime.now()),
         "periodicidad": ["Diaria", "Semanal", "Mensual", "Anual"].indexOf(_periodicidad),
         "estado": 1,
-        "puntos": int.parse(_puntos), // Incluye el valor de "Puntos" en la solicitud
+        "puntos": int.parse(_puntos),
       }),
     );
 
@@ -92,7 +92,6 @@ class _CrearTareasState extends State<CrearTareas> {
         await _associateTaskWithObjective(int.parse(selectedObjective['id']), taskData['id']);
       }
 
-      // Mostrar el popup de éxito
       showDialog(
         context: context,
         builder: (BuildContext context) {
@@ -120,8 +119,8 @@ class _CrearTareasState extends State<CrearTareas> {
             actions: [
               TextButton(
                 onPressed: () {
-                  Navigator.of(context).pop(); // Cierra el diálogo
-                  Navigator.of(context).pop(); // Regresa a la pantalla anterior
+                  Navigator.of(context).pop();
+                  Navigator.of(context).pop();
                 },
                 child: Text(
                   'Aceptar',
@@ -175,13 +174,13 @@ class _CrearTareasState extends State<CrearTareas> {
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
             color: Colors.white,
-            fontSize: 16, // Ajusta el tamaño del texto
+            fontSize: 16,
           ),
         ),
         centerTitle: true,
         backgroundColor: const Color(0xff2d3f69),
         iconTheme: IconThemeData(
-          color: Colors.white, // Flecha de retroceso en blanco
+          color: Colors.white,
         ),
       ),
       body: ListView(
@@ -242,7 +241,7 @@ class _CrearTareasState extends State<CrearTareas> {
   Widget _buildTextField(String label, TextEditingController controller, bool isRequired) {
     return TextFormField(
       controller: controller,
-      keyboardType: TextInputType.text, // Permite texto con acentos
+      keyboardType: TextInputType.text,
       decoration: InputDecoration(
         labelText: label,
         labelStyle: TextStyle(fontFamily: 'PoppinsLight'),

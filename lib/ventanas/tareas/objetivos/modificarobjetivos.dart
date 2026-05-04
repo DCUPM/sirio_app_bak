@@ -18,7 +18,6 @@ class _ModificarObjetivoState extends State<ModificarObjetivo> {
   final _descripcionController = TextEditingController();
   bool _isLoading = true;
   List<Map<String, dynamic>> _alumnos = [];
-  List<Map<String, dynamic>> _tareas = [];
 
   @override
   void initState() {
@@ -50,11 +49,11 @@ class _ModificarObjetivoState extends State<ModificarObjetivo> {
       final data = jsonDecode(response.body) as List;
       return data.map((alumno) {
         return {
-          'id': alumno['pk'] ?? 0, // Valor predeterminado para ID
+          'id': alumno['pk'] ?? 0,
           'nombre': alumno['profile']['nombre'] ?? 'Nombre no disponible',
-          'apellidos': alumno['profile']['apellidos'] ?? 'Apellidos no disponibles',// Valor predeterminado para nombre
-          'asignado': false, // Inicialmente no asignado
-          'modificado': false, // Inicialmente no modificado
+          'apellidos': alumno['profile']['apellidos'] ?? 'Apellidos no disponibles',
+          'asignado': false,
+          'modificado': false,
         };
       }).toList();
     } else {
@@ -125,10 +124,10 @@ class _ModificarObjetivoState extends State<ModificarObjetivo> {
   }
 
   void _mostrarErrorAsignacion() {
-    if (!mounted) return; // Verifica que el widget esté montado
+    if (!mounted) return;
     Future.delayed(Duration.zero, () {
       showDialog(
-        context: context, // Usa el contexto actual del widget
+        context: context,
         builder: (BuildContext context) {
           return AlertDialog(
             title: Text(
@@ -378,7 +377,7 @@ class _ModificarObjetivoState extends State<ModificarObjetivo> {
         leading: IconButton(
           icon: Icon(Icons.arrow_back),
           onPressed: () {
-            Navigator.pop(context, true); // Retorna true para indicar que se deben recargar los datos
+            Navigator.pop(context, true);
           },
         ),
       ),
@@ -411,8 +410,8 @@ class _ModificarObjetivoState extends State<ModificarObjetivo> {
             ),
             SizedBox(height: 20),
             ElevatedButton(
-              onPressed: () {
-                // Confirmación para modificar el objetivo
+              onPressed: () async {
+                await _modificarObjetivo();
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Color(0xff2d3f69),
@@ -436,7 +435,7 @@ class _ModificarObjetivoState extends State<ModificarObjetivo> {
         color: Colors.black,
       ),
       decoration: InputDecoration(
-        labelText: label, // Texto de la etiqueta
+        labelText: label,
         labelStyle: TextStyle(
           fontFamily: 'Poppins',
           color: Color(0xff2d3f69),
@@ -474,10 +473,10 @@ class _ModificarObjetivoState extends State<ModificarObjetivo> {
       final data = jsonDecode(response.body);
       return (data['normal_tasks'] as List).map((tarea) {
         return {
-          'id': tarea['id'] ?? 0, // Valor predeterminado para ID
-          'cabecera': tarea['cabecera'] ?? 'Cabecera no disponible', // Valor predeterminado para cabecera
-          'objective': tarea['objective'] != null ? tarea['objective'] : null, // ID del objetivo si existe
-          'modificado': false, // Inicializar como no modificado
+          'id': tarea['id'] ?? 0,
+          'cabecera': tarea['cabecera'] ?? 'Cabecera no disponible',
+          'objective': tarea['objective'] != null ? tarea['objective'] : null,
+          'modificado': false,
         };
       }).toList();
     } else {
@@ -527,7 +526,7 @@ class _ModificarObjetivoState extends State<ModificarObjetivo> {
                           setStateDialog(() {
                             var aux = tarea['modificado'] ? false : true;
                             tarea['objective'] = value! ? objetivoId : null;
-                            tarea['modificado'] = aux; // Marcar como modificado
+                            tarea['modificado'] = aux;
                           });
                         },
                       );
@@ -629,4 +628,155 @@ class _ModificarObjetivoState extends State<ModificarObjetivo> {
       print('Error: $e');
     }
   }
+
+  Future<void> _modificarObjetivo() async {
+    final objetivoId = widget.objetivo['id'];
+    if (objetivoId == null) {
+      showDialog(
+        context: context,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: Text('Error'),
+            content: Text('ID de objetivo inválido.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text('Aceptar'),
+              ),
+            ],
+          );
+        },
+      );
+      return;
+    }
+
+    final uri = '${cst.uriModifyObjective}$objetivoId/';
+    final nombre = _nombreController.text.trim();
+    final descripcion = _descripcionController.text.trim();
+
+    final body = jsonEncode({
+      'nombre': nombre,
+      'descripcion': descripcion,
+    });
+
+    String token = await hb.getFromBox(boxName: cst.tokenBoxName, key: cst.accessKey);
+    if (token.isEmpty) {
+      showDialog(
+        context: context,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: Text('Error'),
+            content: Text('Token de acceso no disponible.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text('Aceptar'),
+              ),
+            ],
+          );
+        },
+      );
+      return;
+    }
+
+    try {
+      final response = await http.patch(
+        Uri.parse(uri),
+        headers: {
+          cst.authHeader: '${cst.authTokenType} $token',
+          'Content-Type': 'application/json',
+        },
+        body: body,
+      );
+
+      if (response.statusCode == 200) {
+        if (!mounted) return;
+        showDialog(
+          context: context,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              title: Text(
+                'Éxito',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xff2d3f69),
+                ),
+              ),
+              content: Text(
+                'Objetivo modificado correctamente.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w300,
+                  color: Colors.black,
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                  child: Text('Aceptar'),
+                ),
+              ],
+            );
+          },
+        );
+      } else {
+        // Intentar leer mensaje de error en el body
+        String mensaje = 'Error al modificar objetivo. Código: ${response.statusCode}';
+        try {
+          final resp = jsonDecode(response.body);
+          if (resp is Map && resp.containsKey('error')) {
+            mensaje = resp['error'].toString();
+          }
+        } catch (_) {
+          // Ignorar
+        }
+
+        if (!mounted) return;
+        showDialog(
+          context: context,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              title: Text('Error'),
+              content: Text(mensaje),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                  child: Text('Aceptar'),
+                ),
+              ],
+            );
+          },
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: Text('Error de red'),
+            content: Text('No se pudo conectar al servidor: $e'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+                child: Text('Aceptar'),
+              ),
+            ],
+          );
+        },
+      );
+    }
+  }
 }
+

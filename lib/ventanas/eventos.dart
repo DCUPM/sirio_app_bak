@@ -4,12 +4,12 @@ import '../constants/constants.dart' as cst;
 import '../api/hivebox/hive_box_api.dart' as hb;
 import 'package:http/http.dart' as http;
 
-class EventosScreen extends StatefulWidget {
+class Eventos extends StatefulWidget {
   @override
-  _EventosScreenState createState() => _EventosScreenState();
+  _EventosState createState() => _EventosState();
 }
 
-class _EventosScreenState extends State<EventosScreen> {
+class _EventosState extends State<Eventos> {
   List<Map<String, dynamic>> _assignedEvents = [];
   List<Map<String, dynamic>> _availableEvents = [];
   Map<String, dynamic>? user;
@@ -54,7 +54,6 @@ class _EventosScreenState extends State<EventosScreen> {
       if (response.statusCode == 200) {
         setState(() {
           user = json.decode(response.body);
-          // guardar currentUserId para uso posterior
           currentUserId = _extractUserId(user);
           isLoading = false;
         });
@@ -178,7 +177,6 @@ class _EventosScreenState extends State<EventosScreen> {
       if (response.statusCode == 200) {
         return true;
       } else {
-        // intentar decodificar mensaje
         String msg = response.body;
         try {
           final body = jsonDecode(response.body);
@@ -193,7 +191,6 @@ class _EventosScreenState extends State<EventosScreen> {
     }
   }
 
-  // Marca la entrega (acción de alumno) para un evento: hace POST a uriDeliverTask y actualiza el estado localmente a pending
   Future<bool> _deliverEvent(int eventId) async {
     try {
       final token = await _getToken();
@@ -208,7 +205,6 @@ class _EventosScreenState extends State<EventosScreen> {
       );
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        // actualizar estado local: añadir/actualizar entry en users map para currentUserId
         if (currentUserId != null) {
           setState(() {
             for (var ev in _assignedEvents) {
@@ -481,10 +477,8 @@ class _EventosScreenState extends State<EventosScreen> {
               ),
               actionsPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
               actions: [
-                // Buttons depend on state and whether event is assigned/available
                 if (isAssigned) ...[
                   if (isPending || isCompleted) ...[
-                    // only Close centered
                     Center(
                       child: TextButton(
                         onPressed: () => Navigator.of(context).pop(),
@@ -497,7 +491,7 @@ class _EventosScreenState extends State<EventosScreen> {
                       children: [
                         TextButton(
                           onPressed: () async {
-                            Navigator.of(context).pop(); // cerrar info
+                            Navigator.of(context).pop();
                             final confirmed = await _showConfirmDeliverDialog(event);
                             if (confirmed == true) {
                               final ok = await _deliverEvent(event['id'] is int ? event['id'] : int.parse(event['id'].toString()));
@@ -516,7 +510,6 @@ class _EventosScreenState extends State<EventosScreen> {
                       ],
                     ),
                   ] else ...[
-                    // assigned & base state -> show Confirm flow
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -542,7 +535,6 @@ class _EventosScreenState extends State<EventosScreen> {
                     ),
                   ],
                 ] else ...[
-                  // available events: if full -> only Close (right); else Assign (left) + Close (right)
                   if (isFull) ...[
                     Align(
                       alignment: Alignment.centerRight,
@@ -557,7 +549,7 @@ class _EventosScreenState extends State<EventosScreen> {
                       children: [
                         ElevatedButton(
                           onPressed: () async {
-                            Navigator.of(context).pop(); // cerrar info
+                            Navigator.of(context).pop();
                             final ok = await _assignUserToEvent(event['id'] is int ? event['id'] : int.parse(event['id'].toString()));
                             if (ok) {
                               await _fetchEvents();

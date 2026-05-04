@@ -6,9 +6,7 @@ import '../../constants/constants.dart' as cst;
 import '../../api/hivebox/hive_box_api.dart' as hb;
 import 'package:intl/intl.dart';
 
-import '../xd_inicio.dart';
 import 'modificarperfilprofesor.dart';
-import 'modificarusuario.dart';
 
 
 class ProfileScreen extends StatefulWidget {
@@ -29,13 +27,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> fetchUserData() async {
     try {
       final response = await http.get(
-        Uri.parse(cst.uriUser),
+        Uri.parse('${cst.uriUserAndProfile}?include_overseer_name=true&mine_only=true'),
         headers: {cst.authHeader: '${cst.authTokenType} ${await _getToken()}'},
       );
 
       if (response.statusCode == 200) {
+        final decoded = json.decode(response.body);
+
+        Map<String, dynamic>? parsed;
+        if (decoded is List && decoded.isNotEmpty) {
+          final first = decoded[0];
+          if (first is Map) parsed = Map<String, dynamic>.from(first);
+        } else if (decoded is Map) {
+          parsed = Map<String, dynamic>.from(decoded);
+        }
+
+        if (parsed == null) {
+          throw Exception('Formato inesperado de respuesta del servidor');
+        }
+
         setState(() {
-          userData = json.decode(response.body);
+          userData = parsed;
           isLoading = false;
         });
       } else {
@@ -51,6 +63,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final labelTextStyle = TextStyle(
+      fontFamily: 'Poppins',
+      color: Color(0xff2d3f69),
+      fontSize: 20,
+      fontWeight: FontWeight.w400,
+    );
+
+    final contentTextStyle = TextStyle(
+      fontFamily: 'Poppins',
+      fontSize: 16,
+      fontWeight: FontWeight.w300,
+      color: Colors.black,
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -82,7 +108,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 );
               } else if (userData!['profile']['tipo'] == 1) {
-                // Redirigir a modificarperfilprofesor.dart
                 result = await Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -93,7 +118,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 );
               }
               if (result == true) {
-                // Refrescar los datos del usuario
                 fetchUserData();
               }
             },
@@ -121,92 +145,178 @@ class _ProfileScreenState extends State<ProfileScreen> {
             SizedBox(height: 5),
             Text(
               userData!['profile']['apellidos'] ?? 'Dato Apellido',
-              style: TextStyle(
-                fontSize: 16,
-                fontFamily: 'Poppins',
-              ),
+              style: contentTextStyle.copyWith(fontSize: 18),
             ),
-            SizedBox(height: 5),
-            Text(
-              userData!['profile']['dni_nie_pasaporte'] ?? 'Dato DNI',
-              style: TextStyle(
-                fontSize: 16,
-                fontFamily: 'Poppins',
-              ),
-            ),
-            SizedBox(height: 15),
+            SizedBox(height: 1),
             Container(
-              decoration: BoxDecoration(
-                color: Color(0xffededed),
-                borderRadius: BorderRadius.circular(5),
-              ),
               padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(height: 10),
-                  Row(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.calendar_today, size: 20, color: Colors.black),
-                      SizedBox(width: 10),
+                      Row(
+                        children: [
+                          Icon(Icons.perm_identity, size: 20, color: Color(0xff2d3f69)),
+                          SizedBox(width: 10),
+                          Text(
+                            'DNI:',
+                            style: labelTextStyle,
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 5),
+                      Text(
+                        userData!['profile']['dni_nie_pasaporte'] ?? 'Dato DNI',
+                        style: contentTextStyle,
+                      ),
+                      SizedBox(height: 15),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.calendar_today, size: 20, color: Color(0xff2d3f69)),
+                          SizedBox(width: 10),
+                          Text(
+                            'Fecha de nacimiento:',
+                            style: labelTextStyle,
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 5),
                       Text(
                         formatFecha(userData!['profile']['fecha_nacimiento'] ?? 'Dato Fecha'),
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontFamily: 'PoppinsLight',
-                          color: Colors.black,
-                        ),
+                        style: contentTextStyle,
                       ),
+                      SizedBox(height: 15),
                     ],
                   ),
-                  SizedBox(height: 15),
-                  Row(
+
+                  // Hogar
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.location_on, size: 20, color: Colors.black),
-                      SizedBox(width: 10),
+                      Row(
+                        children: [
+                          Icon(Icons.house, size: 20, color: Color(0xff2d3f69)),
+                           SizedBox(width: 10),
+                          Text(
+                            'Hogar:',
+                            style: labelTextStyle,
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 5),
                       Text(
                         formatHogar(userData!['profile']['hogar']),
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontFamily: 'PoppinsLight',
-                          color: Colors.black,
-                        ),
+                        style: contentTextStyle,
                       ),
+                      SizedBox(height: 15),
                     ],
                   ),
-                  SizedBox(height: 15),
-                  Row(
+
+                  // Rol
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.person, size: 20, color: Colors.black),
-                      SizedBox(width: 10),
+                      Row(
+                        children: [
+                          Icon(Icons.person, size: 20, color: Color(0xff2d3f69)),
+                           SizedBox(width: 10),
+                          Text(
+                            'Rol:',
+                            style: labelTextStyle,
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 5),
                       Text(
-                        userData!['profile']['tipo'] == 0
-                            ? 'Alumno'
-                            : 'Profesor',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontFamily: 'PoppinsLight',
-                          color: Colors.black,
-                        ),
+                        userData!['profile']['tipo'] == 0 ? 'Alumno' : 'Profesor',
+                        style: contentTextStyle,
                       ),
+                      SizedBox(height: 15),
                     ],
                   ),
-                  SizedBox(height: 15),
-                  Row(
+
+                  // Email
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.email, size: 20, color: Colors.black),
-                      SizedBox(width: 10),
+                      Row(
+                        children: [
+                          Icon(Icons.email, size: 20, color: Color(0xff2d3f69)),
+                          SizedBox(width: 10),
+                          Text(
+                            'Email:',
+                            style: labelTextStyle,
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 5),
                       Text(
                         userData!['email'] ?? 'Dato Email',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontFamily: 'PoppinsLight',
-                          color: Colors.black,
-                        ),
+                        style: contentTextStyle,
                       ),
+                      SizedBox(height: 10),
                     ],
                   ),
                   SizedBox(height: 10),
+                  if (userData!['profile'] != null &&
+                      userData!['profile']['tipo'] == 0 &&
+                      userData!['profile']['overseers'] != null &&
+                      (userData!['profile']['overseers'] is List) &&
+                      (userData!['profile']['overseers'] as List).isNotEmpty)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(height: 5),
+                        Row(
+                            children: [
+                                Icon(Icons.school, size: 20, color: Color(0xff2d3f69)),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Tutor:',
+                                  style: labelTextStyle,
+                                ),
+                              ],
+                        ),
+                        SizedBox(height: 5),
+                        Text(
+                          (userData!['profile']['overseers'] as List)
+                              .map((e) {
+                            if (e == null) return '';
+                            if (e is String) {
+                              final regex = RegExp(r"^\s*\d+\s*-\s*(.+)");
+                              final match = regex.firstMatch(e);
+                              if (match != null && match.groupCount >= 1) {
+                                return match.group(1)!.trim();
+                              }
+                              if (e.contains('-')) {
+                                final parts = e.split('-');
+                                if (parts.length >= 2) return parts.sublist(1).join('-').trim();
+                              }
+                              return e.trim();
+                            }
+                            if (e is Map) {
+                              if (e.containsKey('nombre')) return e['nombre'].toString();
+                              if (e.containsKey('name')) return e['name'].toString();
+                              if (e.containsKey('full_name')) return e['full_name'].toString();
+                              if (e.containsKey('username')) return e['username'].toString();
+                              return e.toString();
+                            }
+
+                            return e.toString();
+                          }).where((s) => s.toString().trim().isNotEmpty).join(', '),
+                          style: contentTextStyle,
+                        ),
+                        SizedBox(height: 10),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -233,9 +343,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  // Devuelve texto formateado para el campo "hogar".
-  // Si el valor es 0 devuelve "'Pili Bergé'", si es 1 devuelve "'Mechu Herrero",
-  // si es nulo devuelve 'Dato Hogar', en otro caso devuelve la representación en cadena.
   String formatHogar(dynamic hogar) {
     if (hogar == null) return 'Dato Hogar';
     final s = hogar.toString();

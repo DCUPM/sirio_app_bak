@@ -47,8 +47,6 @@ class _CrearObjetivosState extends State<CrearObjetivos> {
     );
 
     if (response.statusCode == 201) {
-      final taskData = jsonDecode(response.body);
-      // Mostrar el popup de éxito
       showDialog(
         context: context,
         builder: (BuildContext context) {
@@ -107,13 +105,13 @@ class _CrearObjetivosState extends State<CrearObjetivos> {
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
             color: Colors.white,
-            fontSize: 16, // Ajusta el tamaño del texto
+            fontSize: 16,
           ),
         ),
         centerTitle: true,
         backgroundColor: const Color(0xff2d3f69),
         iconTheme: const IconThemeData(
-          color: Colors.white, // Flecha de retroceso en blanco
+          color: Colors.white,
         ),
       ),
       body: ListView(
@@ -159,7 +157,7 @@ class _CrearObjetivosState extends State<CrearObjetivos> {
   Widget _buildTextField(String label, TextEditingController controller, bool isRequired) {
     return TextFormField(
       controller: controller,
-      keyboardType: TextInputType.text, // Permite texto con acentos
+      keyboardType: TextInputType.text,
       decoration: InputDecoration(
         labelText: label,
         labelStyle: TextStyle(fontFamily: 'PoppinsLight'),

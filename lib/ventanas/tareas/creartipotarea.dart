@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'tareanormal/creartareas.dart'; // Importa la ventana CrearTareas
+import 'tareanormal/creartareas.dart';
 import 'eventos/crearevento.dart';
 import 'tareapuntual/creartareapuntual.dart';
 
@@ -20,7 +20,7 @@ class CrearTipoTarea extends StatelessWidget {
         centerTitle: true,
         backgroundColor: const Color(0xff2d3f69),
         iconTheme: IconThemeData(
-          color: Colors.white, // Flecha de retroceso en blanco
+          color: Colors.white,
         ),
       ),
       body: Center(
@@ -29,9 +29,9 @@ class CrearTipoTarea extends StatelessWidget {
           children: <Widget>[
             _buildButton(context, 'Crear tarea asociada a un objetivo', CrearTareas()),
             SizedBox(height: 20),
-            _buildButton(context, 'Crear tarea puntual', CrearTareaPuntual()), // Reemplaza con la clase correspondiente
+            _buildButton(context, 'Crear tarea puntual', CrearTareaPuntual()),
             SizedBox(height: 20),
-            _buildButton(context, 'Crear evento', CrearEvento()), // Cambia a la clase CrearEvento
+            _buildButton(context, 'Crear evento', CrearEvento()),
           ],
         ),
       ),
@@ -40,7 +40,7 @@ class CrearTipoTarea extends StatelessWidget {
 
   Widget _buildButton(BuildContext context, String text, Widget page) {
     return SizedBox(
-      width: MediaQuery.of(context).size.width * 0.8, // Ajusta el ancho al 80% del ancho de la pantalla
+      width: MediaQuery.of(context).size.width * 0.8,
       child: ElevatedButton(
         onPressed: () {
           Navigator.push(

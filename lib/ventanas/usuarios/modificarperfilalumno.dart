@@ -85,7 +85,7 @@ class _ModificarAlumnoState extends State<ModificarAlumno> {
                   TextButton(
                     onPressed: () {
                       Navigator.of(context).pop();
-                      Navigator.of(context).pop(true); // Cerrar el diálogo
+                      Navigator.of(context).pop(true);
                     },
                     child: Text('Aceptar'),
                   ),
@@ -183,7 +183,7 @@ class _ModificarAlumnoState extends State<ModificarAlumno> {
                         ),
                         actions: [
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween, // Alinear botones a los extremos
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               ElevatedButton(
                                 onPressed: () {
@@ -220,14 +220,340 @@ class _ModificarAlumnoState extends State<ModificarAlumno> {
                 onPressed: () {
                   showDialog(
                     context: context,
-                    builder: (BuildContext context) {
+                    builder: (BuildContext dialogContext) {
                       final _currentPasswordController = TextEditingController();
                       final _newPasswordController = TextEditingController();
                       final _confirmPasswordController = TextEditingController();
 
+                      Future<void> _guardarNuevaContrasena() async {
+                        final newPass = _newPasswordController.text.trim();
+                        final confirmPass = _confirmPasswordController.text.trim();
+
+                        // Validación local básica
+                        if (newPass.isEmpty || confirmPass.isEmpty) {
+                          showDialog(
+                            context: context,
+                            builder: (_) {
+                              return AlertDialog(
+                                title: Text(
+                                  'Error',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18,
+                                    color: Color(0xff2d3f69),
+                                  ),
+                                ),
+                                content: Text(
+                                  'Las contraseñas no pueden estar vacías.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w300,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.of(context).pop(),
+                                    child: Text('Aceptar'),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                          return;
+                        }
+
+                        if (newPass != confirmPass) {
+                          showDialog(
+                            context: context,
+                            builder: (_) {
+                              return AlertDialog(
+                                title: Text(
+                                  'Error',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18,
+                                    color: Color(0xff2d3f69),
+                                  ),
+                                ),
+                                content: Text(
+                                  'Las contraseñas no coinciden.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w300,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.of(context).pop(),
+                                    child: Text('Aceptar'),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                          return;
+                        }
+
+                        final userId = widget.user['pk'];
+                        if (userId == null) {
+                          showDialog(
+                            context: context,
+                            builder: (_) {
+                              return AlertDialog(
+                                title: Text(
+                                  'Error',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18,
+                                    color: Color(0xff2d3f69),
+                                  ),
+                                ),
+                                content: Text(
+                                  'ID de usuario inválido.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w300,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.of(context).pop(),
+                                    child: Text('Aceptar'),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                          return;
+                        }
+
+                        final uri = '${cst.uriUpdateUser}$userId/';
+
+                        final username = widget.user['username'] ?? '';
+                        final email = widget.user['email'] ?? '';
+
+                        final body = jsonEncode({
+                          'username': username,
+                          'email': email,
+                          'password1': newPass,
+                          'password2': confirmPass,
+                        });
+
+                        String token = await hb.getFromBox(
+                            boxName: cst.tokenBoxName, key: cst.accessKey);
+                        if (token.isEmpty) {
+                          showDialog(
+                            context: context,
+                            builder: (_) {
+                              return AlertDialog(
+                                title: Text(
+                                  'Error',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18,
+                                    color: Color(0xff2d3f69),
+                                  ),
+                                ),
+                                content: Text(
+                                  'Token de acceso no disponible.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w300,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.of(context).pop(),
+                                    child: Text('Aceptar'),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                          return;
+                        }
+
+                        try {
+                          final response = await http.patch(
+                            Uri.parse(uri),
+                            headers: {
+                              'Content-Type': 'application/json',
+                              cst.authHeader: '${cst.authTokenType} $token',
+                            },
+                            body: body,
+                          );
+
+                          Map<String, dynamic>? respBody;
+                          try {
+                            respBody = jsonDecode(response.body);
+                          } catch (_) {
+                            respBody = null;
+                          }
+
+                          if (response.statusCode == 200) {
+                            showDialog(
+                              context: context,
+                              builder: (_) {
+                                return AlertDialog(
+                                  title: Text(
+                                    'Éxito',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 18,
+                                      color: Color(0xff2d3f69),
+                                    ),
+                                  ),
+                                  content: Text(
+                                    'La contraseña se ha modificado correctamente.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w300,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.of(context).pop(),
+                                      child: Text('Aceptar'),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+                          } else if (respBody != null && respBody.containsKey('error')) {
+                            showDialog(
+                              context: context,
+                              builder: (_) {
+                                return AlertDialog(
+                                  title: Text(
+                                    'Error',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 18,
+                                      color: Color(0xff2d3f69),
+                                    ),
+                                  ),
+                                  content: Text(
+                                    respBody!['error'].toString(),
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w300,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.of(context).pop(),
+                                      child: Text('Aceptar'),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+                          } else {
+                            showDialog(
+                              context: context,
+                              builder: (_) {
+                                return AlertDialog(
+                                  title: Text(
+                                    'Error',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 18,
+                                      color: Color(0xff2d3f69),
+                                    ),
+                                  ),
+                                  content: Text(
+                                    'Error al actualizar contraseña. Código: ${response.statusCode}',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w300,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.of(context).pop(),
+                                      child: Text('Aceptar'),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+                          }
+                        } catch (e) {
+                          showDialog(
+                            context: context,
+                            builder: (_) {
+                              return AlertDialog(
+                                title: Text(
+                                  'Error de red',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18,
+                                    color: Color(0xff2d3f69),
+                                  ),
+                                ),
+                                content: Text(
+                                  'No se pudo conectar al servidor: $e',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w300,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.of(context).pop(),
+                                    child: Text('Aceptar'),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                        }
+                      }
+
                       return AlertDialog(
                         title: Text(
                           'Modificar contraseña',
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.bold,
@@ -235,25 +561,80 @@ class _ModificarAlumnoState extends State<ModificarAlumno> {
                             color: Color(0xff2d3f69),
                           ),
                         ),
-                        content: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            TextFormField(
-                              controller: _currentPasswordController,
-                              obscureText: true,
-                              decoration: InputDecoration(labelText: 'Contraseña actual'),
+                        content: SingleChildScrollView(
+                          child: Form(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                                  child: TextFormField(
+                                    controller: _currentPasswordController,
+                                    obscureText: true,
+                                    style: TextStyle(
+                                      color: Colors.black,
+                                      fontFamily: 'Poppins',
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w300,
+                                    ),
+                                    decoration: InputDecoration(
+                                      labelText: 'Contraseña actual',
+                                      labelStyle: TextStyle(
+                                        fontFamily: 'Poppins',
+                                        color: Color(0xff2d3f69),
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                                  child: TextFormField(
+                                    controller: _newPasswordController,
+                                    obscureText: true,
+                                    style: TextStyle(
+                                      color: Colors.black,
+                                      fontFamily: 'Poppins',
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w300,
+                                    ),
+                                    decoration: InputDecoration(
+                                      labelText: 'Nueva contraseña',
+                                      labelStyle: TextStyle(
+                                        fontFamily: 'Poppins',
+                                        color: Color(0xff2d3f69),
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                                  child: TextFormField(
+                                    controller: _confirmPasswordController,
+                                    obscureText: true,
+                                    style: TextStyle(
+                                      color: Colors.black,
+                                      fontFamily: 'Poppins',
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w300,
+                                    ),
+                                    decoration: InputDecoration(
+                                      labelText: 'Confirma contraseña',
+                                      labelStyle: TextStyle(
+                                        fontFamily: 'Poppins',
+                                        color: Color(0xff2d3f69),
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            TextFormField(
-                              controller: _newPasswordController,
-                              obscureText: true,
-                              decoration: InputDecoration(labelText: 'Nueva contraseña'),
-                            ),
-                            TextFormField(
-                              controller: _confirmPasswordController,
-                              obscureText: true,
-                              decoration: InputDecoration(labelText: 'Confirma contraseña'),
-                            ),
-                          ],
+                          ),
                         ),
                         actions: [
                           Row(
@@ -261,9 +642,58 @@ class _ModificarAlumnoState extends State<ModificarAlumno> {
                             children: [
                               ElevatedButton(
                                 onPressed: () {
-                                  // Lógica para validar y guardar la nueva contraseña
-                                  print('Contraseña modificada');
-                                  Navigator.of(context).pop();
+                                  Navigator.of(dialogContext).pop();
+                                  showDialog(
+                                    context: context,
+                                    builder: (BuildContext confirmContext) {
+                                      return AlertDialog(
+                                        title: Text(
+                                          'Confirmación',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontFamily: 'Poppins',
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xff2d3f69),
+                                          ),
+                                        ),
+                                        content: Text(
+                                          '¿Está seguro de que desea modificar la contraseña?',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontFamily: 'Poppins',
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w300,
+                                            color: Colors.black,
+                                          ),
+                                        ),
+                                        actions: [
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              ElevatedButton(
+                                                onPressed: () async {
+                                                  Navigator.of(confirmContext).pop(); // cerrar confirm
+                                                  await _guardarNuevaContrasena();
+                                                },
+                                                child: Text('Confirmar'),
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: const Color(0xff2d3f69),
+                                                  foregroundColor: Colors.white,
+                                                ),
+                                              ),
+                                              TextButton(
+                                                onPressed: () {
+                                                  Navigator.of(confirmContext).pop();
+                                                },
+                                                child: Text('Cancelar'),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  );
                                 },
                                 child: Text('Guardar'),
                                 style: ElevatedButton.styleFrom(
@@ -273,7 +703,7 @@ class _ModificarAlumnoState extends State<ModificarAlumno> {
                               ),
                               TextButton(
                                 onPressed: () {
-                                  Navigator.of(context).pop();
+                                  Navigator.of(dialogContext).pop();
                                 },
                                 child: Text('Cancelar'),
                               ),
