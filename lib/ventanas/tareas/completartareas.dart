@@ -11,6 +11,7 @@ class CompletarTareasScreen extends StatefulWidget {
 
 class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
   List<dynamic> normalTasks = [];
+  List<dynamic> punctualTasks = [];
   List<dynamic> events = [];
   bool isLoading = true;
 
@@ -28,6 +29,7 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
     super.dispose();
   }
 
+
   Future<void> fetchTasks() async {
     try {
       String token = await hb.getFromBox(
@@ -44,6 +46,7 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
         if (!mounted) return;
         setState(() {
           normalTasks = (data['normal_tasks'] as List?) ?? [];
+          punctualTasks = (data['punctual_tasks'] as List?) ?? [];
           events = (data['events'] as List?) ?? [];
           isLoading = false;
         });
@@ -554,6 +557,261 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
     );
   }
 
+  Widget _buildPunctualTaskExpansion(Map<String, dynamic> task) {
+    final profile = (task['users'] is Map && (task['users'] as Map).isNotEmpty)
+        ? (task['users'] as Map).values.first['profile']
+        : null;
+    final int? taskId = task['id'] is int ? task['id'] : int.tryParse(task['id'].toString());
+    final int? userId = profile != null ? (profile['id'] is int ? profile['id'] : int.tryParse(profile['id'].toString())) : null;
+
+    return ExpansionTile(
+      title: Padding(
+        padding: const EdgeInsets.only(left: 16.0),
+        child: Text(
+          task['cabecera'] ?? 'Sin título',
+          style: TextStyle(
+            fontSize: 18,
+            fontFamily: 'Poppins',
+            fontWeight: FontWeight.bold,
+            color: const Color(0xff2d3f69),
+          ),
+        ),
+      ),
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 30.0, top: 8.0, bottom: 8.0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: GestureDetector(
+              onTap: () async {
+                if (taskId == null || userId == null) return;
+
+                final result = await showDialog(
+                  context: context,
+                  builder: (BuildContext dialogContext) {
+                    return AlertDialog(
+                      title: Text(
+                        'Completar tarea puntual',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xff2d3f69),
+                        ),
+                      ),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            children: [
+                              const Text(
+                                'Alumno: ',
+                                style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.black),
+                              ),
+                              Text(
+                                '${profile?['nombre'] ?? ''} ${profile?['apellidos'] ?? ''}',
+                                style: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            children: [
+                              const Text(
+                                'Tarea: ',
+                                style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.black),
+                              ),
+                              Text(
+                                '${task['cabecera']}',
+                                style: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            children: [
+                              const Text(
+                                'Descripción: ',
+                                style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: Colors.black),
+                              ),
+                              Text(
+                                '${task['cuerpo']}',
+                                style: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      actionsPadding: const EdgeInsets.symmetric(horizontal: 0.0, vertical: 8.0),
+                      actions: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(left: 12.0),
+                                child: ElevatedButton(
+                                        onPressed: () async {
+                                              final studentFullName = '${profile?['nombre'] ?? ''} ${profile?['apellidos'] ?? ''}'.trim();
+                                              final itemTitle = task['cabecera'] ?? '';
+                                              Navigator.of(dialogContext).pop({
+                                                'action': 'request_accept',
+                                                'taskId': taskId,
+                                                'userId': userId,
+                                                'itemTitle': itemTitle,
+                                                'studentFullName': studentFullName,
+                                              });
+                                            },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xff2d3f69),
+                                    ),
+                                    child: Text(
+                                      'Aceptar',
+                                      style: TextStyle(
+                                        fontFamily: 'Poppins',
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                Navigator.of(dialogContext).pop('reject');
+                              },
+                              child: Text(
+                                'Rechazar',
+                                style: TextStyle(fontFamily: 'Poppins'),
+                              ),
+                            ),
+                          ]
+                        )
+                      ],
+                    );
+                  },
+                );
+
+                if (!mounted) return;
+
+                if (result == 'reject') {
+                  final studentFullName = '${profile?['nombre'] ?? ''} ${profile?['apellidos'] ?? ''}'.trim();
+                  final sent = await _showRejectReasonDialog(context, taskId, userId, 'tarea puntual', task['cabecera'] ?? '', studentFullName);
+                  if (sent == true && mounted) {
+                    setState(() {
+                      punctualTasks.removeWhere((t) => t['id'] == taskId);
+                    });
+                  }
+                } else if (result is Map && result['action'] == 'request_accept') {
+                  final String itemTitle = result['itemTitle'] ?? '';
+                  final String studentFullName = result['studentFullName'] ?? '';
+                  final confirm = await showDialog<bool>(
+                    context: context,
+                    builder: (confirmCtx) {
+                      return AlertDialog(
+                        title: Text(
+                          'Confirmar',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xff2d3f69),
+                          ),
+                        ),
+                        content: Text(
+                          '¿Está seguro de que desea completar la tarea puntual "$itemTitle" del alumno $studentFullName?',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black),
+                        ),
+                        actionsPadding: const EdgeInsets.fromLTRB(0.0, 8.0, 12.0, 8.0),
+                        actionsAlignment: MainAxisAlignment.spaceBetween,
+                        actions: [
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8.0),
+                            child: TextButton(
+                              onPressed: () => Navigator.of(confirmCtx).pop(true),
+                              style: TextButton.styleFrom(
+                                backgroundColor: const Color(0xff2d3f69),
+                                foregroundColor: Colors.white,
+                              ),
+                              child: Text('Confirmar'),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.of(confirmCtx).pop(false),
+                            child: Text('Cancelar', style: TextStyle(color: Colors.grey[700])),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+
+                  if (confirm != true) return;
+
+                  final success = await _completeOrRejectTask(result['taskId'], result['userId']);
+                  if (success) {
+                    await showDialog(
+                      context: context,
+                      builder: (succCtx) {
+                        return AlertDialog(
+                          title: Text(
+                            'Éxito',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xff2d3f69),
+                            ),
+                          ),
+                          content: Text(
+                            'La tarea puntual "$itemTitle" del alumno $studentFullName se ha completado correctamente.',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w300, color: Colors.black),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(succCtx).pop(),
+                              child: Text('Aceptar'),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+
+                    if (mounted) {
+                      setState(() {
+                        punctualTasks.removeWhere((t) => t['id'] == result['taskId']);
+                      });
+                    }
+                  } else {
+                    await showDialog(
+                      context: context,
+                      builder: (errCtx) {
+                        return AlertDialog(
+                          title: Text('Error', style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.bold, color: Color(0xff2d3f69))),
+                          content: Text('Error al completar la tarea puntual', style: TextStyle(fontFamily: 'Poppins')),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.of(errCtx).pop(), child: Text('Aceptar')),
+                          ],
+                        );
+                      },
+                    );
+                  }
+                }
+              },
+              child: Text(
+                '${profile?['nombre'] ?? ''} ${profile?['apellidos'] ?? ''}',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontFamily: 'Poppins',
+                  color: Color(0xff2d3f69),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildEventExpansion(Map<String, dynamic> event) {
     final usersMap = (event['users'] is Map) ? (event['users'] as Map) : {};
     Map? firstUserProfile;
@@ -911,53 +1169,93 @@ class _CompletarTareasScreenState extends State<CompletarTareasScreen> {
       ),
       body: isLoading
           ? Center(child: CircularProgressIndicator())
-          : Column(
-        children: [
-          SizedBox(height: 20),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
-              children: [
-                ExpansionTile(
-                  title: Text(
-                    'Tareas',
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xff2d3f69),
+          : RefreshIndicator(
+              onRefresh: fetchTasks,
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                children: [
+                  ExpansionTile(
+                    title: const Text(
+                      'Tareas',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Poppins',
+                        color: Color(0xff2d3f69),
+                      ),
                     ),
+                    children: normalTasks.isNotEmpty
+                        ? normalTasks.map((task) => _buildTaskExpansion(task)).toList()
+                        : [
+                            ListTile(
+                              title: Text(
+                                'No hay tareas pendientes',
+                                style: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontStyle: FontStyle.italic,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ],
                   ),
-                  children: normalTasks.isEmpty
-                      ? [Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Text('No hay tareas pendientes de revisión.', style: TextStyle(fontFamily: 'Poppins')),
-                  )]
-                      : normalTasks.map<Widget>((t) => _buildTaskExpansion(Map<String, dynamic>.from(t))).toList(),
-                ),
-                SizedBox(height: 12),
-                ExpansionTile(
-                  title: Text(
-                    'Eventos',
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xff2d3f69),
+                  ExpansionTile(
+                    title: const Text(
+                      'Tareas Puntuales',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Poppins',
+                        color: Color(0xff2d3f69),
+                      ),
                     ),
+                    children: punctualTasks.isNotEmpty
+                        ? punctualTasks
+                            .map((task) => _buildPunctualTaskExpansion(task))
+                            .toList()
+                        : [
+                            ListTile(
+                              title: Text(
+                                'No hay tareas puntuales pendientes',
+                                style: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontStyle: FontStyle.italic,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ],
                   ),
-                  children: events.isEmpty
-                      ? [Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Text('No hay eventos pendientes de revisión.', style: TextStyle(fontFamily: 'Poppins')),
-                  )]
-                      : events.map<Widget>((e) => _buildEventExpansion(Map<String, dynamic>.from(e))).toList(),
-                ),
-              ],
+                  ExpansionTile(
+                    title: const Text(
+                      'Eventos',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Poppins',
+                        color: Color(0xff2d3f69),
+                      ),
+                    ),
+                    children: events.isNotEmpty
+                        ? events
+                            .map((event) => _buildEventExpansion(event))
+                            .toList()
+                        : [
+                            ListTile(
+                              title: Text(
+                                'No hay eventos pendientes',
+                                style: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontStyle: FontStyle.italic,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
     );
   }
 }

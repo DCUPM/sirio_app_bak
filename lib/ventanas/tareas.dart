@@ -166,7 +166,8 @@ class _TareasState extends State<Tareas> {
   }
 
   void _showTaskDetails(BuildContext context, Map<String, dynamic> task) {
-    final userData = task['users']?['24'];
+    int id = user!['pk'];
+    final userData = task['users']?[id.toString()];
 
     final hasDeliver = userData != null &&
         userData['deliver_date'] != null &&
@@ -175,8 +176,8 @@ class _TareasState extends State<Tareas> {
         userData['completion_date'] != null &&
         userData['completion_date'].toString().isNotEmpty;
     final hasRejection = userData != null &&
-        (userData['rejection_reason'] != null && userData['rejection_reason'].toString().isNotEmpty ||
-            userData['reason'] != null && userData['reason'].toString().isNotEmpty);
+        userData['rejection_reason'] != null &&
+        userData['rejection_reason'].toString().isNotEmpty;
 
     final isRejected = !hasDeliver && hasCompletion && hasRejection;
     final isCompleted = hasDeliver && hasCompletion && !hasRejection;
@@ -225,7 +226,7 @@ class _TareasState extends State<Tareas> {
 
         if (isRejected) {
           final reason = userData != null
-              ? (userData['reason'] ?? userData['rejection_reason'] ?? '')
+              ? (userData['rejection_reason'] ?? '')
               : '';
           contentChildren.add(SizedBox(height: 12));
           contentChildren.add(Text(
@@ -284,6 +285,15 @@ class _TareasState extends State<Tareas> {
                 TextButton(
                   onPressed: () {
                     Navigator.of(dialogContext).pop();
+                  },
+                  child: Text(
+                    'Cerrar',
+                    style: TextStyle(fontFamily: 'Poppins'),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
                     _showConfirmationDialog(context, task);
                   },
                   child: Text(
@@ -295,15 +305,6 @@ class _TareasState extends State<Tareas> {
                   ),
                   style: TextButton.styleFrom(
                     backgroundColor: const Color(0xff2d3f69),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(dialogContext).pop();
-                  },
-                  child: Text(
-                    'Cerrar',
-                    style: TextStyle(fontFamily: 'Poppins'),
                   ),
                 ),
               ],
@@ -316,6 +317,15 @@ class _TareasState extends State<Tareas> {
                 TextButton(
                   onPressed: () {
                     Navigator.of(dialogContext).pop();
+                  },
+                  child: Text(
+                    'Cerrar',
+                    style: TextStyle(fontFamily: 'Poppins'),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
                     _showConfirmationDialog(context, task);
                   },
                   child: Text(
@@ -327,15 +337,6 @@ class _TareasState extends State<Tareas> {
                   ),
                   style: TextButton.styleFrom(
                     backgroundColor: const Color(0xff2d3f69),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(dialogContext).pop();
-                  },
-                  child: Text(
-                    'Cerrar',
-                    style: TextStyle(fontFamily: 'Poppins'),
                   ),
                 ),
               ],
@@ -418,6 +419,70 @@ class _TareasState extends State<Tareas> {
       trailing: statusIcon,
       onTap: () => _showTaskDetails(context, Map<String, dynamic>.from(task)),
     );
+  }
+
+  Widget _buildPuntualTaskItem(Map<String, dynamic> task) {
+    if (user == null) {
+      return const SizedBox.shrink(); // O un widget de carga/error
+    }
+    int id = user!['pk'];
+    final userData = task['users']?[id.toString()];
+
+    final hasDeliver = userData != null &&
+        userData['deliver_date'] != null &&
+        userData['deliver_date'].toString().isNotEmpty;
+    final hasCompletion = userData != null &&
+        userData['completion_date'] != null &&
+        userData['completion_date'].toString().isNotEmpty;
+    final hasRejection = userData != null &&
+        userData['rejection_reason'] != null &&
+        userData['rejection_reason'].toString().isNotEmpty;
+
+    final isRejected = !hasDeliver && hasCompletion && hasRejection;
+    final isCompleted = hasDeliver && hasCompletion && !hasRejection;
+    final isPending = hasDeliver && !hasCompletion && !hasRejection;
+
+    Icon? statusIcon;
+    if (isRejected) {
+      statusIcon = const Icon(Icons.cancel, color: Colors.red);
+    } else if (isCompleted) {
+      statusIcon = const Icon(Icons.check_circle, color: Colors.green);
+    } else if (isPending) {
+      statusIcon = const Icon(Icons.hourglass_empty, color: Colors.orange);
+    }
+
+    return ListTile(
+      title: Text(task['cabecera'] ?? ''),
+      subtitle: Text(task['cuerpo'] ?? ''),
+      trailing: statusIcon,
+      onTap: () => _showTaskDetails(context, task),
+    );
+  }
+
+  Future<void> _completePuntualTask(Map<String, dynamic> task) async {
+    String token = await hb.getFromBox(
+        boxName: cst.tokenBoxName, key: cst.accessKey);
+    if (token.isEmpty) {
+      throw Exception('Error: Missing access token.');
+    }
+
+    final url = Uri.parse(cst.uriDeliverTask);
+    final response = await http.post(
+      url,
+      headers: {
+        cst.authHeader: '${cst.authTokenType} $token',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({'task_id': task['id']}),
+    );
+
+    if (response.statusCode == 200) {
+      setState(() {
+        _punctualTasksFuture = _getPunctualTasks();
+      });
+    } else {
+      throw Exception('Error: Failed to complete punctual task. Status code: ${response.statusCode}');
+    }
   }
 
   @override
@@ -518,10 +583,7 @@ class _TareasState extends State<Tareas> {
                               final punctuals = psnapshot.data!;
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: punctuals.map((t) => ListTile(
-                                  title: Text(t['cabecera'] ?? '', style: TextStyle(fontFamily: 'Poppins', color: Color(0xff2d3f69))),
-                                  onTap: () => _showTaskDetails(context, Map<String, dynamic>.from(t)),
-                                )).toList(),
+                                children: punctuals.map((t) => _buildPuntualTaskItem(Map<String, dynamic>.from(t))).toList(),
                               );
                             }
                           },
