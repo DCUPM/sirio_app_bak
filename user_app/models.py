@@ -106,8 +106,8 @@ class Overseer(models.Model):
 
 
 class Objective(models.Model):
-    nombre = models.CharField(max_length=100)
-    descripcion = models.TextField(blank=True, null=True)
+    nombre = models.CharField(max_length=250)
+    descripcion = models.TextField(blank=True, null=True, max_length=1000)
 
     class Estado(models.IntegerChoices):
         PENDIENTE = 0, _('Pendiente')
@@ -130,8 +130,8 @@ class Objective(models.Model):
 
 
 class Task(models.Model):
-    cabecera = models.CharField(max_length=50, null=True, blank=True)
-    cuerpo = models.CharField(max_length=50, null=True, blank=True)
+    cabecera = models.CharField(max_length=250, null=True, blank=True)
+    cuerpo = models.CharField(max_length=1000, null=True, blank=True)
     puntos = models.IntegerField(default=0)  # added points attribute
     users = models.ManyToManyField(User, through='TaskAssignment')
     objects = models.Manager()
@@ -173,7 +173,7 @@ class NormalTask(Task):
 class PunctualTask(Task):
     fecha_inicio = models.DateField()
     fecha_fin = models.DateField()
-    ubicacion = models.CharField(max_length=100, null=True, blank=True)
+    ubicacion = models.CharField(max_length=250, null=True, blank=True)
     objects = models.Manager()
     DoesNotExist: type[ObjectDoesNotExist]
 
@@ -186,7 +186,7 @@ class Event(Task):
     fecha_fin = models.DateField()  # end date for events
     limite_integrantes = models.SmallIntegerField(null=True, default=1)  # limit of participants
     numero_integrantes = models.IntegerField(null=True, default=0) # current number of users who joined the event
-    ubicacion = models.CharField(max_length=100, null=True, blank=True)  # location for events
+    ubicacion = models.CharField(max_length=250, null=True, blank=True)  # location for events
     objects = models.Manager()
 
     # class Estado(models.IntegerChoices):  # Overwrite of the options for estado
